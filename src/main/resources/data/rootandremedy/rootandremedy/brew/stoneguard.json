@@ -1,0 +1,75 @@
+{
+  "kind": "salve",
+  "mastery": 60,
+  "difficulty": 60,
+  "effect": "minecraft:resistance",
+  "duration": 600,
+  "color": 9738114,
+  "yield": 1,
+  "max_batch": 1,
+  "additions": [
+    {
+      "ingredient": {
+        "tag": "c:herbs/lavender"
+      },
+      "dried": true,
+      "grind": 2,
+      "step": {
+        "temperature": 50,
+        "ticks": 240,
+        "window": 14,
+        "stir_interval": 30,
+        "reaction": 0
+      }
+    },
+    {
+      "ingredient": {
+        "item": "minecraft:turtle_scute"
+      },
+      "step": {
+        "temperature": 65,
+        "ticks": 220,
+        "window": 14,
+        "stir_interval": 27,
+        "reaction": -4
+      }
+    },
+    {
+      "ingredient": {
+        "item": "minecraft:allium"
+      },
+      "step": {
+        "temperature": 80,
+        "ticks": 220,
+        "window": 14,
+        "stir_interval": 24,
+        "reaction": 6
+      }
+    },
+    {
+      "ingredient": {
+        "item": "minecraft:honeycomb"
+      },
+      "step": {
+        "temperature": 65,
+        "ticks": 220,
+        "window": 14,
+        "stir_interval": 21,
+        "reaction": -6
+      }
+    },
+    {
+      "ingredient": {
+        "item": "rootandremedy:honey_jar"
+      },
+      "step": {
+        "temperature": 65,
+        "ticks": 200,
+        "window": 12,
+        "stir_interval": 20,
+        "reaction": -12
+      },
+      "honey": "rootandremedy:mountain"
+    }
+  ]
+}

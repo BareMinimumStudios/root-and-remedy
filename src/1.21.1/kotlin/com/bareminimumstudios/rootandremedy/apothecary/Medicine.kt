@@ -3,6 +3,7 @@ package com.bareminimumstudios.rootandremedy.apothecary
 import com.bareminimumstudios.rootandremedy.RootAndRemedy
 import com.bareminimumstudios.rootandremedy.remedyId
 import net.minecraft.ChatFormatting
+import net.minecraft.core.component.DataComponents
 import net.minecraft.core.registries.BuiltInRegistries
 import net.minecraft.network.chat.Component
 import net.minecraft.resources.ResourceLocation
@@ -21,6 +22,7 @@ import net.minecraft.world.level.Level
 
 class Medicine(val kind: String) : Item(Properties().stacksTo(8)) {
     override fun getName(stack: ItemStack): Component {
+        stack.get(RemedyComponents.honey)?.let { return Component.translatableWithFallback(it.toLanguageKey("honey"), it.path) }
         val batch = stack.get(RemedyComponents.batch) ?: return super.getName(stack)
         if (kind == "spirit") return super.getName(stack)
         if (kind == "infusion") return Component.translatable("item.rootandremedy.unfinished", name(batch.recipe))
@@ -79,10 +81,11 @@ class Medicine(val kind: String) : Item(Properties().stacksTo(8)) {
 
     companion object {
         val medicines = listOf("tonic", "antidote", "salve", "tincture")
-        val kinds = medicines + listOf("spirit", "infusion", "oil")
+        val kinds = medicines + listOf("spirit", "infusion", "oil", "honey_jar")
         fun item(kind: String): Item = BuiltInRegistries.ITEM.get(remedyId(kind))
         fun name(id: ResourceLocation) = Component.translatableWithFallback(id.toLanguageKey("brew"), id.path)
         fun tint(stack: ItemStack, layer: Int): Int =
-            if (layer == 0) (stack.get(RemedyComponents.batch)?.color ?: 0xafa77b) or -0x1000000 else -1
+            if (layer == 0) (stack.get(RemedyComponents.batch)?.color
+                ?: stack.get(DataComponents.DYED_COLOR)?.rgb ?: 0xafa77b) or -0x1000000 else -1
     }
 }

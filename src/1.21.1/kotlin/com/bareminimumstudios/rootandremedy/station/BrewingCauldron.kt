@@ -170,10 +170,13 @@ class BrewingCauldron(pos: BlockPos, state: BlockState) : StationInventory(Prepa
     private fun add(player: Player, held: ItemStack, next: Addition, recipe: BrewRecipe) {
         val accuracy = held.get(RemedyComponents.ground)?.accuracy
             ?: held.get(RemedyComponents.batch)?.accuracy ?: 100
-        brew.add(next.step, accuracy, recipe.additions.getOrNull(brew.stage - 1)?.step)
+        val stability = HoneyVariety.varieties[held.get(RemedyComponents.honey)]?.stability ?: 0
+        val reaction = next.step.reaction * (100 - stability) / 100
+        brew.add(next.step.copy(reaction = reaction), accuracy, recipe.additions.getOrNull(brew.stage - 1)?.step)
         if (player.isCreative) return
-        val remainder = if (held.`is`(Medicine.item("spirit"))) ItemStack(Items.GLASS_BOTTLE)
-            else PreparationStations.remainder(held.copyWithCount(1))
+        val remainder = if (held.`is`(Medicine.item("spirit")) || held.`is`(Medicine.item("honey_jar"))) {
+            ItemStack(Items.GLASS_BOTTLE)
+        } else PreparationStations.remainder(held.copyWithCount(1))
         held.shrink(brew.size)
         if (!remainder.isEmpty) repeat(brew.size) { player.inventory.placeItemBackInInventory(remainder.copy()) }
     }

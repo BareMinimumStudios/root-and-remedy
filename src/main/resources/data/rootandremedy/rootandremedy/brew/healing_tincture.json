@@ -1,0 +1,95 @@
+{
+  "kind": "tincture",
+  "mastery": 80,
+  "difficulty": 80,
+  "effect": "minecraft:instant_health",
+  "duration": 0,
+  "color": 14039883,
+  "yield": 1,
+  "max_batch": 1,
+  "additions": [
+    {
+      "ingredient": {
+        "tag": "c:herbs/calendula"
+      },
+      "dried": true,
+      "grind": 2,
+      "step": {
+        "temperature": 50,
+        "ticks": 240,
+        "window": 10,
+        "stir_interval": 30,
+        "reaction": 0
+      }
+    },
+    {
+      "ingredient": {
+        "tag": "c:herbs/chamomile"
+      },
+      "dried": true,
+      "grind": 1,
+      "step": {
+        "temperature": 65,
+        "ticks": 180,
+        "window": 10,
+        "stir_interval": 27,
+        "reaction": -4
+      }
+    },
+    {
+      "ingredient": {
+        "item": "minecraft:glistering_melon_slice"
+      },
+      "step": {
+        "temperature": 80,
+        "ticks": 180,
+        "window": 10,
+        "stir_interval": 24,
+        "reaction": 6
+      }
+    },
+    {
+      "ingredient": {
+        "item": "minecraft:ghast_tear"
+      },
+      "step": {
+        "temperature": 65,
+        "ticks": 180,
+        "window": 10,
+        "stir_interval": 21,
+        "reaction": -6
+      }
+    },
+    {
+      "ingredient": {
+        "item": "rootandremedy:honey_jar"
+      },
+      "step": {
+        "temperature": 65,
+        "ticks": 200,
+        "window": 12,
+        "stir_interval": 20,
+        "reaction": -12
+      },
+      "honey": "rootandremedy:calendula"
+    },
+    {
+      "ingredient": {
+        "item": "rootandremedy:spirit"
+      },
+      "step": {
+        "temperature": 50,
+        "ticks": 180,
+        "window": 8,
+        "stir_interval": 24,
+        "reaction": -6
+      }
+    }
+  ],
+  "healing": 12,
+  "cuts": [
+    180,
+    340,
+    8
+  ]
+}

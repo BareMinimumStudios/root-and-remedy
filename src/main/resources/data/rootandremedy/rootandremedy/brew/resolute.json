@@ -1,0 +1,93 @@
+{
+  "kind": "tincture",
+  "mastery": 75,
+  "difficulty": 75,
+  "effect": "minecraft:strength",
+  "duration": 500,
+  "color": 9186080,
+  "yield": 1,
+  "max_batch": 1,
+  "additions": [
+    {
+      "ingredient": {
+        "tag": "c:herbs/ginseng"
+      },
+      "dried": true,
+      "grind": 2,
+      "step": {
+        "temperature": 50,
+        "ticks": 240,
+        "window": 10,
+        "stir_interval": 30,
+        "reaction": 0
+      }
+    },
+    {
+      "ingredient": {
+        "item": "minecraft:blaze_powder"
+      },
+      "step": {
+        "temperature": 65,
+        "ticks": 180,
+        "window": 10,
+        "stir_interval": 27,
+        "reaction": -4
+      }
+    },
+    {
+      "ingredient": {
+        "item": "minecraft:beetroot"
+      },
+      "step": {
+        "temperature": 80,
+        "ticks": 180,
+        "window": 10,
+        "stir_interval": 24,
+        "reaction": 6
+      }
+    },
+    {
+      "ingredient": {
+        "item": "minecraft:ghast_tear"
+      },
+      "step": {
+        "temperature": 65,
+        "ticks": 180,
+        "window": 10,
+        "stir_interval": 21,
+        "reaction": -6
+      }
+    },
+    {
+      "ingredient": {
+        "item": "rootandremedy:honey_jar"
+      },
+      "step": {
+        "temperature": 65,
+        "ticks": 200,
+        "window": 12,
+        "stir_interval": 20,
+        "reaction": -12
+      },
+      "honey": "rootandremedy:golden_blossom"
+    },
+    {
+      "ingredient": {
+        "item": "rootandremedy:spirit"
+      },
+      "step": {
+        "temperature": 50,
+        "ticks": 180,
+        "window": 8,
+        "stir_interval": 24,
+        "reaction": -6
+      }
+    }
+  ],
+  "amplifier": 1,
+  "cuts": [
+    175,
+    335,
+    8
+  ]
+}

@@ -1,0 +1,107 @@
+{
+  "kind": "tincture",
+  "mastery": 85,
+  "difficulty": 85,
+  "effect": "minecraft:instant_health",
+  "duration": 0,
+  "color": 14755670,
+  "yield": 1,
+  "max_batch": 1,
+  "additions": [
+    {
+      "ingredient": {
+        "tag": "c:herbs/calendula"
+      },
+      "dried": true,
+      "grind": 2,
+      "step": {
+        "temperature": 50,
+        "ticks": 240,
+        "window": 10,
+        "stir_interval": 30,
+        "reaction": 0
+      }
+    },
+    {
+      "ingredient": {
+        "tag": "c:herbs/yarrow"
+      },
+      "dried": true,
+      "grind": 1,
+      "step": {
+        "temperature": 65,
+        "ticks": 180,
+        "window": 10,
+        "stir_interval": 27,
+        "reaction": -4
+      }
+    },
+    {
+      "ingredient": {
+        "item": "minecraft:glistering_melon_slice"
+      },
+      "step": {
+        "temperature": 80,
+        "ticks": 180,
+        "window": 10,
+        "stir_interval": 24,
+        "reaction": 6
+      }
+    },
+    {
+      "ingredient": {
+        "item": "minecraft:ghast_tear"
+      },
+      "step": {
+        "temperature": 65,
+        "ticks": 180,
+        "window": 10,
+        "stir_interval": 21,
+        "reaction": -6
+      }
+    },
+    {
+      "ingredient": {
+        "item": "minecraft:glowstone_dust"
+      },
+      "step": {
+        "temperature": 80,
+        "ticks": 180,
+        "window": 10,
+        "stir_interval": 18,
+        "reaction": 8
+      }
+    },
+    {
+      "ingredient": {
+        "item": "rootandremedy:honey_jar"
+      },
+      "step": {
+        "temperature": 65,
+        "ticks": 200,
+        "window": 12,
+        "stir_interval": 20,
+        "reaction": -12
+      },
+      "honey": "rootandremedy:cherry_blossom"
+    },
+    {
+      "ingredient": {
+        "item": "rootandremedy:spirit"
+      },
+      "step": {
+        "temperature": 50,
+        "ticks": 180,
+        "window": 8,
+        "stir_interval": 24,
+        "reaction": -6
+      }
+    }
+  ],
+  "healing": 16,
+  "cuts": [
+    185,
+    345,
+    8
+  ]
+}

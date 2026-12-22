@@ -9,6 +9,7 @@ import com.bareminimumstudios.rootandremedy.apothecary.RemedyComponents
 import com.bareminimumstudios.rootandremedy.herb.HerbPatchFilter
 import com.bareminimumstudios.rootandremedy.herb.Herbs
 import com.bareminimumstudios.rootandremedy.remedyId
+import com.bareminimumstudios.rootandremedy.station.HoneyVariety
 import com.bareminimumstudios.rootandremedy.station.IngredientProperties
 import com.bareminimumstudios.rootandremedy.station.PreparationStations
 import java.util.function.Supplier
@@ -38,7 +39,10 @@ class RootAndRemedyNeoForge(bus: IEventBus, container: ModContainer) {
         val blocks = DeferredRegister.create(Registries.BLOCK, MOD_ID)
         val items = DeferredRegister.create(Registries.ITEM, MOD_ID)
         Medicine.kinds.forEach { kind -> items.register(kind, Supplier { Medicine(kind) }) }
-        NeoForge.EVENT_BUS.addListener { event: AddReloadListenerEvent -> event.addListener(BrewRecipe.Loader()) }
+        NeoForge.EVENT_BUS.addListener { event: AddReloadListenerEvent ->
+            event.addListener(BrewRecipe.Loader())
+            event.addListener(HoneyVariety.Loader())
+        }
         PreparationStations.blocks.forEach { (name, create) ->
             val block = blocks.register(name, Supplier { create() })
             items.register(name, Supplier { BlockItem(block.get(), Item.Properties()) })

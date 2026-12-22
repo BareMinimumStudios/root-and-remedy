@@ -15,13 +15,17 @@ import net.minecraft.world.item.ItemStack
 import net.minecraft.world.item.crafting.Ingredient
 
 data class Addition(
-    val ingredient: Ingredient, val dried: Boolean, val grind: Int, val step: BrewStep
+    val ingredient: Ingredient, val dried: Boolean, val grind: Int, val step: BrewStep, val honey: String
 ) {
+    private val variety = honey.takeIf { it.isNotEmpty() }?.let(ResourceLocation::parse)
+
     fun matches(stack: ItemStack): Boolean =
+        (variety == null || stack.get(RemedyComponents.honey) == variety) &&
         ingredient.test(stack) && (stack.get(RemedyComponents.dried) == true) == dried &&
             (stack.get(RemedyComponents.ground)?.consistency?.ordinal ?: -1) == grind
 
     fun description(): Component {
+        if (variety != null) return Component.translatableWithFallback(variety.toLanguageKey("honey"), variety.path)
         val name = ingredient.items.firstOrNull()?.hoverName ?: Component.literal("?")
         val prepared = if (dried) Component.translatable("brew.rootandremedy.dried", name) else name
         if (grind < 0) return prepared
@@ -43,7 +47,8 @@ data class Addition(
                 Ingredient.CODEC_NONEMPTY.fieldOf("ingredient").forGetter(Addition::ingredient),
                 Codec.BOOL.optionalFieldOf("dried", false).forGetter(Addition::dried),
                 Codec.intRange(-1, 2).optionalFieldOf("grind", -1).forGetter(Addition::grind),
-                stepCodec.fieldOf("step").forGetter(Addition::step)
+                stepCodec.fieldOf("step").forGetter(Addition::step),
+                Codec.STRING.optionalFieldOf("honey", "").forGetter(Addition::honey)
             ).apply(builder, ::Addition)
         }
     }

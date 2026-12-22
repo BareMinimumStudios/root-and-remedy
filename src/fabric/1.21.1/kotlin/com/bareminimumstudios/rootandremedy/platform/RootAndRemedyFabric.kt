@@ -9,6 +9,7 @@ import com.bareminimumstudios.rootandremedy.apothecary.RemedyComponents
 import com.bareminimumstudios.rootandremedy.herb.HerbPatchFilter
 import com.bareminimumstudios.rootandremedy.herb.Herbs
 import com.bareminimumstudios.rootandremedy.remedyId
+import com.bareminimumstudios.rootandremedy.station.HoneyVariety
 import com.bareminimumstudios.rootandremedy.station.IngredientProperties
 import com.bareminimumstudios.rootandremedy.station.PreparationStations
 import net.fabricmc.api.ModInitializer
@@ -45,6 +46,11 @@ object RootAndRemedyFabric : ModInitializer {
         ResourceManagerHelper.get(PackType.SERVER_DATA).registerReloadListener(
             object : BrewRecipe.Loader(), IdentifiableResourceReloadListener {
                 override fun getFabricId() = remedyId("brews")
+            }
+        )
+        ResourceManagerHelper.get(PackType.SERVER_DATA).registerReloadListener(
+            object : HoneyVariety.Loader(), IdentifiableResourceReloadListener {
+                override fun getFabricId() = remedyId("honey")
             }
         )
         Medicine.kinds.forEach { kind ->

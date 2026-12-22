@@ -45,6 +45,16 @@ Put the weapon in your off hand and use the oil in your main hand. Only one coat
 
 For incendiary arrows, hold plain arrows in your off hand and use the arrow coating. Each dipped arrow carries one charge. A piercing shot can ignite one target. Tipped ammunition keeps Infinity from supplying extra charges.
 
+## Keeping a wooden hive
+
+A hive needs four flowers by default. Plant a patch close to the hive to outweigh other blooms. Mature herbs count until picked. A dominant flower usually needs 60% of the weighted total. Mixed patches produce Wildflower Honey or a regional variety.
+
+The hive checks loaded flowers when a cycle starts and remembers the result. Extra flowers can shorten the cycle and neighboring wooden hives slow it down. Time advances while the hive ticks, including nights and rain. Leaving the area or stopping the server pauses production.
+
+Place a glass bottle at the hive. When the gauge fills, use an empty hand to open the tap. Wait two seconds and take the jar. Sneak with an empty hand to retrieve an empty bottle.
+
+Adjust `hiveRadius`, `minimumFlowers` and `honeySpeed` in the server config. Datapacks define honey in `data/<namespace>/rootandremedy/honey/` and preparations in `data/<namespace>/rootandremedy/brew/`. The included recipes and mastery curve are provisional.
+
 ## Minecraft 1.21.1
 
 Use Java 21 and install the matching jar and its dependencies on both client and server.

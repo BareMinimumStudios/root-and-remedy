@@ -4,6 +4,8 @@
 
 ### Added
 
+- Collect ten varieties of honey from wooden hives. Nearby flowers, biomes and competing hives affect production. Specialized honey unlocks advanced preparations.
+
 - Coat weapons with seven oils or dip arrows in incendiary oil. Quality sets the number of charges.
 
 - Distill spirit and finish tinctures with two timed cuts at the alembic. Added Emberguard Salve and recipes for night vision, haste, greater healing and invisibility.

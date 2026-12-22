@@ -1,0 +1,26 @@
+package com.bareminimumstudios.rootandremedy.apothecary
+
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertTrue
+
+class PollinationTest {
+    @Test
+    fun `nearby plants can outvote more distant flowers`() {
+        val nearby = Pollination.weight(1) * 4
+        val distant = Pollination.weight(100) * 10
+        assertTrue(Pollination.qualifies(nearby, nearby + distant, 60))
+        assertFalse(Pollination.qualifies(distant, nearby + distant, 60))
+        assertTrue(Pollination.qualifies(6.0, 10.0, 60))
+        assertFalse(Pollination.qualifies(0.0, 0.0, 60))
+    }
+
+    @Test
+    fun `abundance and competition are bounded`() {
+        assertEquals(36000, Pollination.ticks(36000, 4, 0, 100))
+        assertEquals(30000, Pollination.ticks(36000, 500, 0, 100))
+        assertEquals(50400, Pollination.ticks(36000, 4, 100, 100))
+        assertEquals(18000, Pollination.ticks(36000, 4, 0, 200))
+    }
+}

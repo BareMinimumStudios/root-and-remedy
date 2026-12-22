@@ -23,6 +23,10 @@ object PreparationStations {
             Workstation(BlockBehaviour.Properties.ofFullCopy(Blocks.COPPER_BLOCK),
                 Block.box(0.0, 0.0, 3.0, 16.0, 10.0, 13.0), ::Alembic, true)
         },
+        "wooden_hive" to {
+            Workstation(BlockBehaviour.Properties.ofFullCopy(Blocks.BEEHIVE),
+                Block.box(0.0, 0.0, 0.0, 16.0, 16.0, 16.0), ::WoodenHive, true)
+        },
         "drying_rack" to {
             Workstation(BlockBehaviour.Properties.ofFullCopy(Blocks.OAK_PLANKS), Block.box(0.0, 0.0, 4.0, 16.0, 16.0, 12.0), ::DryingRack, true)
         }
@@ -35,6 +39,8 @@ object PreparationStations {
         private set
     lateinit var alembic: BlockEntityType<Alembic>
         private set
+    lateinit var hive: BlockEntityType<WoodenHive>
+        private set
     lateinit var rack: BlockEntityType<DryingRack>
         private set
 
@@ -42,6 +48,9 @@ object PreparationStations {
     val entities: Map<String, () -> BlockEntityType<*>> = mapOf(
         "mortar_and_pestle" to {
             BlockEntityType.Builder.of(::Mortar, block("mortar_and_pestle")).build(null).also { mortar = it }
+        },
+        "wooden_hive" to {
+            BlockEntityType.Builder.of(::WoodenHive, block("wooden_hive")).build(null).also { hive = it }
         },
         "alembic" to {
             BlockEntityType.Builder.of(::Alembic, block("alembic")).build(null).also { alembic = it }
