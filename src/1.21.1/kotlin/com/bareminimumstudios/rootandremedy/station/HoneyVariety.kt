@@ -44,7 +44,9 @@ data class HoneyVariety(
         @Volatile var varieties: Map<ResourceLocation, HoneyVariety> = emptyMap()
             private set
 
-        fun survey(level: ServerLevel, pos: BlockPos): Pair<ResourceLocation, Int>? {
+        data class Bloom(val id: ResourceLocation, val duration: Int, val residents: Int)
+
+        fun survey(level: ServerLevel, pos: BlockPos): Bloom? {
             val config = RootAndRemedy.config
             val radius = config.hiveRadius.get()
             val biome = level.getBiome(pos)
@@ -95,7 +97,8 @@ data class HoneyVariety(
             val region = local.entries.firstOrNull { it.value.flowerTag == null && it.value.biomeTag != null }
             val id = winner ?: region?.key ?: wildflower
             val definition = local[id] ?: return null
-            return id to Pollination.ticks(definition.ticks, count, competitors, config.honeySpeed.get())
+            return Bloom(id, Pollination.ticks(definition.ticks, count, competitors, config.honeySpeed.get()),
+                Pollination.residents(count, competitors))
         }
     }
 

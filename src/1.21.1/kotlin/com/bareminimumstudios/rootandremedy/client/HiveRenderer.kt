@@ -8,6 +8,7 @@ import com.mojang.blaze3d.vertex.PoseStack
 import com.mojang.math.Axis
 import kotlin.math.PI
 import kotlin.math.abs
+import kotlin.math.cos
 import kotlin.math.sin
 import net.minecraft.client.Minecraft
 import net.minecraft.client.model.geom.ModelLayers
@@ -48,9 +49,10 @@ class HiveRenderer : BlockEntityRenderer<WoodenHive> {
         }
         pose.popPose()
         window(pose, buffers, light, overlay)
-        if (hive.fullness > 0 && hive.level?.isDay == true && hive.level?.isRaining == false) {
-            val age = (now + hive.blockPos.asLong() % 157 + 157) % 160 + partial
-            visitor(pose, buffers, light, overlay, age)
+        if (hive.residents > 0 && hive.level?.isDay == true && hive.level?.isRaining == false) {
+            for (index in 0 until hive.residents) {
+                visitor(pose, buffers, light, overlay, now, partial, hive.blockPos.asLong(), index)
+            }
         }
         pose.popPose()
     }
@@ -59,26 +61,52 @@ class HiveRenderer : BlockEntityRenderer<WoodenHive> {
     private val bee by lazy { Minecraft.getInstance().entityModels.bakeLayer(ModelLayers.BEE).getChild("bone") }
     private val beeTexture = ResourceLocation.withDefaultNamespace("textures/entity/bee/bee.png")
 
-    private fun visitor(pose: PoseStack, buffers: MultiBufferSource, light: Int, overlay: Int, age: Float) {
-        val time = age % 80
-        if (time > 67) return
-        val left = age < 80
-        val travel = sin(PI * time / 67)
-        val turn = StationMotion.ease((time - 27) / 14.0)
+    private fun visitor(pose: PoseStack, buffers: MultiBufferSource, light: Int, overlay: Int,
+        ticks: Long, partial: Float, seed: Long, index: Int
+    ) {
+        // Each resident rests indoors between foraging flights. Vary the lane, arc and pace on every trip.
+        val clock = ticks + ((seed xor (seed ushr 31) xor (seed ushr 12)) and 127L) + index * 83
+        val period = 224 + index * 33
+        val flight = clock / period
+        var state = seed xor (flight * 1931 + index * 673L)
+        fun noise(): Double {
+            state = state * 6364136223846793005L + 1442695040888963407L
+            return (state ushr 40) / 16777216.0
+        }
+        val span = 105 + (noise() * 63).toInt()
+        val time = clock % period + partial
+        if (time >= span) return
+        val side = if (noise() < 0.5) 1 else -1
+        val reach = 6.4 + noise() * 3.4
+        val spread = 1.35 + noise() * 2.5
+        val height = 1.7 + noise() * 3.3
+        val phase = noise() * PI * 2
+        val t = time / span.toDouble()
+        val arc = PI * t
+        val distance = sin(arc)
+        val lift = StationMotion.ease((distance - 0.47) / 0.48)
+        val sway = sin(arc * 3 + phase)
+        val x = 8 + side * (4.15 + lift * (spread + 1.25 * sway))
+        val z = 10.38 + reach * distance + lift * sin(arc * 4 + phase)
+        val y = 5.06 + lift * (height + 0.55 * sin(time * 0.17 + phase))
+        val turn = StationMotion.ease((t - 0.32) / 0.36)
+        val yaw = (180 + side * (180 * turn - 33 * lift * cos(arc * 3 + phase)))
         pose.pushPose()
-        pose.translate(if (left) 3.85 - travel else 12.15 + travel,
-            4.91 + travel * (1.14 + sin(time * 0.38) * 0.31), 11.9 + travel * 5.2)
-        pose.mulPose(Axis.YP.rotationDegrees(((1 - turn) * 180 + (if (left) -17 else 17)).toFloat()))
-        pose.scale(3.25f, -3.25f, 3.25f)
-        bee.y = 0f
-        val beat = sin(time * 2.1f) * 0.84f
-        bee.getChild("right_wing").zRot = beat
-        bee.getChild("left_wing").zRot = -beat
-        bee.render(pose, buffers.getBuffer(RenderType.entityCutoutNoCull(beeTexture)), light, overlay)
+        pose.translate(x, y, z)
+        pose.mulPose(Axis.YP.rotationDegrees(yaw.toFloat()))
+        pose.mulPose(Axis.ZP.rotationDegrees((lift * 11 * sway).toFloat()))
+        val size = (2.68 * StationMotion.ease((z - 10.38) / 1.1)).toFloat()
+        if (size > 0.01f) {
+            pose.scale(size, -size, size)
+            bee.y = 0f
+            val beat = sin(time * 2.1f) * (0.19f + lift.toFloat() * 0.7f)
+            bee.getChild("right_wing").zRot = beat
+            bee.getChild("left_wing").zRot = -beat
+            bee.render(pose, buffers.getBuffer(RenderType.entityCutoutNoCull(beeTexture)), light, overlay)
+        }
         pose.popPose()
     }
 
-    // Keep the vanilla honey's highlights, with a light tint from the flower variety.
     // The four hips share exact corners. Crop the UVs toward the ridge instead of
     // squeezing a whole strip of straw into the narrow end of each trapezoid.
     private fun hood(pose: PoseStack, buffers: MultiBufferSource, light: Int, overlay: Int) {
@@ -113,10 +141,10 @@ class HiveRenderer : BlockEntityRenderer<WoodenHive> {
                 for (i in 0 until count) {
                     val seed = i * 37 + course * 11 + side * 17
                     val x = (i - (count - 1) * 0.5f) * 0.91f
-                    val edge = 9.89f - course * 2.26f - seed % 7 * 0.13f
+                    val edge = 9.58f - course * 2.15f - seed % 7 * 0.095f
                     val start = maxOf(2.13f, edge - 3.25f, abs(x) + 0.47f)
                     if (start > edge - 0.24f) continue
-                    val width = 0.32f + seed % 3 * 0.055f
+                    val width = 0.29f + seed % 3 * 0.068f
                     val u = (seed % 14).toFloat() + 0.04f
                     val tint = when (seed % 4) {
                         0 -> 0xd2a9db
@@ -124,13 +152,7 @@ class HiveRenderer : BlockEntityRenderer<WoodenHive> {
                         2 -> 0xe3b2ea
                         else -> color
                     }
-                    fun rise(z: Float) = 24f - (z - 2f) * (5.65f / 7.25f) + (course + 1) * 0.16f
-                    // A cut end casts a narrow shadow over the next course of thatch.
-                    val lip = rise(edge) - 0.17f
-                    point(x - width, lip, edge, u, 10.8f, 0xb38dc0, 0f, 1f)
-                    point(x + width, lip, edge, u + 1.5f, 10.8f, 0xb38dc0, 0f, 1f)
-                    point(x + width, rise(edge), edge, u + 1.5f, 10.1f, tint, 0f, 1f)
-                    point(x - width, rise(edge), edge, u, 10.1f, tint, 0f, 1f)
+                    fun rise(z: Float) = 24f - (z - 2f) * (5.65f / 7.25f) + (course + 1) * 0.075f
                     point(x - width, rise(edge), edge, u, 10.8f, tint)
                     point(x + width, rise(edge), edge, u + 1.5f, 10.8f, tint)
                     point(x + width, rise(start), start, u + 1.5f, 5.2f, tint)

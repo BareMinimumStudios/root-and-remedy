@@ -7,6 +7,16 @@ import kotlin.test.assertTrue
 
 class PollinationTest {
     @Test
+    fun `hive population responds to flowers and competition and stays bounded`() {
+        assertEquals(0, Pollination.residents(0, 0))
+        assertEquals(1, Pollination.residents(4, 0))
+        assertEquals(2, Pollination.residents(8, 0))
+        assertEquals(3, Pollination.residents(9, 0))
+        assertEquals(2, Pollination.residents(9, 2))
+        assertEquals(3, Pollination.residents(500, 4))
+    }
+
+    @Test
     fun `hives on the same floor spread their first surveys over 64 ticks`() {
         val delays = (-8..7).flatMap { x ->
             (-8..7).map { z -> Pollination.surveyDelay(x, 70, z) }

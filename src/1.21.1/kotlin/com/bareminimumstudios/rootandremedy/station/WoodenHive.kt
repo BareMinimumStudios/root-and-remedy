@@ -26,6 +26,9 @@ class WoodenHive(pos: BlockPos, state: BlockState) : StationInventory(Preparatio
     private var remaining = 0
     private var retry = Pollination.surveyDelay(pos.x, pos.y, pos.z)
     private var filling = 0
+    private var missedBlooms = 0
+    var residents = 0
+        private set
     var color = 0
         private set
     private var syncedAt = 0L
@@ -91,7 +94,19 @@ class WoodenHive(pos: BlockPos, state: BlockState) : StationInventory(Preparatio
                 return
             }
             retry = 199
-            val (id, duration) = HoneyVariety.survey(level, blockPos) ?: return
+            val bloom = HoneyVariety.survey(level, blockPos)
+            if (bloom == null) {
+                // Allow time to replant. A failed survey after harvest must not empty a colony.
+                if (residents > 0 && ++missedBlooms >= 6) {
+                    residents--
+                    missedBlooms = 0
+                    publish(level)
+                }
+                return
+            }
+            val (id, duration, bees) = bloom
+            missedBlooms = 0
+            residents = bees
             variety = id
             total = duration
             remaining = duration
@@ -113,6 +128,8 @@ class WoodenHive(pos: BlockPos, state: BlockState) : StationInventory(Preparatio
     override fun saveAdditional(tag: CompoundTag, registries: HolderLookup.Provider) {
         super.saveAdditional(tag, registries)
         variety?.let { tag.putString("variety", it.toString()) }
+        tag.putInt("missedBlooms", missedBlooms)
+        tag.putInt("residents", residents)
         tag.putInt("color", color)
         tag.putInt("total", total)
         tag.putInt("remaining", remaining)
@@ -128,6 +145,8 @@ class WoodenHive(pos: BlockPos, state: BlockState) : StationInventory(Preparatio
         syncedAt = tag.getLong("syncedAt")
         filling = tag.getInt("filling").coerceIn(0, 90)
         if (total == 0) variety = null
+        missedBlooms = tag.getInt("missedBlooms").coerceIn(0, 5)
+        residents = if (tag.contains("residents")) tag.getInt("residents").coerceIn(0, 3) else if (variety == null) 0 else 1
         if (variety == null || remaining > 0 || !items[0].`is`(Items.GLASS_BOTTLE)) filling = 0
     }
 }
