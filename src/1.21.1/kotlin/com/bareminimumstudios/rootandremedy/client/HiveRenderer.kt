@@ -113,10 +113,10 @@ class HiveRenderer : BlockEntityRenderer<WoodenHive> {
                 for (i in 0 until count) {
                     val seed = i * 37 + course * 11 + side * 17
                     val x = (i - (count - 1) * 0.5f) * 0.91f
-                    val edge = 9.58f - course * 2.15f - seed % 7 * 0.095f
+                    val edge = 9.89f - course * 2.26f - seed % 7 * 0.13f
                     val start = maxOf(2.13f, edge - 3.25f, abs(x) + 0.47f)
                     if (start > edge - 0.24f) continue
-                    val width = 0.29f + seed % 3 * 0.068f
+                    val width = 0.32f + seed % 3 * 0.055f
                     val u = (seed % 14).toFloat() + 0.04f
                     val tint = when (seed % 4) {
                         0 -> 0xd2a9db
@@ -124,7 +124,13 @@ class HiveRenderer : BlockEntityRenderer<WoodenHive> {
                         2 -> 0xe3b2ea
                         else -> color
                     }
-                    fun rise(z: Float) = 24f - (z - 2f) * (5.65f / 7.25f) + (course + 1) * 0.075f
+                    fun rise(z: Float) = 24f - (z - 2f) * (5.65f / 7.25f) + (course + 1) * 0.16f
+                    // A cut end casts a narrow shadow over the next course of thatch.
+                    val lip = rise(edge) - 0.17f
+                    point(x - width, lip, edge, u, 10.8f, 0xb38dc0, 0f, 1f)
+                    point(x + width, lip, edge, u + 1.5f, 10.8f, 0xb38dc0, 0f, 1f)
+                    point(x + width, rise(edge), edge, u + 1.5f, 10.1f, tint, 0f, 1f)
+                    point(x - width, rise(edge), edge, u, 10.1f, tint, 0f, 1f)
                     point(x - width, rise(edge), edge, u, 10.8f, tint)
                     point(x + width, rise(edge), edge, u + 1.5f, 10.8f, tint)
                     point(x + width, rise(start), start, u + 1.5f, 5.2f, tint)

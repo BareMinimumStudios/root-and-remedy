@@ -22,7 +22,12 @@ internal class PourRendering(
     companion object {
         private val solid = Sheets.cutoutBlockSheet()
         private val linen = ResourceLocation.withDefaultNamespace("block/white_wool")
-        private val cork = ResourceLocation.withDefaultNamespace("block/stripped_oak_log")
+        private val cork = ResourceLocation.withDefaultNamespace("block/stripped_jungle_log")
+        private val pores = ResourceLocation.withDefaultNamespace("block/granite")
+        private val grain = ResourceLocation.withDefaultNamespace("block/stripped_oak_log_top")
+        private val stone = ResourceLocation.withDefaultNamespace("block/calcite")
+        private val metal = ResourceLocation.withDefaultNamespace("block/exposed_copper")
+        private val patina = ResourceLocation.withDefaultNamespace("block/weathered_copper")
         private val white = ResourceLocation.withDefaultNamespace("block/white_concrete")
     }
 
@@ -39,10 +44,16 @@ internal class PourRendering(
         fun face(i: Int, j: Int, k: Int, l: Int, nx: Float, ny: Float, nz: Float) {
             val sprite = side
             val textured = honey || material != null
+            val density = when (material) {
+                pores -> 4f
+                cork, grain, metal, patina -> 2.7f
+                else -> 1f
+            }
             val u0 = if (textured) sprite.getU(0.19f) else sprite.u0
-            val u1 = if (textured) sprite.getU(0.19f + maxOf(2f, if (nx == 0f) w else d) / 16) else sprite.u1
+            val u1 = if (textured) sprite.getU(0.19f + maxOf(2f, (if (nx == 0f) w else d) * density).coerceAtMost(12f) / 16) else sprite.u1
             val v0 = if (textured) sprite.getV((1f + scroll) / 16) else sprite.v0
-            val v1 = if (textured) sprite.getV((1f + scroll + if (ny == 0f) h else d) / 16) else sprite.v1
+            val rows = if (material == pores && ny == 0f) 3f else (if (ny == 0f) h else d) * density
+            val v1 = if (textured) sprite.getV((1f + scroll + rows).coerceAtMost(15.99f) / 16) else sprite.v1
             fun point(index: Int, u: Float, v: Float) {
                 val inset = if (index and 2 == 0) taper else 0f
                 val px = if (index and 1 == 0) x + inset else x + w - inset
@@ -66,31 +77,38 @@ internal class PourRendering(
 
     fun stopcock(opening: Double) {
         pose.pushPose()
+        // Patinated compression fittings separate the copper feed pipe from the brass spindle.
+        for (joint in 0..1) {
+            val z = -5.26f + joint * 3.78f
+            box(-0.65f, 7.92f, z, 1.3f, 1.16f, 0.36f, 0xbad4c6, material = patina)
+            box(-0.61f, 7.97f, z + 0.36f, 1.22f, 1.06f, 0.16f, 0xffde86, material = grain)
+        }
+        box(-0.46f, 8.95f, -4.74f, 0.22f, 0.045f, 3.26f, 0xffcf8d, material = metal)
         pose.translate(0f, 9.05f, 0f)
         pose.scale(0.78f, 0.78f, 0.78f)
         box(-0.5f, 0f, -0.5f, 1f, 0.27f, 1f, 0x684439)
-        box(-0.24f, 0.27f, -0.24f, 0.48f, 0.79f, 0.48f, 0xffbb77)
+        box(-0.24f, 0.27f, -0.24f, 0.48f, 0.79f, 0.48f, 0xffde96, material = metal)
         pose.mulPose(Axis.YP.rotationDegrees((opening * 90).toFloat()))
-        box(-1.52f, 1.06f, -0.32f, 3.04f, 0.43f, 0.64f, 0x478477)
-        box(-0.4f, 1.49f, -0.4f, 0.8f, 0.27f, 0.8f, 0xf2a268)
-        for (end in 0..1) box(-1.61f + end * 2.72f, 0.95f, -0.41f, 0.5f, 0.65f, 0.82f, 0x85b5a2)
+        box(-1.52f, 1.06f, -0.32f, 3.04f, 0.43f, 0.64f, 0x9fd7bc, material = patina)
+        box(-0.4f, 1.49f, -0.4f, 0.8f, 0.27f, 0.8f, 0xffde9a, material = metal)
+        for (end in 0..1) box(-1.61f + end * 2.72f, 0.95f, -0.41f, 0.5f, 0.65f, 0.82f, 0xddfff3, material = patina)
         pose.popPose()
     }
 
     fun lever(opening: Double, hive: Boolean) {
         pose.pushPose()
         pose.translate(0f, if (hive) 10.22f else 9.99f, 0f)
-        box(-0.53f, -0.26f, -0.5f, 1.06f, 0.76f, 1.12f, 0x4c3430)
-        box(-0.23f, -0.1f, 0.62f, 0.46f, 0.43f, 0.17f, 0xffc886)
+        box(-0.53f, -0.26f, -0.5f, 1.06f, 0.76f, 1.12f, 0x845b59, material = metal)
+        box(-0.23f, -0.1f, 0.62f, 0.46f, 0.43f, 0.17f, 0xffefb3, material = metal)
         pose.mulPose(Axis.ZP.rotationDegrees((if (hive) -75 * opening else 25 - 92 * opening).toFloat()))
         val length = if (hive) 1.55f else 1.98f
         box(-0.21f, 0.35f, -0.21f, 0.42f, length, 0.42f, if (hive) 0xc58b40 else 0x535355)
         box(-0.41f, length - 0.1f, -0.41f, 0.82f, 0.36f, 0.82f, 0xecad6b)
         if (hive) {
-            box(-0.68f, length + 0.26f, -0.49f, 1.36f, 0.69f, 0.98f, 0x824729)
+            box(-0.68f, length + 0.26f, -0.49f, 1.36f, 0.69f, 0.98f, 0xc48856, material = cork)
             box(-0.49f, length + 0.95f, -0.35f, 0.98f, 0.16f, 0.7f, 0xc1804c)
         } else {
-            box(-0.48f, length + 0.26f, -0.48f, 0.96f, 1.03f, 0.96f, 0x974631)
+            box(-0.48f, length + 0.26f, -0.48f, 0.96f, 1.03f, 0.96f, 0xde875a, material = metal)
             box(-0.38f, length + 1.29f, -0.38f, 0.76f, 0.2f, 0.76f, 0xffba75)
         }
         pose.popPose()
@@ -111,7 +129,15 @@ internal class PourRendering(
             val plug = p[p.lastIndex - 4] - 0.18f
             val head = minOf(p.last() - 0.1f, plug + 0.24f)
             box(-plug, -0.25f, -plug, 2 * plug, 0.25f, 2 * plug, 0xb97d54, material = cork)
-            box(-head, 0f, -head, 2 * head, shape.lidHeight, 2 * head, 0xffc898, material = cork)
+            val width = head * 2
+            box(-head, 0f, -head, width, 0.15f, width, 0x99542f, material = cork)
+            box(-head, 0.15f, -head, width, shape.lidHeight - 0.29f, width, 0xffc581, material = pores)
+            box(-head, shape.lidHeight - 0.14f, -head, width, 0.14f, width, 0xffc788, material = grain)
+            if (shape != Vessel.SALVE && offset == 0.0) {
+                val neck = p[p.lastIndex - 4] + 0.045f
+                box(-neck, -0.64f, -neck, neck * 2, 0.22f, neck * 2, 0x784427, material = cork)
+                box(-neck * 0.55f, -0.77f, neck, 0.28f, 0.36f, 0.13f, 0xf1be7d, material = cork)
+            }
         }
         pose.popPose()
     }
@@ -126,13 +152,41 @@ internal class PourRendering(
         val base = nozzle - (nozzle - surface) * fall * fall
         val head = nozzle - (nozzle - surface) * end * end
         if (head <= base) return
-        val pulse = sin(progress * 29f)
-        val width = (if (honey) 1.06f + 0.07f * pulse else 0.75f) * (1 - end * 0.6f)
-        val taper = if (honey) (head - base) * 0.03f else 0f
-        box(-width / 2, base, -width / 2, width, head - base, width, color, honey, 5 * (1 - progress), taper)
+        val body = when (vessel) {
+            Vessel.HONEY -> 1.06f
+            Vessel.SALVE -> 0.93f
+            Vessel.OIL -> 0.54f
+            Vessel.SPIRIT, Vessel.TINCTURE -> 0.57f
+            else -> 0.69f
+        }
+        val pulse = sin(progress * if (honey) 29f else 18f)
+        val width = body * (1 + 0.07f * pulse) * (1 - end * 0.6f)
+        val length = head - base
+        val taper = minOf(width * 0.18f, length * 0.028f)
+        val scroll = 4.2f * (1 - progress)
         if (honey) {
-            val impact = if (fall < 1f) 0.84f else (1.5f + pulse * 0.16f) * (1 - end)
-            box(-impact / 2, base - 0.03f, -impact / 2, impact, 0.16f, impact, color, true)
+            box(-width / 2, base, -width / 2, width, length, width, color, true, scroll, taper)
+        } else {
+            // A narrow moving reflection on a contracting jet, followed by a free last drop.
+            val split = ((progress - 0.78f) / 0.15f).coerceIn(0f, 1f)
+            val tail = split * (1 - split) * 0.74f * length
+            val jet = length - tail
+            val bottom = base + tail
+            box(-width / 2, bottom, -width / 2, width, jet, width, color, scroll = scroll,
+                taper = taper, material = stone)
+            val glint = JarMaterial.tone(color, 235)
+            val shineY = jet * (0.13f + 0.62f * (1 - progress * 3 % 1))
+            val shineZ = width / 2 - taper * (1 - shineY / jet)
+            box(-width * 0.22f, bottom + shineY, shineZ - 0.02f, width * 0.19f, jet * 0.18f, 0.055f, glint)
+            if (tail > 0.06f) {
+                val drop = minOf(tail * 0.64f, width * 0.82f)
+                box(-drop / 2, base + (tail - drop) * (1 - split), -drop / 2, drop, drop, drop, glint)
+            }
+        }
+        if (fall >= 1f) {
+            val impact = (if (honey) 1.45f else body * 1.36f) * (1 + pulse * 0.13f) * (1 - end)
+            box(-impact / 2, base - 0.03f, -impact / 2, impact, 0.15f, impact,
+                JarMaterial.tone(color, 226), honey)
         }
     }
 

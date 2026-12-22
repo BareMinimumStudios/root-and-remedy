@@ -16,6 +16,7 @@ internal class Glassware(
 ) {
     private val atlas = Minecraft.getInstance().getTextureAtlas(InventoryMenu.BLOCK_ATLAS)
     private val plain = atlas.apply(white)
+    private val froth = atlas.apply(mineral)
 
     private fun band(
         y: Float, radius: Float, top: Float, end: Float, tint: Int,
@@ -23,7 +24,7 @@ internal class Glassware(
     ) {
         val vertices = buffers.getBuffer(if (glass) translucent else solid)
         val flat = y == top
-        val sprite = if (metal) atlas.apply(copper) else plain
+        val sprite = if (metal) atlas.apply(copper) else if (glass) plain else froth
         val x = squareX
         val z = squareZ
         for (i in x.indices) {
@@ -34,7 +35,7 @@ internal class Glassware(
             fun point(index: Int, r: Float, h: Float) {
                 val px = x[index] * r
                 val pz = z[index] * r
-                val u = (8 + if (abs(nx) > abs(nz)) pz else px) / 16
+                val u = (8 + (if (abs(nx) > abs(nz)) pz else px) * (if (metal) 1 else 2)) / 16
                 val v = ((if (metal) 14 else 8) - if (flat) pz else h) / 16
                 vertices.addVertex(pose.last(), px, h, pz).setColor(if (glass) tint else tint or -0x1000000)
                     .setUv(sprite.getU(u), sprite.getV(v)).setOverlay(overlay).setLight(light)
@@ -122,12 +123,15 @@ internal class Glassware(
             strip(inner, radius, low, high, tint, 5)
             val pane = if (lip) 0x96c8dce9.toInt() else 0x1bafdeff
             if (height >= 1.5f && inner >= 1f) {
-                strip(-inner, -inner + edge, low, high - edge, pane)
+                strip(-inner, -inner + edge, low, high - 3 * edge, 0x36c4eaff)
+                strip(-inner, -inner + edge, high - 3 * edge, high - edge, 0x74d4f3ff)
                 strip(-inner, -inner + edge, high - edge, high, 0xe5f5ffff.toInt())
                 strip(-inner + edge, -inner + edge * 2, low, high - 2 * edge, pane)
                 strip(-inner + edge, -inner + edge * 2, high - 2 * edge, high - edge, 0x85f5ffff.toInt())
                 strip(-inner + edge, -inner + edge * 2, high - edge, high, pane)
-                strip(-inner + edge * 2, inner, low, high, pane)
+                strip(-inner + edge * 2, inner - edge, low, high, pane)
+                strip(inner - edge, inner, low, low + edge, 0x8bc5ebfb.toInt())
+                strip(inner - edge, inner, low + edge, high, 0x38355776)
             } else strip(-inner, inner, low, high, pane)
         }
     }
@@ -159,12 +163,37 @@ internal class Glassware(
     }
 
     private fun liquid(bottom: Float, top: Float, width: Float, surface: Float, color: Int) {
-        val foot = minOf(top, 0.88f)
-        val line = (surface - 0.38f).coerceIn(bottom, top)
-        if (bottom < foot) band(bottom, width, foot, width, JarMaterial.tone(color, 156))
-        val middle = maxOf(foot, bottom)
-        if (middle < line) band(middle, width, line, width, color)
-        if (maxOf(line, middle) < top) band(maxOf(line, middle), width, top, width, JarMaterial.tone(color, 224))
+        // A dark foot, a broken highlight at the shoulder and a bright moving meniscus.
+        // UVs stay fixed to the vessel as the fill line passes through successive steps.
+        val vertices = buffers.getBuffer(solid)
+        val foot = 0.78f.coerceIn(bottom, top)
+        val line = (surface - 0.29f).coerceIn(foot, top)
+        val edge = minOf(width * 0.38f, 0.43f)
+        for (side in 0..3) {
+            val nx = (squareX[side] + squareX[(side + 1) % 4]) / 2
+            val nz = (squareZ[side] + squareZ[(side + 1) % 4]) / 2
+            fun patch(left: Float, right: Float, low: Float, high: Float, strength: Int) {
+                if (high <= low || right <= left) return
+                val tint = JarMaterial.tone(color, strength) or -0x1000000
+                fun vertex(offset: Float, h: Float) {
+                    vertices.addVertex(pose.last(), offset * nz + width * nx, h, width * nz - offset * nx)
+                        .setColor(tint).setUv(froth.getU((8 + offset * 2.5f) / 16), froth.getV((15 - h * 2.5f) / 16))
+                        .setOverlay(overlay).setLight(light).setNormal(pose.last(), nx, 0f, nz)
+                }
+                vertex(left, low)
+                vertex(right, low)
+                vertex(right, high)
+                vertex(left, high)
+            }
+            patch(-width, width, bottom, foot, 147)
+            patch(-width, -width + edge, foot, line, 179)
+            val glint = maxOf(foot, line - edge)
+            patch(-width + edge, -width + 2 * edge, foot, glint, 209)
+            patch(-width + edge, -width + 2 * edge, glint, line, 235)
+            patch(-width + 2 * edge, width - edge, foot, line, 207)
+            patch(width - edge, width, foot, line, 164)
+            patch(-width, width, line, top, 226)
+        }
     }
 
     fun vessel(shape: Vessel, fraction: Float, color: Int): Float {
@@ -212,6 +241,7 @@ internal class Glassware(
         private val squareZ = floatArrayOf(1f, 1f, -1f, -1f)
         private val solid = Sheets.cutoutBlockSheet()
         private val copper = ResourceLocation.withDefaultNamespace("block/copper_block")
+        private val mineral = ResourceLocation.withDefaultNamespace("block/calcite")
         private val white = ResourceLocation.withDefaultNamespace("block/white_concrete")
         private val translucent = Sheets.translucentCullBlockSheet()
     }

@@ -16,11 +16,17 @@ import net.minecraft.world.phys.BlockHitResult
 class DryingRack(pos: BlockPos, state: BlockState) : StationInventory(PreparationStations.rack, pos, state, 4) {
     private val remaining = IntArray(4)
 
-    var lastHook = -1
-        private set
+    private val hungAt = LongArray(4) { -100L }
+    private val driedAt = LongArray(4) { -100L }
+
+    fun hangingAge(index: Int, now: Long) = (now - hungAt[index]).coerceAtLeast(0)
+    fun dryAge(index: Int, now: Long) = (now - driedAt[index]).coerceAtLeast(0)
 
     override fun renderTag(registries: HolderLookup.Provider) =
-        super.renderTag(registries).apply { putInt("lastHook", lastHook) }
+        super.renderTag(registries).apply {
+            putLongArray("hungAt", hungAt.copyOf())
+            putLongArray("driedAt", driedAt.copyOf())
+        }
 
     fun ready(index: Int) = !items[index].isEmpty && remaining[index] == 0
 
@@ -43,9 +49,9 @@ class DryingRack(pos: BlockPos, state: BlockState) : StationInventory(Preparatio
                 return
             }
             items[index] = held.split(1)
+            hungAt[index] = level.gameTime
             remaining[index] = ticks
         }
-        lastHook = index
         level.playSound(null, blockPos, SoundEvents.GRASS_PLACE, SoundSource.BLOCKS, 0.6f, 0.9f)
         publish(level, player)
     }
@@ -57,6 +63,7 @@ class DryingRack(pos: BlockPos, state: BlockState) : StationInventory(Preparatio
             remaining[i]--
             if (remaining[i] == 0) {
                 items[i] = IngredientBridge.dry(items[i])
+                driedAt[i] = level.gameTime
                 finished = true
             } else if (remaining[i] % 20 == 0) saveProgress(level)
         }
@@ -70,7 +77,8 @@ class DryingRack(pos: BlockPos, state: BlockState) : StationInventory(Preparatio
 
     override fun loadAdditional(tag: CompoundTag, registries: HolderLookup.Provider) {
         super.loadAdditional(tag, registries)
-        lastHook = if (tag.contains("lastHook")) tag.getInt("lastHook") else -1
+        tag.getLongArray("hungAt").takeIf { it.size == 4 }?.copyInto(hungAt)
+        tag.getLongArray("driedAt").takeIf { it.size == 4 }?.copyInto(driedAt)
         val saved = tag.getIntArray("remaining")
         for (i in remaining.indices) remaining[i] = (saved.getOrNull(i) ?: 0).coerceIn(0, 72000)
     }

@@ -16,6 +16,12 @@ class HandMotion {
         private set
     var speed = 0.0
         private set
+    var lagX = 0.0
+        private set
+    var lagZ = 0.0
+        private set
+    var grip = 0.0
+        private set
     var dragging = false
     var targetX = x
         private set
@@ -31,11 +37,16 @@ class HandMotion {
     fun advance(dt: Double) {
         val oldX = x
         val oldZ = z
-        val follow = 1 - exp(-dt * 26)
+        val follow = 1 - exp(-dt * if (dragging) 36 else 16)
         x += (targetX - x) * follow
         z += (targetZ - z) * follow
+        // Let the grip trail the tip through direction changes and settle as the player lets go.
+        val damping = exp(-dt * 12)
+        lagX = (lagX + oldX - x) * damping
+        lagZ = (lagZ + oldZ - z) * damping
+        grip += ((if (dragging) 1.0 else 0.0) - grip) * (1 - damping)
         val arc = atan2(oldX * z - oldZ * x, oldX * x + oldZ * z)
-        turn += arc
+        if (hypot(x, z) > 0.025 && hypot(oldX, oldZ) > 0.025) turn += arc
         val velocity = (hypot(x - oldX, z - oldZ) / dt.coerceAtLeast(0.001)).coerceAtMost(1.0)
         speed += (velocity - speed) * (1 - exp(-dt * 10))
     }

@@ -83,6 +83,8 @@ class MortarRenderer(private val pestle: () -> BakedModel) : BlockEntityRenderer
         val press = if (mortar.hitCue) sin(PI * (pressureAge / 8.0).coerceIn(0.0, 1.0)) else 0.0
         val drop = if (dropping) 1 - StationMotion.ease(age / 11.0) else 0.0
         val contact = strokes > 0 && age >= 2.5
+        val xTip = hand?.x ?: (cos(angle) * 0.16)
+        val zTip = hand?.z ?: (sin(angle) * 0.16)
         if (loaded) {
             val hits = if (contact) strokes else (strokes - 1).coerceAtLeast(0)
             val fineness = (hits.toDouble() / (3 * mortar.strokesPerStage)).coerceAtMost(1.0)
@@ -99,15 +101,19 @@ class MortarRenderer(private val pestle: () -> BakedModel) : BlockEntityRenderer
                 val colors = samples(sprite)
                 val vertices = buffers.getBuffer(Sheets.cutoutBlockSheet())
                 val hop = if (contact) sin(PI * ((age - 2.5) / 4).coerceIn(0.0, 1.0)) else 0.0
-                val rotation = hand?.turn?.times(0.29) ?: ((strokes - 1 + travel) * 0.36 * mortar.grind.direction)
+                val rotation = hand?.turn?.times(0.12) ?: ((strokes - 1 + travel) * 0.36 * mortar.grind.direction)
                 val bits = 12 + (106 * fineness).toInt()
                 val radius = (0.039 - 0.024 * fineness).toFloat()
                 for (i in 0 until bits) {
                     val spin = i * 2.4 + sin(i * 7.1) * 0.19 + rotation
                     val spread = (0.195 + hop * 0.04) * sqrt((i + 0.3) / bits)
-                    val x = (0.5 + spread * cos(spin)).toFloat()
-                    val z = (0.5 + spread * sin(spin)).toFloat()
-                    val y = (0.256 + i * 0.0002 + hop * (0.025 + i % 3 * 0.021)).toFloat()
+                    val dx = spread * cos(spin) - xTip
+                    val dz = spread * sin(spin) - zTip
+                    val near = (1 - (dx * dx + dz * dz) / 0.032).coerceIn(0.0, 1.0)
+                    val push = near * (0.53 + press * 0.38)
+                    val x = (0.5 + xTip + dx * (1 + push)).toFloat()
+                    val z = (0.5 + zTip + dz * (1 + push)).toFloat()
+                    val y = (0.256 + i * 0.0002 + near * hop * (0.025 + i % 3 * 0.021)).toFloat()
                     val (u, v) = colors[(i * 17 + i / 3) % colors.size]
                     val a = radius * cos(spin).toFloat()
                     val b = radius * sin(spin).toFloat()
@@ -123,13 +129,14 @@ class MortarRenderer(private val pestle: () -> BakedModel) : BlockEntityRenderer
             }
         }
         if (tool.isEmpty) tool = ItemStack(mortar.blockState.block)
-        val x = hand?.x ?: (cos(angle) * 0.16)
-        val z = hand?.z ?: (sin(angle) * 0.16)
-        val glide = (hand?.speed ?: 0.0) * 0.008 * sin((hand?.turn ?: 0.0) * 2)
+        val grip = hand?.grip ?: 0.0
+        val leanX = (hand?.lagX ?: 0.0).coerceIn(-0.07, 0.07)
+        val leanZ = (hand?.lagZ ?: 0.0).coerceIn(-0.07, 0.07)
         pose.pushPose()
-        pose.translate(0.5 + x, 0.282 + glide - press * 0.022, 0.5 + z)
-        pose.mulPose(Axis.XP.rotationDegrees((-z * 48).toFloat()))
-        pose.mulPose(Axis.ZP.rotationDegrees((-15 + x * 55 + 5 * press).toFloat()))
+        pose.translate(0.5 + xTip, 0.291 - grip * 0.017 - press * 0.021, 0.5 + zTip)
+        pose.mulPose(Axis.XP.rotationDegrees((-zTip * 34 + leanZ * 116).toFloat()))
+        pose.mulPose(Axis.ZP.rotationDegrees((-13 + xTip * 41 - leanX * 116 + 6 * press).toFloat()))
+        pose.mulPose(Axis.YP.rotation(((hand?.turn ?: 0.0) * -0.32).toFloat()))
         pose.translate(0.0, 0.5, 0.0)
         game.itemRenderer.render(tool, ItemDisplayContext.NONE, false, pose, buffers, light, overlay, pestle())
         pose.popPose()
@@ -141,18 +148,22 @@ class RackRenderer : BlockEntityRenderer<DryingRack> {
     override fun render(
         rack: DryingRack, partial: Float, pose: PoseStack, buffers: MultiBufferSource, light: Int, overlay: Int
     ) {
+        val now = rack.level?.gameTime ?: return
         val ties = PourRendering(pose, buffers, light, overlay)
         for (i in 0..3) {
             val stack = rack[i]
             if (stack.isEmpty) continue
             pose.pushPose()
             pose.translate(0.125 + i * 0.25, 0.763, 0.553)
-            val time = ((rack.level?.gameTime ?: 0) % 120 + partial) * PI / 60
-            val age = if (rack.lastHook == i) ((rack.level?.gameTime ?: 0) - rack.actionTime + partial).toDouble() else 100.0
-            val approach = 1 - StationMotion.ease(age / 10)
-            val lift = sin(PI * (age / 13).coerceIn(0.0, 1.0))
-            val swing = (1 - StationMotion.ease((age - 9) / 35)) * sin((age - 9) * 0.42)
-            pose.translate(-0.09 * approach, 0.155 * lift - 0.27 * approach, 0.42 * approach)
+            val time = (now % 120 + partial) * PI / 60
+            val age = rack.hangingAge(i, now) + partial.toDouble()
+            val approach = 1 - StationMotion.ease(age / 14)
+            val lift = sin(PI * (age / 17).coerceIn(0.0, 1.0))
+            val released = (age - 10).coerceAtLeast(0.0)
+            val swing = (1 - StationMotion.ease(released / 41)) * sin(released * 0.34)
+            pose.translate(-0.09 * approach, 0.13 * lift * lift - 0.27 * approach, 0.42 * approach)
+            val arrival = StationMotion.ease(age / 7).toFloat()
+            pose.scale(arrival, arrival, arrival)
             val sway = (sin(time + i * 0.9) * 2.5 + swing * 15 + approach * 32).toFloat()
             pose.mulPose(Axis.ZP.rotationDegrees(sway))
             pose.mulPose(Axis.XP.rotationDegrees((swing * 9).toFloat()))
@@ -165,7 +176,8 @@ class RackRenderer : BlockEntityRenderer<DryingRack> {
             pose.translate(0.0, -0.202, 0.0)
             pose.mulPose(Axis.ZP.rotationDegrees(180f))
             pose.mulPose(Axis.YP.rotationDegrees(if (i % 2 == 0) 25f else -25f))
-            val scale = if (stack.has(RemedyComponents.dried)) 0.27f else 0.34f
+            val drying = if (rack.ready(i)) StationMotion.ease((rack.dryAge(i, now) + partial.toDouble()) / 16) else 0.0
+            val scale = (0.34 - drying * 0.07).toFloat()
             pose.scale(scale, scale, scale)
             Minecraft.getInstance().itemRenderer.renderStatic(stack, ItemDisplayContext.FIXED, light, overlay,
                 pose, buffers, rack.level, i)
