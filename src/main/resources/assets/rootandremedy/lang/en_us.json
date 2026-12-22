@@ -187,5 +187,7 @@
   "tag.item.rootandremedy.bases.honey": "Honey Bottles and Jars",
   "tag.item.rootandremedy.restricted_consumables": "Restricted Consumables",
   "brew.rootandremedy.limit.rushed": "Stirring too quickly damaged the mixture. Quality is capped at %s.",
-  "brew.rootandremedy.limit.cold": "The mixture stayed too cold. Quality is capped at %s."
+  "brew.rootandremedy.limit.cold": "The mixture stayed too cold. Quality is capped at %s.",
+  "brew.rootandremedy.stage": "%1$s · %2$s/%3$s",
+  "brew.rootandremedy.stir_now": "Stir now"
 }

@@ -22,6 +22,7 @@ import net.minecraft.world.level.block.entity.BlockEntityTicker
 import net.minecraft.world.level.block.entity.BlockEntityType
 import net.minecraft.world.level.block.state.BlockState
 import net.minecraft.world.phys.BlockHitResult
+import net.minecraft.world.phys.HitResult
 import net.minecraft.world.phys.shapes.CollisionContext
 import net.minecraft.world.phys.shapes.VoxelShape
 
@@ -79,10 +80,27 @@ abstract class StationInventory(
     abstract fun use(level: ServerLevel, player: Player, hit: BlockHitResult)
     open fun tick(level: ServerLevel) = Unit
 
+    // Keep adjacent stations from competing for the same player's action bar.
+    protected fun targetedBy(player: Player): Boolean {
+        if (player.isSpectator || player.distanceToSqr(blockPos.center) >= 36) return false
+        val hit = player.pick(player.blockInteractionRange().coerceAtMost(6.0), 1f, false)
+        return hit is BlockHitResult && hit.type == HitResult.Type.BLOCK && hit.blockPos == blockPos
+    }
+
     // Timer changes must survive unloading but do not affect comparator output.
     protected fun saveProgress(level: ServerLevel) = level.blockEntityChanged(blockPos)
 
-    protected fun publish(level: ServerLevel) {
+    // Sent only to tracking clients. Entity IDs are meaningful for this session only.
+    var actor = -1
+        private set
+    var actionTime = -100L
+        private set
+
+    protected fun publish(level: ServerLevel, player: Player? = null) {
+        if (player != null) {
+            actor = player.id
+            actionTime = level.gameTime
+        }
         setChanged()
         level.sendBlockUpdated(blockPos, blockState, blockState, Block.UPDATE_CLIENTS)
     }
@@ -106,10 +124,21 @@ abstract class StationInventory(
 
     override fun loadAdditional(tag: CompoundTag, registries: HolderLookup.Provider) {
         super.loadAdditional(tag, registries)
+        actor = if (tag.contains("actor")) tag.getInt("actor") else -1
+        actionTime = tag.getLong("actionTime")
         items.clear()
         ContainerHelper.loadAllItems(tag, items, registries)
     }
 
-    override fun getUpdateTag(registries: HolderLookup.Provider): CompoundTag = saveWithoutMetadata(registries)
+    protected open fun renderTag(registries: HolderLookup.Provider): CompoundTag = saveWithoutMetadata(registries)
+
+    override fun getUpdateTag(registries: HolderLookup.Provider): CompoundTag =
+        renderTag(registries).apply {
+            if (actor >= 0) {
+                putInt("actor", actor)
+                putLong("actionTime", actionTime)
+            }
+        }
+
     override fun getUpdatePacket(): ClientboundBlockEntityDataPacket = ClientboundBlockEntityDataPacket.create(this)
 }

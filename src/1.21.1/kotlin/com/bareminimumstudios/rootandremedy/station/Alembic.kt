@@ -72,7 +72,7 @@ class Alembic(pos: BlockPos, state: BlockState) : StationInventory(PreparationSt
                 player.inventory.placeItemBackInInventory(ItemStack(Items.GLASS_BOTTLE))
             }
             owner = player.uuid
-            publish(level)
+            publish(level, player)
             return
         }
         if (owner != player.uuid) {
@@ -83,7 +83,7 @@ class Alembic(pos: BlockPos, state: BlockState) : StationInventory(PreparationSt
         if (!collecting && held.isEmpty && elapsed > 0) {
             opened = elapsed
             level.playSound(null, blockPos, SoundEvents.LEVER_CLICK, SoundSource.BLOCKS, 0.5f, 1.1f)
-            publish(level)
+            publish(level, player)
             return
         }
         if (!collecting || !held.`is`(Items.GLASS_BOTTLE)) return
@@ -107,14 +107,14 @@ class Alembic(pos: BlockPos, state: BlockState) : StationInventory(PreparationSt
         player.displayClientMessage(Component.translatable("brew.rootandremedy.finish",
             Component.translatable("quality.rootandremedy.${result.quality.ordinal}"), result.accuracy, xp, 0), true)
         drop(level)
-        publish(level)
+        publish(level, player)
     }
 
     override fun tick(level: ServerLevel) {
         val id = owner ?: return
         val cuts = cuts()
         if (cuts == null || ++elapsed > cuts.end + 200) {
-            level.getPlayerByUUID(id)?.displayClientMessage(Component.translatable("alembic.rootandremedy.spoiled"), true)
+            level.getPlayerByUUID(id)?.displayClientMessage(Component.translatable("alembic.rootandremedy.spoiled"), false)
             drop(level)
             publish(level)
             return
@@ -126,7 +126,7 @@ class Alembic(pos: BlockPos, state: BlockState) : StationInventory(PreparationSt
         }
         if (elapsed % 4 != 0) return
         val player = level.getPlayerByUUID(id)
-        if (player != null && player.distanceToSqr(blockPos.center) < 36) {
+        if (player != null && targetedBy(player)) {
             val timing = when {
                 abs(remaining) <= cuts.window -> Component.translatable("brew.rootandremedy.now")
                 remaining < 0 -> Component.translatable("brew.rootandremedy.late")

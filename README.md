@@ -8,9 +8,11 @@ Root & Remedy is a companion to Temper & Tang about gathering herbs, preparing i
 
 Pick up stone to learn the mortar and pestle recipe, string for the drying rack, a cauldron for the brewing cauldron, a copper ingot for the alembic and honeycomb for the wooden hive. All five appear in the vanilla crafting book.
 
+When you use a station in first person, the view eases closer while you aim at your work. Look away to pull back. Minecraft’s **FOV Effects** slider controls the strength. Set it to zero to disable the zoom. Other players can watch the tools and ingredients move from their own viewpoint.
+
 ## Growing herbs
 
-Look for wild herbs in newly generated terrain. Meadows have chamomile, lavender, yarrow and thyme. Try riverbanks for mint and forests for ginseng. Replant the herb itself on farmland or place it in a flower pot. Right-click a mature plant to pick it and let it grow back. Dig up ginseng to collect the root and save one to replant.
+Look for wild herbs in newly generated terrain. Meadows have chamomile, lavender, yarrow and thyme. Try riverbanks for mint and forests for ginseng. Replant a fresh herb on farmland or place it in a flower pot. Dried and ground herbs cannot be planted. Right-click a mature plant to pick it and let it grow back. Dig up ginseng to collect the root and save one to replant.
 
 The twelve species use vanilla plant textures. Check the item name to distinguish them from ordinary flowers. Set `wildHerbs` to `false` to turn off natural patches in new chunks.
 
@@ -18,7 +20,7 @@ The twelve species use vanilla plant textures. Check the item name to distinguis
 
 Right-click one of four positions along a drying rack to hang an herb. Use an empty hand to take it down when dry. Sneak to take it early. The timers advance while the rack is loaded.
 
-Place one ingredient in a mortar. Right-click around the bowl in quarter turns. Each grade takes two strokes for flowers, three for leaves, four for reagents and five for roots. Stop at coarse, medium or fine and sneak with an empty hand to collect it. Extra strokes past fine permanently reduce accuracy. Dry first when a recipe needs both steps.
+Place one ingredient in a mortar. Right-click around the bowl in quarter turns. Pick either direction and keep it steady. Reversing costs accuracy. Each grade takes two strokes for flowers, three for leaves, four for reagents and five for roots. Stop at coarse, medium or fine and sneak with an empty hand to collect it. Extra strokes past fine permanently reduce accuracy. Dry first when a recipe needs both steps.
 
 Datapacks can change these rules in `data/<namespace>/rootandremedy/ingredient/`. Higher priority wins when ingredients overlap.
 
@@ -27,13 +29,13 @@ Datapacks can change these rules in `data/<namespace>/rootandremedy/ingredient/`
 Run `/rootandremedy recipes` and click a name for its ingredients and timing. Try Minor Healing first. Bring a water bucket, chamomile, an oxeye daisy and three empty bottles.
 
 1. Fill a brewing cauldron with water. Add the chamomile to start. The first flame setting holds 50 degrees.
-2. Right-click with an empty hand when the stir countdown reaches zero. Keep stirring each time it comes around.
+2. Watch the bar under the recipe name. Right-click with an empty hand when it fills and **Stir now** appears. Keep stirring each time it comes around.
 3. A chime marks the start of the timing window. When the daisy prompt says **Now**, add it. Follow the new stirring rhythm.
 4. When the bottle prompt says **Now**, use a glass bottle. Fill two more from the same batch. Only the first awards XP, and the batch must reach Standard or better.
 
 A stick cycles the burner through 50, 65, 80, 95 and off. Heat takes time to rise or fall. The recipe lists the temperature change when each ingredient goes in. Start cooling early if the next stage needs lower heat, especially before adding honey.
 
-The technique score measures the whole batch. A serious mistake can cap its grade even with a high score. Watch chat for warnings about scorching, long pauses and ingredient order. Sneak with an empty hand to discard a batch.
+The technique score measures the whole batch. A serious mistake can cap its grade even with a high score. Three stirs at half the target interval or faster in a single stage cap the batch at Crude. The same cap applies if the mixture stays more than 10 degrees below target throughout the scored part of a stage. Watch chat for warnings about temperature, stirring and ingredient order. Sneak with an empty hand to discard a batch.
 
 Before adding the first ingredient, use a book to cycle unlocked recipes. An empty hand cycles available batch sizes. Levels 25, 50 and 75 unlock doubles, triples and quadruples when a loaded recipe supports them. A double batch needs two of every ingredient and more frequent stirring.
 

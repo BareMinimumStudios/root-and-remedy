@@ -1,8 +1,12 @@
 package com.bareminimumstudios.rootandremedy.client
 
+import com.bareminimumstudios.rootandremedy.apothecary.StationMotion
 import com.bareminimumstudios.rootandremedy.station.BrewingCauldron
 import com.mojang.blaze3d.vertex.PoseStack
 import com.mojang.math.Axis
+import kotlin.math.PI
+import kotlin.math.cos
+import kotlin.math.sin
 import net.minecraft.client.Minecraft
 import net.minecraft.client.renderer.MultiBufferSource
 import net.minecraft.client.renderer.blockentity.BlockEntityRenderer
@@ -11,20 +15,51 @@ import net.minecraft.world.item.ItemDisplayContext
 import net.minecraft.world.item.ItemStack
 
 class CauldronRenderer(private val stirrer: () -> BakedModel) : BlockEntityRenderer<BrewingCauldron> {
+    private var tool = ItemStack.EMPTY
+
     override fun render(
         pot: BrewingCauldron, partial: Float, pose: PoseStack, buffers: MultiBufferSource, light: Int, overlay: Int
     ) {
         val level = pot.level ?: return
+        val game = Minecraft.getInstance()
+        val age = level.gameTime - pot.lastStir + partial.toDouble()
+        val turn = StationMotion.turn(age) +
+            StationMotion.turn(level.gameTime - pot.previousStir + partial.toDouble()) +
+            StationMotion.turn(level.gameTime - pot.earlierStir + partial.toDouble())
+        val force = sin(PI * (age / 12).coerceIn(0.0, 1.0))
         if (pot.filled) {
             val height = 0.53f + 0.055f * pot.fill
-            liquidSurface(pose, buffers, light, overlay, pot.color, height, 0.125f, 0.125f, 0.875f, 0.875f)
+            val time = (level.gameTime - pot.addedAt + partial.toDouble()).coerceAtLeast(0.0)
+            val splash = sin(PI * ((time - 7) / 7).coerceIn(0.0, 1.0))
+            val wave = (force * 0.02 + splash * 0.014)
+            liquidSurface(pose, buffers, light, overlay, pot.color, height, 0.125f, 0.125f, 0.875f, 0.875f,
+                (wave * cos(turn)).toFloat(), (wave * sin(turn)).toFloat())
+            if (pot.active && !pot.ingredient.isEmpty && time < 72) {
+                val flight = (time / 8).coerceAtMost(1.0)
+                val sink = StationMotion.ease((time - 30) / 42)
+                val angle = 1.4 - turn + time * 0.022
+                val radius = 0.16 + force * 0.04
+                val lift = 0.29 * (1 - flight) + 0.21 * sin(flight * PI) - splash * 0.045
+                val scale = (0.28 - sink * 0.16).toFloat()
+                pose.pushPose()
+                pose.translate(cos(angle) * radius + 0.5, height + lift + 0.024 - sink * 0.08,
+                    sin(angle) * radius + 0.5 + 0.38 * (1 - flight))
+                pose.mulPose(Axis.YP.rotation((turn + time * 0.05).toFloat()))
+                pose.mulPose(Axis.XP.rotationDegrees((78 * flight + 10 * sin(time * 0.36)).toFloat()))
+                pose.scale(scale, scale, scale)
+                game.itemRenderer.renderStatic(pot.ingredient, ItemDisplayContext.FIXED, light, overlay,
+                    pose, buffers, level, 0)
+                pose.popPose()
+            }
         }
-        val stroke = ((level.gameTime - pot.lastStir + partial) / 12f).coerceIn(0f, 1f)
+        if (tool.isEmpty) tool = ItemStack(pot.blockState.block)
         pose.pushPose()
-        pose.translate(0.5, 0.5, 0.5)
-        pose.mulPose(Axis.YP.rotationDegrees(stroke * 360f))
-        Minecraft.getInstance().itemRenderer.render(ItemStack(pot.blockState.block), ItemDisplayContext.NONE,
-            false, pose, buffers, light, overlay, stirrer())
+        pose.translate(0.5, 0.5 - force * 0.055, 0.5)
+        pose.mulPose(Axis.YP.rotation(turn.toFloat()))
+        // Keep the kit paddle inside the rim and let its handle lead the submerged end.
+        pose.translate(-0.11, 0.0, 0.12)
+        pose.mulPose(Axis.ZP.rotationDegrees((-force * 10).toFloat()))
+        game.itemRenderer.render(tool, ItemDisplayContext.NONE, false, pose, buffers, light, overlay, stirrer())
         pose.popPose()
     }
 }

@@ -4,6 +4,8 @@
 
 ### Added
 
+- Workstations ease into a closer first-person view. Adjust the strength with FOV Effects.
+- Watch herbs drop into the cauldron, follow the stirrer and sink. A stage indicator shows when to stir. The pestle follows the arc of each stroke.
 - Brew Clear Sight at level 20 and Wayfarer’s Tonic at 25. Later unlocks include Miner’s Remedy, Highstep, Cavern Sight and Undertow.
 - Check the next unlock with `/rootandremedy mastery`. Recipe guides flag delicate stages and lower scorch limits.
 - Strict mode can optionally prevent players from drinking or throwing restricted potions and using selected modded consumables.
@@ -21,6 +23,9 @@
 
 ### Fixed
 
+- Prepared herbs can no longer turn back into fresh plants through soil or flower pots.
+- Rocking the pestle between two spots costs accuracy. Repeatedly rushing a stir or leaving a stage cold caps quality at Crude and prevents mastery XP.
+- Hive surveys reuse loaded chunks. Station timers save progress without triggering comparator checks, and cauldrons keep dose and scoring data server-side.
 - Strict brewing now covers the three Turtle Master potions that grant Resistance.
 - A player taking over an idle cauldron now uses their own batch limit. Choosing a recipe or collecting a dose renews the reservation.
 - Wildflower and Meadow Honey now work in general honey recipes and the alembic. Honey stability rounds temperature changes to the nearest tenth of a degree.

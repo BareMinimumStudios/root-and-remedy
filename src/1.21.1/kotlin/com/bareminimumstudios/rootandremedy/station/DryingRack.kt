@@ -38,7 +38,7 @@ class DryingRack(pos: BlockPos, state: BlockState) : StationInventory(Preparatio
             remaining[index] = ticks
         }
         level.playSound(null, blockPos, SoundEvents.GRASS_PLACE, SoundSource.BLOCKS, 0.6f, 0.9f)
-        publish(level)
+        publish(level, player)
     }
 
     override fun tick(level: ServerLevel) {

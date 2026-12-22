@@ -19,6 +19,8 @@ import net.minecraft.world.phys.BlockHitResult
 class Mortar(pos: BlockPos, state: BlockState) : StationInventory(PreparationStations.mortar, pos, state, 1) {
     var grind = Grinding()
         private set
+    var previousSector = -1
+        private set
     var lastStroke = -1L
         private set
     private var owner: UUID? = null
@@ -71,7 +73,7 @@ class Mortar(pos: BlockPos, state: BlockState) : StationInventory(PreparationSta
             ), true)
             level.playSound(null, blockPos, SoundEvents.GRINDSTONE_USE, SoundSource.BLOCKS, 0.32f, 1.4f + stage * 0.15f)
         }
-        publish(level)
+        publish(level, player)
     }
 
     override fun drop(level: ServerLevel) {
@@ -94,6 +96,7 @@ class Mortar(pos: BlockPos, state: BlockState) : StationInventory(PreparationSta
         super.loadAdditional(tag, registries)
         owner = if (tag.hasUUID("owner")) tag.getUUID("owner") else null
         strokesPerStage = tag.getInt("strokes").coerceIn(2, 12)
+        if (lastStroke != tag.getLong("lastStroke")) previousSector = grind.sector
         grind = Grinding(tag.getInt("turns").coerceIn(0, 64), tag.getInt("error").coerceIn(0, 100),
             tag.getInt("sector").coerceIn(-1, 7), tag.getInt("direction").coerceIn(-1, 1))
         lastStroke = tag.getLong("lastStroke")

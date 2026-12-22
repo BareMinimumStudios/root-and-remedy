@@ -13,6 +13,7 @@ import kotlin.math.abs
 import net.minecraft.core.BlockPos
 import net.minecraft.core.HolderLookup
 import net.minecraft.core.particles.ParticleTypes
+import net.minecraft.core.registries.BuiltInRegistries
 import net.minecraft.nbt.CompoundTag
 import net.minecraft.network.chat.Component
 import net.minecraft.resources.ResourceLocation
@@ -37,12 +38,34 @@ class BrewingCauldron(pos: BlockPos, state: BlockState) : StationInventory(Prepa
         private set
     var lastStir = -100L
         private set
-    val filled get() = owner != null
+    var ingredient = ItemStack.EMPTY
+        private set
+    var addedAt = -100L
+        private set
+    var previousStir = -100L
+        private set
+    var earlierStir = -100L
+        private set
+    var stageTitle: Component? = null
+        private set
+    var stirInterval = 0
+        private set
+    var stirDue = 0L
+        private set
+    private var hasWater = false
+    val filled get() = owner != null || hasWater
     val active get() = brew.stage > 0 && bottles == 0
     val fill get() = if (bottles > 0) bottles.coerceAtMost(4) else brew.size
 
     private fun reset() {
         owner = null
+        hasWater = false
+        stageTitle = null
+        stirInterval = 0
+        ingredient = ItemStack.EMPTY
+        earlierStir = -100L
+        previousStir = -100L
+        addedAt = -100L
         selection = null
         revision = 0
         brew = Brewing(1)
@@ -72,21 +95,21 @@ class BrewingCauldron(pos: BlockPos, state: BlockState) : StationInventory(Prepa
             lastUse = now
             hint(player, "choose", 1)
             level.playSound(null, blockPos, SoundEvents.BUCKET_EMPTY, SoundSource.BLOCKS, 0.6f, 1f)
-            publish(level)
+            publish(level, player)
             return
         }
         if (owner != player.uuid && (active || now - lastUse in 0 until 600)) return hint(player, "busy")
         if (player.isShiftKeyDown && held.isEmpty) {
             reset()
             hint(player, "drain")
-            publish(level)
+            publish(level, player)
             return
         }
         if (bottles > 0) {
             if (!held.`is`(Items.GLASS_BOTTLE)) return hint(player, "bottles", bottles)
             dispense(player)
             if (bottles > 0) reserve(player, now)
-            publish(level)
+            publish(level, player)
             return
         }
         val progress = ApothecaryProgress.get(level.server)
@@ -99,7 +122,7 @@ class BrewingCauldron(pos: BlockPos, state: BlockState) : StationInventory(Prepa
                 selection = null
                 reserve(player, now)
                 hint(player, "reset_size", limit)
-                publish(level)
+                publish(level, player)
                 return
             }
             if (held.isEmpty) {
@@ -107,7 +130,7 @@ class BrewingCauldron(pos: BlockPos, state: BlockState) : StationInventory(Prepa
                 if ((BrewRecipe.recipes[selection]?.maxBatch ?: 0) < brew.size) selection = null
                 reserve(player, now)
                 hint(player, "choose", brew.size)
-                publish(level)
+                publish(level, player)
                 return
             }
             if (held.`is`(Items.BOOK)) {
@@ -118,7 +141,7 @@ class BrewingCauldron(pos: BlockPos, state: BlockState) : StationInventory(Prepa
                 selection = id
                 val recipe = BrewRecipe.recipes.getValue(id)
                 hint(player, "selected", Medicine.name(id), recipe.additions.first().description())
-                publish(level)
+                publish(level, player)
                 return
             }
         }
@@ -137,6 +160,8 @@ class BrewingCauldron(pos: BlockPos, state: BlockState) : StationInventory(Prepa
                 val limit = brew.ceiling
                 if (!brew.stir(previous)) return
                 if (brew.ceiling < limit) warn(player, "rushed", brew.ceiling)
+                earlierStir = previousStir
+                previousStir = lastStir
                 lastStir = now
                 level.playSound(null, blockPos, SoundEvents.PLAYER_SPLASH, SoundSource.BLOCKS, 0.25f, 1.6f)
             }
@@ -163,6 +188,8 @@ class BrewingCauldron(pos: BlockPos, state: BlockState) : StationInventory(Prepa
                 color = recipe.color
                 val previousLimit = brew.ceiling
                 val cold = previous != null && brew.underheated(previous)
+                ingredient = ItemStack(held.item)
+                addedAt = now
                 add(player, held, next, recipe)
                 if (brew.ceiling < previousLimit) warn(player, if (cold) "cold" else "addition", brew.ceiling)
                 level.playSound(null, blockPos, SoundEvents.BREWING_STAND_BREW, SoundSource.BLOCKS, 0.45f, 1.25f)
@@ -182,14 +209,14 @@ class BrewingCauldron(pos: BlockPos, state: BlockState) : StationInventory(Prepa
                 hint(player, "finish", Component.translatable("quality.rootandremedy.${result.quality.ordinal}"),
                     result.accuracy, xp, bottles)
                 lastUse = now
-                publish(level)
+                publish(level, player)
                 return
             }
             else -> return hint(player, "bottles", recipe.yield * brew.size)
         }
         lastUse = now
         status(player, recipe)
-        publish(level)
+        publish(level, player)
     }
 
     private fun reserve(player: Player, now: Long) {
@@ -241,7 +268,7 @@ class BrewingCauldron(pos: BlockPos, state: BlockState) : StationInventory(Prepa
         val previousLimit = brew.ceiling
         if (step != null && recipe.revision == revision) brew.tick(step)
         if (step == null || recipe.revision != revision || brew.expired(step)) {
-            level.getPlayerByUUID(owner!!)?.let { hint(it, "spoiled") }
+            level.getPlayerByUUID(owner!!)?.displayClientMessage(Component.translatable("brew.rootandremedy.spoiled"), false)
             reset()
             publish(level)
             return
@@ -260,12 +287,36 @@ class BrewingCauldron(pos: BlockPos, state: BlockState) : StationInventory(Prepa
         }
         if (brew.elapsed % 4 != 0) return
         val player = level.getPlayerByUUID(owner!!)
-        if (player != null && player.distanceToSqr(blockPos.center) < 36) status(player, recipe)
+        if (player != null && targetedBy(player)) status(player, recipe)
         if (brew.heat >= 450 && brew.elapsed % 8 == 0) {
             level.sendParticles(ParticleTypes.BUBBLE_POP, blockPos.x + 0.5, blockPos.y + 0.71, blockPos.z + 0.5,
                 2, 0.16, 0.02, 0.16, 0.012)
             if (brew.heat >= 700) level.sendParticles(ParticleTypes.CLOUD, blockPos.x + 0.5, blockPos.y + 0.81,
                 blockPos.z + 0.5, 1, 0.08, 0.01, 0.08, 0.018)
+        }
+    }
+
+    // Only the item type is needed for the animation. Never send the dose template or scoring history.
+    override fun renderTag(registries: HolderLookup.Provider) = CompoundTag().apply {
+        putBoolean("filled", filled)
+        putInt("size", fill)
+        putInt("color", color)
+        putBoolean("active", active)
+        if (active) {
+            val recipe = BrewRecipe.recipes[selection]
+            val step = recipe?.additions?.getOrNull(brew.stage - 1)?.step
+            if (step != null) {
+                putString("recipe", selection.toString())
+                putInt("stage", brew.stage)
+                putInt("steps", recipe.additions.size)
+                putInt("interval", brew.interval(step))
+                putLong("due", (level?.gameTime ?: 0L) + brew.interval(step) - brew.sinceStir)
+            }
+            putInt("ingredient", BuiltInRegistries.ITEM.getId(ingredient.item))
+            putLong("addedAt", addedAt)
+            putLong("lastStir", lastStir)
+            putLong("previousStir", previousStir)
+            putLong("earlierStir", earlierStir)
         }
     }
 
@@ -297,6 +348,27 @@ class BrewingCauldron(pos: BlockPos, state: BlockState) : StationInventory(Prepa
 
     override fun loadAdditional(tag: CompoundTag, registries: HolderLookup.Provider) {
         super.loadAdditional(tag, registries)
+        if (tag.contains("filled") && level?.isClientSide != false) {
+            reset()
+            hasWater = tag.getBoolean("filled")
+            color = tag.getInt("color")
+            brew = Brewing(tag.getInt("size").coerceIn(1, 4))
+            if (tag.getBoolean("active")) {
+                brew.stage = tag.getInt("stage").coerceIn(1, 12)
+                stirInterval = tag.getInt("interval")
+                stirDue = tag.getLong("due")
+                ResourceLocation.tryParse(tag.getString("recipe"))?.let { id ->
+                    stageTitle = Component.translatable("brew.rootandremedy.stage",
+                        Medicine.name(id), brew.stage, tag.getInt("steps"))
+                }
+                ingredient = ItemStack(BuiltInRegistries.ITEM.byId(tag.getInt("ingredient")))
+                addedAt = tag.getLong("addedAt")
+                lastStir = tag.getLong("lastStir")
+                previousStir = tag.getLong("previousStir")
+                earlierStir = tag.getLong("earlierStir")
+            }
+            return
+        }
         if (!tag.hasUUID("owner")) return reset()
         owner = tag.getUUID("owner")
         selection = ResourceLocation.tryParse(tag.getString("recipe"))

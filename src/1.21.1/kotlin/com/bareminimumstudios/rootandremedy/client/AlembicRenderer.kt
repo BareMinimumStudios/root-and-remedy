@@ -2,6 +2,7 @@ package com.bareminimumstudios.rootandremedy.client
 
 import com.bareminimumstudios.rootandremedy.station.Alembic
 import com.mojang.blaze3d.vertex.PoseStack
+import kotlin.math.sin
 import net.minecraft.client.Minecraft
 import net.minecraft.client.renderer.MultiBufferSource
 import net.minecraft.client.renderer.Sheets
@@ -16,21 +17,25 @@ class AlembicRenderer : BlockEntityRenderer<Alembic> {
         if (!still.collecting) return
         val level = still.level ?: return
         val cycle = (level.gameTime % 12 + partial) / 12f
-        val height = 0.38f - cycle * cycle * 0.18f
+        val height = 0.39f - cycle * cycle * 0.18f
+        val spread = 0.012f * sin(cycle * 3.141593f)
         liquidSurface(pose, buffers, light, overlay, still.color, height, 0.825f, 0.485f, 0.855f, 0.515f)
-        liquidSurface(pose, buffers, light, overlay, still.color, 0.2f, 0.75f, 0.415f, 0.925f, 0.585f)
+        liquidSurface(pose, buffers, light, overlay, still.color, 0.205f + spread, 0.75f, 0.415f, 0.925f, 0.585f)
     }
 }
 
 internal fun liquidSurface(
     pose: PoseStack, buffers: MultiBufferSource, light: Int, overlay: Int, color: Int,
-    height: Float, west: Float, north: Float, east: Float, south: Float
+    height: Float, west: Float, north: Float, east: Float, south: Float,
+    slopeX: Float = 0f, slopeZ: Float = 0f
 ) {
     val sprite = Minecraft.getInstance().getTextureAtlas(InventoryMenu.BLOCK_ATLAS)
         .apply(ResourceLocation.withDefaultNamespace("block/water_still"))
     val vertices = buffers.getBuffer(Sheets.cutoutBlockSheet())
     fun corner(x: Float, z: Float, u: Float, v: Float) {
-        vertices.addVertex(pose.last(), x, height, z).setColor(color or -0x1000000)
+        val rise = if (x == west) -slopeX else slopeX
+        val tilt = if (z == north) -slopeZ else slopeZ
+        vertices.addVertex(pose.last(), x, height + rise + tilt, z).setColor(color or -0x1000000)
             .setUv(u, v).setOverlay(overlay).setLight(light).setNormal(pose.last(), 0f, 1f, 0f)
     }
     corner(west, north, sprite.u0, sprite.v0)

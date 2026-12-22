@@ -36,17 +36,17 @@ class WoodenHive(pos: BlockPos, state: BlockState) : StationInventory(Preparatio
         if (dispensing) return
         if (held.`is`(Items.GLASS_BOTTLE) && items[0].isEmpty) {
             items[0] = held.split(1)
-            publish(level)
+            publish(level, player)
         } else if (held.isEmpty && !items[0].isEmpty) {
             if (items[0].has(RemedyComponents.honey) || player.isShiftKeyDown) {
                 take(0, player)
-                publish(level)
+                publish(level, player)
                 return
             }
             if (variety != null && remaining == 0) {
                 filling = 40
                 level.playSound(null, blockPos, SoundEvents.HONEY_BLOCK_SLIDE, SoundSource.BLOCKS, 0.6f, 0.8f)
-                publish(level)
+                publish(level, player)
                 return
             }
         }
