@@ -22,13 +22,18 @@ data class Addition(
     private val variety = honey.takeIf { it.isNotEmpty() }?.let(ResourceLocation::parse)
 
     fun matches(stack: ItemStack): Boolean =
+        (!stack.`is`(Medicine.item("honey_jar")) || stack.has(RemedyComponents.honey)) &&
+        (!stack.`is`(Medicine.item("spirit")) || stack.get(RemedyComponents.batch)?.quality?.let { it != Quality.RUINED } == true) &&
         (variety == null || stack.get(RemedyComponents.honey) == variety) &&
         IngredientBridge.accepts(stack) && ingredient.test(stack) && (stack.get(RemedyComponents.dried) == true) == dried &&
             (stack.get(RemedyComponents.ground)?.consistency?.ordinal ?: -1) == grind
 
     fun description(): Component {
         if (variety != null) return Component.translatableWithFallback(variety.toLanguageKey("honey"), variety.path)
-        val name = ingredient.items.firstOrNull()?.hoverName ?: Component.literal("?")
+        val options = ingredient.items.filter(IngredientBridge::accepts)
+        val name = if (options.any { it.`is`(Medicine.item("honey_jar")) } && options.any(Medicine::isHoney)) {
+            Component.translatable("brew.rootandremedy.any_honey")
+        } else options.firstOrNull()?.hoverName ?: Component.translatable("brew.rootandremedy.unavailable")
         val prepared = if (dried) Component.translatable("brew.rootandremedy.dried", name) else name
         if (grind < 0) return prepared
         return Component.translatable("brew.rootandremedy.ground", Component.translatable("grind.rootandremedy.$grind"), prepared)

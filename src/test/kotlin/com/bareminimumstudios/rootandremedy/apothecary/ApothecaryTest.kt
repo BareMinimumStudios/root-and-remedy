@@ -9,6 +9,11 @@ class ApothecaryTest {
     private fun uniform(score: Int) = Performance(score, score, score, score, score)
 
     @Test
+    fun `batch limits follow the current apothecary`() {
+        assertEquals(listOf(1, 1, 2, 2, 3, 3, 4, 4), listOf(1, 24, 25, 49, 50, 74, 75, 100).map(Mastery::maxBatch))
+    }
+
+    @Test
     fun `default boundaries and ceilings are deterministic`() {
         val rules = Scoring()
         listOf(0, 25, 45, 60, 80, 92, 99).forEachIndexed { index, start ->

@@ -14,3 +14,8 @@
 - Check progression with `/rootandremedy mastery`. Use `/rootandremedy recipes` for ingredients and timing, or browse the server's guide in EMI, JEI or REI.
 - Enable partner recipes for Herbal Brews, Farmer's Delight, Mama's Herbs and Harvest and Floral Tonics and Tinctures. Brewing stand and enchantment restrictions are opt-in.
 - Tune the server with Fzzy Config and datapacks. Build scripts verify both jars and stage them with SHA-256 checksums.
+
+### Fixed
+
+- A player taking over an idle cauldron now uses their own batch limit. Choosing a recipe or collecting a dose renews the reservation.
+- Wildflower and Meadow Honey now work in general honey recipes and the alembic. Honey stability rounds temperature changes to the nearest tenth of a degree.

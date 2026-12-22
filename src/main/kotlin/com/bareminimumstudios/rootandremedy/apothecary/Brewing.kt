@@ -66,7 +66,7 @@ class Brewing(val size: Int) {
         return (100 - miss * 3).coerceAtLeast(0)
     }
 
-    fun add(next: BrewStep, accuracy: Int, previous: BrewStep? = null) {
+    fun add(next: BrewStep, accuracy: Int, previous: BrewStep? = null, stability: Int = 0) {
         if (previous != null) {
             val score = precision(previous)
             if (score < 25) cap(Quality.CRUDE)
@@ -74,7 +74,8 @@ class Brewing(val size: Int) {
         }
         if (accuracy < 45) cap(Quality.POOR)
         preparation += accuracy.coerceIn(0, 100)
-        heat = (heat + 10 * next.reaction).coerceIn(100, 1050)
+        val shock = (abs(next.reaction) * (100 - stability) + 5) / 10
+        heat = (heat + if (next.reaction < 0) -shock else shock).coerceIn(100, 1050)
         stage++
         elapsed = 0
         sinceStir = 0

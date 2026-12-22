@@ -83,6 +83,9 @@ class Medicine(val kind: String) : Item(Properties().stacksTo(8)) {
         val medicines = listOf("tonic", "antidote", "salve", "tincture")
         val kinds = medicines + listOf("spirit", "infusion", "oil", "honey_jar")
         fun item(kind: String): Item = BuiltInRegistries.ITEM.get(remedyId(kind))
+        fun isHoney(stack: ItemStack) = stack.`is`(Items.HONEY_BOTTLE) ||
+            (stack.`is`(item("honey_jar")) && stack.has(RemedyComponents.honey))
+
         fun name(id: ResourceLocation) = Component.translatableWithFallback(id.toLanguageKey("brew"), id.path)
         fun tint(stack: ItemStack, layer: Int): Int =
             if (layer == 0) (stack.get(RemedyComponents.batch)?.color

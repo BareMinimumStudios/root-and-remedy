@@ -48,7 +48,7 @@
     },
     {
       "ingredient": {
-        "item": "minecraft:honey_bottle"
+        "tag": "rootandremedy:bases/honey"
       },
       "step": {
         "temperature": 65,

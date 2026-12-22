@@ -33,11 +33,11 @@ The technique score measures the whole batch. A serious mistake can cap its grad
 
 Before adding the first ingredient, use a book to cycle unlocked recipes. An empty hand cycles batch sizes as you reach levels 25, 50 and 75. A double batch needs two of every ingredient and more frequent stirring.
 
-Active batches continue while the chunk is ticking. A missed final prompt leaves a minute to salvage the mixture. Changing an active recipe during a datapack reload spoils that batch. Finished doses keep their properties. The shared medicine cooldown defaults to 12 seconds.
+The cauldron reserves setup and bottling for 30 seconds after each action. Active batches continue while the chunk is ticking. A missed final prompt leaves a minute to salvage the mixture. Changing an active recipe during a datapack reload spoils that batch. Finished doses keep their properties. The shared medicine cooldown defaults to 12 seconds.
 
 ## Distilling tinctures
 
-At level 15, put a honey bottle in the alembic. Open the valve with an empty hand when prompted, then collect the spirit with a glass bottle at the second prompt. Both actions affect purity. Use the spirit in a tincture recipe, then run the unfinished infusion through the alembic. Tinctures earn XP on collection. Missing either cut can spoil the dose.
+At level 15, put a honey bottle or honey jar in the alembic. Open the valve with an empty hand when prompted, then collect the spirit with a glass bottle at the second prompt. Both actions affect purity. Use the spirit in a tincture recipe, then run the unfinished infusion through the alembic. Tinctures earn XP on collection. Missing either cut can spoil the dose.
 
 Salves come straight from the cauldron. Hold use to apply them. Antidotes only consume a dose when they remove their target effect.
 
@@ -54,6 +54,8 @@ A hive needs four flowers by default. Plant a patch close to the hive to outweig
 The hive checks loaded flowers when a cycle starts and remembers the result. Extra flowers can shorten the cycle and neighboring wooden hives slow it down. Time advances while the hive ticks, including nights and rain. Leaving the area or stopping the server pauses production.
 
 Place a glass bottle at the hive. When the gauge fills, use an empty hand to open the tap. Wait two seconds and take the jar. Sneak with an empty hand to retrieve an empty bottle.
+
+Any honey jar can replace a honey bottle in a general honey step. A recipe that names a variety still requires that exact honey. The honey softens the temperature change as it goes in.
 
 Adjust `hiveRadius`, `minimumFlowers` and `honeySpeed` in the server config. Datapacks define honey in `data/<namespace>/rootandremedy/honey/` and preparations in `data/<namespace>/rootandremedy/brew/`. The included recipes and mastery curve are provisional.
 

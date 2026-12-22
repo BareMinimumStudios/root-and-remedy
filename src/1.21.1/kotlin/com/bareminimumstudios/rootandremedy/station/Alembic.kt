@@ -42,7 +42,7 @@ class Alembic(pos: BlockPos, state: BlockState) : StationInventory(PreparationSt
         }
     }
 
-    private fun cuts(): Distillation? = if (items[0].`is`(Items.HONEY_BOTTLE)) spiritCuts
+    private fun cuts(): Distillation? = if (Medicine.isHoney(items[0])) spiritCuts
         else recipe(items[0])?.distillation
 
     override fun drop(level: ServerLevel) {
@@ -57,7 +57,7 @@ class Alembic(pos: BlockPos, state: BlockState) : StationInventory(PreparationSt
         val progress = ApothecaryProgress.get(level.server)
         if (!active) {
             val recipe = recipe(held)
-            if (!held.`is`(Items.HONEY_BOTTLE) && recipe == null) {
+            if (!Medicine.isHoney(held) && recipe == null) {
                 player.displayClientMessage(Component.translatable("alembic.rootandremedy.input"), true)
                 return
             }
@@ -114,6 +114,7 @@ class Alembic(pos: BlockPos, state: BlockState) : StationInventory(PreparationSt
         val id = owner ?: return
         val cuts = cuts()
         if (cuts == null || ++elapsed > cuts.end + 200) {
+            level.getPlayerByUUID(id)?.displayClientMessage(Component.translatable("alembic.rootandremedy.spoiled"), true)
             drop(level)
             publish(level)
             return

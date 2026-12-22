@@ -9,6 +9,21 @@ class BrewingTest {
     private val thick = BrewStep(65, 200, 10, 22, -4)
 
     @Test
+    fun `honey dampens small reactions to the nearest tenth in either direction`() {
+        fun change(reaction: Int, stability: Int): Int {
+            val batch = Brewing(1)
+            batch.heat = 500
+            batch.add(gentle.copy(reaction = reaction), 100, stability = stability)
+            return batch.heat - 500
+        }
+        assertEquals(30, change(3, 0))
+        assertEquals(29, change(3, 5))
+        assertEquals(-29, change(-3, 5))
+        assertEquals(26, change(3, 12))
+        assertEquals(-114, change(-12, 5))
+    }
+
+    @Test
     fun `a well timed two stage brew can reach masterwork`() {
         val batch = Brewing(1)
         batch.add(gentle, 100)

@@ -7,6 +7,8 @@ import kotlin.math.sqrt
 object Mastery {
     const val MAX_LEVEL = 100
 
+    fun maxBatch(level: Int) = (1 + level / 25).coerceIn(1, 4)
+
     fun level(xp: Long, step: Int): Int {
         require(step > 0)
         return 1 + sqrt(xp.coerceAtLeast(0).toDouble() / step).toInt().coerceAtMost(MAX_LEVEL - 1)

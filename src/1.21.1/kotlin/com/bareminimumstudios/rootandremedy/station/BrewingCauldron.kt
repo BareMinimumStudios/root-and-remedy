@@ -4,6 +4,7 @@ import com.bareminimumstudios.rootandremedy.apothecary.Addition
 import com.bareminimumstudios.rootandremedy.apothecary.ApothecaryProgress
 import com.bareminimumstudios.rootandremedy.apothecary.BrewRecipe
 import com.bareminimumstudios.rootandremedy.apothecary.Brewing
+import com.bareminimumstudios.rootandremedy.apothecary.Mastery
 import com.bareminimumstudios.rootandremedy.apothecary.Medicine
 import com.bareminimumstudios.rootandremedy.apothecary.Quality
 import com.bareminimumstudios.rootandremedy.apothecary.RemedyComponents
@@ -74,7 +75,7 @@ class BrewingCauldron(pos: BlockPos, state: BlockState) : StationInventory(Prepa
             publish(level)
             return
         }
-        if (owner != player.uuid && (active || now - lastUse < 600)) return hint(player, "busy")
+        if (owner != player.uuid && (active || now - lastUse in 0 until 600)) return hint(player, "busy")
         if (player.isShiftKeyDown && held.isEmpty) {
             reset()
             hint(player, "drain")
@@ -84,14 +85,26 @@ class BrewingCauldron(pos: BlockPos, state: BlockState) : StationInventory(Prepa
         if (bottles > 0) {
             if (!held.`is`(Items.GLASS_BOTTLE)) return hint(player, "bottles", bottles)
             dispense(player)
+            if (bottles > 0) reserve(player, now)
             publish(level)
             return
         }
         val progress = ApothecaryProgress.get(level.server)
         val mastery = progress.level(player.uuid)
         if (!active) {
+            val limit = Mastery.maxBatch(mastery)
+            if (brew.size > limit) {
+                brew = Brewing(1)
+                selection = null
+                reserve(player, now)
+                hint(player, "reset_size", limit)
+                publish(level)
+                return
+            }
             if (held.isEmpty) {
-                brew = Brewing(brew.size % (1 + mastery / 25).coerceAtMost(4) + 1)
+                brew = Brewing(brew.size % limit + 1)
+                if ((BrewRecipe.recipes[selection]?.maxBatch ?: 0) < brew.size) selection = null
+                reserve(player, now)
                 hint(player, "choose", brew.size)
                 publish(level)
                 return
@@ -100,6 +113,7 @@ class BrewingCauldron(pos: BlockPos, state: BlockState) : StationInventory(Prepa
                 val choices = BrewRecipe.recipes.filterValues { it.mastery <= mastery && it.maxBatch >= brew.size }.keys.toList()
                 if (choices.isEmpty()) return hint(player, "none")
                 val id = choices[(choices.indexOf(selection) + 1) % choices.size]
+                reserve(player, now)
                 selection = id
                 val recipe = BrewRecipe.recipes.getValue(id)
                 hint(player, "selected", Medicine.name(id), recipe.additions.first().description())
@@ -108,7 +122,7 @@ class BrewingCauldron(pos: BlockPos, state: BlockState) : StationInventory(Prepa
             }
         }
         val id = selection ?: BrewRecipe.recipes.entries.firstOrNull {
-            it.value.mastery <= mastery && it.value.additions.first().matches(held)
+            it.value.mastery <= mastery && it.value.maxBatch >= brew.size && it.value.additions.first().matches(held)
         }?.key ?: return hint(player, "choose", brew.size)
         val recipe = BrewRecipe.recipes[id] ?: return hint(player, "changed")
         if (mastery < recipe.mastery || brew.size > recipe.maxBatch) {
@@ -131,7 +145,7 @@ class BrewingCauldron(pos: BlockPos, state: BlockState) : StationInventory(Prepa
             }
             next != null -> {
                 if (!next.matches(held) || held.count < brew.size) {
-                    if (active && recipe.additions.drop(brew.stage + 1).any { it.matches(held) }) {
+                    if (active && !next.matches(held) && recipe.additions.drop(brew.stage + 1).any { it.matches(held) }) {
                         if (brew.ceiling > Quality.STANDARD) warn(player, "order", Quality.STANDARD)
                         brew.cap(Quality.STANDARD)
                         setChanged()
@@ -172,12 +186,16 @@ class BrewingCauldron(pos: BlockPos, state: BlockState) : StationInventory(Prepa
         publish(level)
     }
 
+    private fun reserve(player: Player, now: Long) {
+        owner = player.uuid
+        lastUse = now
+    }
+
     private fun add(player: Player, held: ItemStack, next: Addition, recipe: BrewRecipe) {
         val accuracy = held.get(RemedyComponents.ground)?.accuracy
             ?: held.get(RemedyComponents.batch)?.accuracy ?: 100
         val stability = HoneyVariety.varieties[held.get(RemedyComponents.honey)]?.stability ?: 0
-        val reaction = next.step.reaction * (100 - stability) / 100
-        brew.add(next.step.copy(reaction = reaction), accuracy, recipe.additions.getOrNull(brew.stage - 1)?.step)
+        brew.add(next.step, accuracy, recipe.additions.getOrNull(brew.stage - 1)?.step, stability)
         if (player.isCreative) return
         val remainder = if (held.`is`(Medicine.item("spirit")) || held.`is`(Medicine.item("honey_jar"))) {
             ItemStack(Items.GLASS_BOTTLE)

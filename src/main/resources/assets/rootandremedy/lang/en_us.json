@@ -87,7 +87,7 @@
   "alembic.rootandremedy.open": "Open the valve with an empty hand · %s",
   "alembic.rootandremedy.bottle": "Collect with a glass bottle · %s",
   "alembic.rootandremedy.level": "Requires mastery level %s.",
-  "alembic.rootandremedy.input": "Add a honey bottle or an unfinished infusion.",
+  "alembic.rootandremedy.input": "Add a honey bottle, honey jar or unfinished infusion.",
   "brew.rootandremedy.nightwatch": "Nightwatch Tincture",
   "brew.rootandremedy.emberguard": "Emberguard Salve",
   "brew.rootandremedy.industry": "Industry Tonic",
@@ -140,7 +140,7 @@
   "guide.rootandremedy.mortar_and_pestle": "Place an ingredient, then work around the bowl in quarter turns. Sneak with an empty hand to take it out.",
   "guide.rootandremedy.drying_rack": "Hang up to four ingredients. Each dries separately. Sneak with an empty hand to take one down early.",
   "guide.rootandremedy.brewing_cauldron": "Fill with water. A book selects a recipe. Add each ingredient on cue. Stir with an empty hand and adjust heat with a stick. Finish with a glass bottle.",
-  "guide.rootandremedy.alembic": "Distill a honey bottle for spirit or finish a tincture. Open the valve with an empty hand and collect with a glass bottle.",
+  "guide.rootandremedy.alembic": "Distill a honey bottle or jar for spirit, or finish a tincture. Open the valve with an empty hand and collect with a glass bottle.",
   "guide.rootandremedy.wooden_hive": "Grow flowers nearby. Place a bottle, open the tap with an empty hand and collect the jar when it fills.",
   "guide.rootandremedy.honey": "Base time %1$s min · Flower tag %2$s · Biome tag %3$s · Floral dominance %4$s%%",
   "guide.rootandremedy.cuts": "Distill in the alembic. Open at %1$s s and collect at %2$s s.",
@@ -167,5 +167,9 @@
   "brew.rootandremedy.limit.stir": "The mixture sat too long without stirring. Quality is capped at %s.",
   "brew.rootandremedy.limit.late": "The mixture simmered too long. Quality is capped at %s.",
   "brew.rootandremedy.limit.addition": "The ingredient quality or timing limits this batch to %s.",
-  "brew.rootandremedy.limit.order": "Wrong ingredient order. Quality is capped at %s."
+  "brew.rootandremedy.limit.order": "Wrong ingredient order. Quality is capped at %s.",
+  "brew.rootandremedy.reset_size": "Your maximum batch is ×%s. Reset to one batch. No ingredients used.",
+  "brew.rootandremedy.any_honey": "Honey bottle or honey jar",
+  "brew.rootandremedy.unavailable": "Ingredient unavailable",
+  "alembic.rootandremedy.spoiled": "Distillation failed. The collection window expired or the recipe changed."
 }
