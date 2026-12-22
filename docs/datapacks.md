@@ -1,0 +1,53 @@
+# Apothecary datapacks
+
+For Minecraft 1.21.1, use a data pack with pack format 48. Keep the directory names singular. A file at `data/village/rootandremedy/brew/hearth.json` has the ID `village:hearth`. Override an existing file by using its original namespace and path.
+
+Start with a [working recipe](../src/main/resources/data/rootandremedy/rootandremedy/brew/minor_healing.json). Reload the pack, then check `/rootandremedy recipes village:hearth`. A new recipe needs no artwork. Give it a translated name with the resource pack key `brew.village.hearth`.
+
+## Ingredient preparation
+
+Files in [ingredient](../src/main/resources/data/rootandremedy/rootandremedy/ingredient) match an item, tag or array of alternatives in `ingredient`. The rule with the highest `priority` wins. Equal priorities use resource ID order. The winning rule provides both fields.
+
+| Field | Meaning |
+| --- | --- |
+| `dry_ticks` | Loaded rack ticks, from 1 to 72000. Omit or use 0 to prevent drying. |
+| `strokes_per_stage` | From 2 to 12. Omit or use 0 to prevent grinding. Fine takes three times this number of strokes. |
+
+The rack and mortar remember the selected rule once processing starts. Dry before grinding. A finished grind cannot go back through either station.
+
+## Brewing
+
+Use [brew](../src/main/resources/data/rootandremedy/rootandremedy/brew) for ordered preparations. The server checks the recipe at each addition. A changed or missing recipe spoils an active mixture. Finish valuable batches before reloading a pack. Sealed medicines carry their dose with them. An unfinished infusion must still match the recipe revision at the alembic.
+
+| Field | Meaning |
+| --- | --- |
+| `kind` | `tonic`, `tincture`, `salve`, `antidote` or `oil` |
+| `mastery`, `difficulty` | Minimum level and XP difficulty, both 1–100 |
+| `color` | Decimal RGB value from 0 to 16777215 |
+| `yield`, `max_batch` | Doses per batch and max batch multiplier, each 1–4. The multiplier defaults to 1. |
+| `effect` | Registered effect ID. An antidote removes this effect. For oils see below. |
+| `duration`, `amplifier` | Standard duration in ticks up to 72000 and zero-based amplifier from 0 to 4 |
+| `healing` | Health points before the capped quality multiplier, up to 20. Use with `minecraft:instant_health`. |
+| `charges` | Standard oil charges, 1–512. Oil effect duration stays fixed. |
+| `cuts` | Three tick values for opening, collection and tolerance. Required for tinctures. Distilled recipes must yield a single dose. |
+| `requires_item` | Load only in integrated or strict mode when this item is registered. |
+| `weights` | Five relative weights for preparation, heat, stirring, additions and finishing. Default `[25,25,20,20,10]`. |
+| `thresholds` | Six ascending minimum percentages for Poor through Masterwork. Default `[25,45,60,80,92,99]`. |
+
+Each of the 1–12 entries in `additions` begins a stage. Match the first ingredient to start. At the end of each stage add the next ingredient, or use a bottle for the last one.
+
+- `ingredient` uses the same item or tag syntax as preparation rules.
+- `dried` defaults to false. `grind` is −1 for unground, 0 for coarse, 1 for medium and 2 for fine.
+- `honey` requires a specific variety. Pair it with `rootandremedy:honey_jar`.
+- In `step`, choose a `temperature` between 20 and 95. The burner settles at 20 when off, then 50, 65, 80 or 95. `reaction` shifts heat by up to 20 degrees on addition.
+- Set `ticks` from 100 to 2400, `window` from 6 to 60 either side of the target, and `stir_interval` from 12 to 100. A second is 20 server ticks. Larger batches shorten the interval and narrow the window.
+
+For a tincture, the first cut must be within 60–1200 ticks. The second must be at least 60 ticks later and no later than 2400 ticks. Tolerance is 6–30 ticks. See [Nightwatch](../src/main/resources/data/rootandremedy/rootandremedy/brew/nightwatch.json).
+
+Supported oil effect IDs are `minecraft:poison`, `minecraft:weakness`, `minecraft:slowness`, `minecraft:wither`, `rootandremedy:consecrated`, `rootandremedy:insecticidal`, `rootandremedy:incendiary` and `rootandremedy:incendiary_arrow`. Use a positive duration even for damage bonuses.
+
+## Honey
+
+A [honey definition](../src/main/resources/data/rootandremedy/rootandremedy/honey) needs a base time in `ticks` and decimal RGB `color`. Set `flowers` to a block tag ID and optionally `biome` to a biome tag ID, without a leading #. Use a biome by itself for a regional fallback. Keep the `rootandremedy:wildflower` definition as the final fallback. Localize `village:heather` as `honey.village.heather`.
+
+The default `dominance` is 60 percent of the distance-weighted total. The strongest qualifying flower variety wins. The optional `stability` field reduces the temperature shock when the honey enters the cauldron, from 0 to 15 percent. Existing cycles keep their identity, color and timer.

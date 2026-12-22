@@ -34,6 +34,7 @@ class Brewing(val size: Int) {
     fun tick(step: BrewStep) {
         elapsed++
         sinceStir++
+        if (sinceStir > 2 * interval(step) + 10) cap(Quality.CRUDE)
         val target = if (fire == 0) 200 else 350 + 150 * fire
         flame += (target - flame).coerceIn(-7, 7)
         heat += (flame - heat).coerceIn(-4, 5 - size)

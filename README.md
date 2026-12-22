@@ -24,10 +24,12 @@ Run `/rootandremedy recipes` and click a name for its ingredients and timing. Tr
 
 1. Fill a brewing cauldron with water. Add the chamomile to start. The first flame setting holds 50 degrees.
 2. Right-click with an empty hand when the stir countdown reaches zero. Keep stirring each time it comes around.
-3. When the daisy prompt says **Now**, add it. Follow the new stirring rhythm.
+3. A chime marks the start of the timing window. When the daisy prompt says **Now**, add it. Follow the new stirring rhythm.
 4. When the bottle prompt says **Now**, use a glass bottle. Fill two more from the same batch. Only the first awards XP.
 
-A stick cycles the burner through 50, 65, 80, 95 and off. Heat takes time to rise or fall. Scorching the mixture limits its final quality. Sneak with an empty hand to discard a batch.
+A stick cycles the burner through 50, 65, 80, 95 and off. Heat takes time to rise or fall. The recipe lists the temperature change when each ingredient goes in. Start cooling early if the next stage needs lower heat, especially before adding honey.
+
+The technique score measures the whole batch. A serious mistake can cap its grade even with a high score. Watch chat for warnings about scorching, long pauses and ingredient order. Sneak with an empty hand to discard a batch.
 
 Before adding the first ingredient, use a book to cycle unlocked recipes. An empty hand cycles batch sizes as you reach levels 25, 50 and 75. A double batch needs two of every ingredient and more frequent stirring.
 
@@ -54,6 +56,8 @@ The hive checks loaded flowers when a cycle starts and remembers the result. Ext
 Place a glass bottle at the hive. When the gauge fills, use an empty hand to open the tap. Wait two seconds and take the jar. Sneak with an empty hand to retrieve an empty bottle.
 
 Adjust `hiveRadius`, `minimumFlowers` and `honeySpeed` in the server config. Datapacks define honey in `data/<namespace>/rootandremedy/honey/` and preparations in `data/<namespace>/rootandremedy/brew/`. The included recipes and mastery curve are provisional.
+
+See the [datapack guide](docs/datapacks.md) for the ingredient rules, brewing stages, output settings and honey definitions.
 
 ## Finding preparations
 

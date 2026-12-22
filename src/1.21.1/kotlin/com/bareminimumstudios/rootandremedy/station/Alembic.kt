@@ -119,12 +119,18 @@ class Alembic(pos: BlockPos, state: BlockState) : StationInventory(PreparationSt
             return
         }
         setChanged()
-        if (elapsed % 4 != 0) return
         val remaining = (if (collecting) cuts.end else cuts.start) - elapsed
+        if (remaining == cuts.window) {
+            level.playSound(null, blockPos, SoundEvents.AMETHYST_BLOCK_CHIME, SoundSource.BLOCKS, 0.6f, 1.4f)
+        }
+        if (elapsed % 4 != 0) return
         val player = level.getPlayerByUUID(id)
         if (player != null && player.distanceToSqr(blockPos.center) < 36) {
-            val timing = if (abs(remaining) <= cuts.window) Component.translatable("brew.rootandremedy.now")
-                else Component.literal("${remaining / 2 / 10f}s")
+            val timing = when {
+                abs(remaining) <= cuts.window -> Component.translatable("brew.rootandremedy.now")
+                remaining < 0 -> Component.translatable("brew.rootandremedy.late")
+                else -> Component.literal("${remaining / 2 / 10f}s")
+            }
             val key = if (collecting) "bottle" else "open"
             player.displayClientMessage(Component.translatable("alembic.rootandremedy.$key", timing), true)
         }

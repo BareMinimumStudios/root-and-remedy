@@ -83,7 +83,7 @@ class GuidePayload(val first: Boolean, val pages: List<GuidePage>) : CustomPacke
                 for (addition in recipe.additions) {
                     val step = addition.step
                     lines.add(Component.translatable("brew.rootandremedy.step", addition.description(),
-                        step.temperature, step.interval / 20f, step.ticks / 20f))
+                        step.temperature, step.interval / 20f, step.ticks / 20f, step.reaction))
                 }
                 recipe.distillation?.let {
                     lines.add(Component.translatable("guide.rootandremedy.cuts", it.start / 20f, it.end / 20f))

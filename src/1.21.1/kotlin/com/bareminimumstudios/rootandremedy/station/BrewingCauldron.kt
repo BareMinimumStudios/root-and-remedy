@@ -27,6 +27,7 @@ import net.minecraft.world.phys.BlockHitResult
 class BrewingCauldron(pos: BlockPos, state: BlockState) : StationInventory(PreparationStations.cauldron, pos, state, 1) {
     private var owner: UUID? = null
     private var lastUse = 0L
+    private var lastFireChange = -3L
     private var selection: ResourceLocation? = null
     private var revision = 0
     private var brew = Brewing(1)
@@ -123,13 +124,15 @@ class BrewingCauldron(pos: BlockPos, state: BlockState) : StationInventory(Prepa
                 level.playSound(null, blockPos, SoundEvents.PLAYER_SPLASH, SoundSource.BLOCKS, 0.25f, 1.6f)
             }
             previous != null && held.`is`(Items.STICK) -> {
-                if (now - lastUse < 3) return
+                if (now - lastFireChange in 0..2) return
+                lastFireChange = now
                 brew.adjustFire()
                 level.playSound(null, blockPos, SoundEvents.FLINTANDSTEEL_USE, SoundSource.BLOCKS, 0.35f, 1f)
             }
             next != null -> {
                 if (!next.matches(held) || held.count < brew.size) {
                     if (active && recipe.additions.drop(brew.stage + 1).any { it.matches(held) }) {
+                        if (brew.ceiling > Quality.STANDARD) warn(player, "order", Quality.STANDARD)
                         brew.cap(Quality.STANDARD)
                         setChanged()
                     }
@@ -140,7 +143,9 @@ class BrewingCauldron(pos: BlockPos, state: BlockState) : StationInventory(Prepa
                 selection = id
                 revision = recipe.revision
                 color = recipe.color
+                val previousLimit = brew.ceiling
                 add(player, held, next, recipe)
+                if (brew.ceiling < previousLimit) warn(player, "addition", brew.ceiling)
                 level.playSound(null, blockPos, SoundEvents.BREWING_STAND_BREW, SoundSource.BLOCKS, 0.45f, 1.25f)
             }
             held.`is`(Items.GLASS_BOTTLE) && previous != null -> {
@@ -187,12 +192,20 @@ class BrewingCauldron(pos: BlockPos, state: BlockState) : StationInventory(Prepa
         if (--bottles == 0) reset()
     }
 
+    private fun warn(player: Player, reason: String, limit: Quality) {
+        val quality = Component.translatable("quality.rootandremedy.${limit.ordinal}")
+        player.displayClientMessage(Component.translatable("brew.rootandremedy.limit.$reason", quality), false)
+    }
+
     private fun status(player: Player, recipe: BrewRecipe) {
         val step = recipe.additions[brew.stage - 1].step
         val next = recipe.additions.getOrNull(brew.stage)?.description() ?: Items.GLASS_BOTTLE.description
         val remaining = step.ticks - brew.elapsed
-        val timing = if (abs(remaining) <= brew.tolerance(step)) Component.translatable("brew.rootandremedy.now")
-            else Component.literal("${remaining / 2 / 10f}s")
+        val timing = when {
+            abs(remaining) <= brew.tolerance(step) -> Component.translatable("brew.rootandremedy.now")
+            remaining < 0 -> Component.translatable("brew.rootandremedy.late")
+            else -> Component.literal("${remaining / 2 / 10f}s")
+        }
         val stir = (brew.interval(step) - brew.sinceStir).coerceAtLeast(0)
         hint(player, "status", brew.fire, brew.heat / 10, step.temperature, stir / 2 / 10f, next, timing)
     }
@@ -202,13 +215,25 @@ class BrewingCauldron(pos: BlockPos, state: BlockState) : StationInventory(Prepa
         val recipe = BrewRecipe.recipes[selection]
         val step = recipe?.additions?.getOrNull(brew.stage - 1)?.step
         if (step == null || recipe.revision != revision || brew.elapsed > step.ticks + 1200) {
-            level.getPlayerByUUID(owner!!)?.let { hint(it, "changed") }
+            level.getPlayerByUUID(owner!!)?.let { hint(it, "spoiled") }
             reset()
             publish(level)
             return
         }
+        val previousLimit = brew.ceiling
         brew.tick(step)
+        if (brew.ceiling < previousLimit) {
+            val reason = when {
+                brew.ceiling == Quality.POOR -> "late"
+                brew.heat > (step.temperature + 18) * 10 -> "heat"
+                else -> "stir"
+            }
+            level.getPlayerByUUID(owner!!)?.let { warn(it, reason, brew.ceiling) }
+        }
         setChanged()
+        if (brew.elapsed == step.ticks - brew.tolerance(step)) {
+            level.playSound(null, blockPos, SoundEvents.AMETHYST_BLOCK_CHIME, SoundSource.BLOCKS, 0.6f, 1.25f)
+        }
         if (brew.elapsed % 4 != 0) return
         val player = level.getPlayerByUUID(owner!!)
         if (player != null && player.distanceToSqr(blockPos.center) < 36) status(player, recipe)

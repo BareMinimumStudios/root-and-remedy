@@ -40,6 +40,40 @@ class BrewingTest {
     }
 
     @Test
+    fun `neglecting a stage cannot earn a refined brew from timing alone`() {
+        val batch = Brewing(1)
+        batch.add(gentle, 100)
+        repeat(gentle.ticks) { batch.tick(gentle) }
+        assertEquals(Quality.CRUDE, batch.finish(gentle, Scoring()).quality)
+    }
+
+    @Test
+    fun `the garden antidote rewards pre-cooling before honey`() {
+        fun run(preCool: Boolean): Result {
+            val batch = Brewing(1)
+            val onion = BrewStep(65, 240, 16, 29, -6)
+            val honey = BrewStep(50, 240, 16, 28, 3)
+            batch.fire = 2
+            batch.flame = 650
+            batch.heat = 650
+            batch.add(onion, 100)
+            fun stage(step: BrewStep, coolingAt: Int) {
+                repeat(step.ticks) {
+                    batch.tick(step)
+                    if (it >= coolingAt && it % 3 == 2 && batch.fire != 1) batch.adjustFire()
+                    if (batch.sinceStir == step.interval) batch.stir(step)
+                }
+            }
+            stage(onion, if (preCool) 216 else 240)
+            batch.add(honey, 100, onion)
+            stage(honey, 0)
+            return batch.finish(honey, Scoring())
+        }
+        assertEquals(Quality.CRUDE, run(false).quality)
+        assertEquals(Quality.MASTERWORK, run(true).quality)
+    }
+
+    @Test
     fun `overstirring late additions and larger batches affect independent scores`() {
         val batch = Brewing(3)
         assertTrue(batch.interval(thick) < thick.interval)
