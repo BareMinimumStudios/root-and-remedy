@@ -4,6 +4,7 @@
 
 ### Added
 
+- Pick up common ingredients to unlock the five workstation recipes in the vanilla recipe book.
 - Root & Remedy runs on Minecraft 1.21.1 with Fabric or NeoForge.
 - Gather twelve regional herbs, grow them on farmland or keep them in pots. Most regrow after picking. Dig up ginseng to harvest its roots.
 - Dry four ingredients at a time and grind flowers, leaves and roots by hand in the mortar.

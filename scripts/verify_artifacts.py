@@ -96,6 +96,13 @@ def verify_apothecary(jar):
     for station in stations:
         for path in (f"recipe/{station}", f"loot_table/blocks/{station}"):
             jar.getinfo(data + path + ".json")
+        unlock = json.loads(jar.read(data + f"advancement/recipes/{station}.json"))
+        recipe = f"{MOD_ID}:{station}"
+        require(unlock["rewards"]["recipes"] == [recipe], f"Incorrect unlock for {station}")
+        triggers = unlock["criteria"]
+        require(triggers["has_the_recipe"]["conditions"]["recipe"] == recipe, f"Incorrect recipe for {station}")
+        require(any(c["trigger"] == "minecraft:inventory_changed" for c in triggers.values()),
+                f"No discovery condition for {station}")
         for path in (f"models/item/{station}", f"models/block/{station}", f"blockstates/{station}"):
             jar.getinfo(assets + path + ".json")
         for kind in ("block", "guide"):

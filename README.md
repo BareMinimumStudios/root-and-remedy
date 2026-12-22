@@ -4,6 +4,10 @@
 
 Root & Remedy is a companion to Temper & Tang about gathering herbs, preparing ingredients and brewing medicines by hand.
 
+## Finding the workstations
+
+Pick up stone to learn the mortar and pestle recipe, string for the drying rack, a cauldron for the brewing cauldron, a copper ingot for the alembic and honeycomb for the wooden hive. All five appear in the vanilla crafting book.
+
 ## Growing herbs
 
 Look for wild herbs in newly generated terrain. Meadows have chamomile, lavender, yarrow and thyme. Try riverbanks for mint and forests for ginseng. Replant the herb itself on farmland or place it in a flower pot. Right-click a mature plant to pick it and let it grow back. Dig up ginseng to collect the root and save one to replant.
