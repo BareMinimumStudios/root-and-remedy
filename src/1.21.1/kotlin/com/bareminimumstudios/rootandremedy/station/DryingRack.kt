@@ -16,6 +16,12 @@ import net.minecraft.world.phys.BlockHitResult
 class DryingRack(pos: BlockPos, state: BlockState) : StationInventory(PreparationStations.rack, pos, state, 4) {
     private val remaining = IntArray(4)
 
+    var lastHook = -1
+        private set
+
+    override fun renderTag(registries: HolderLookup.Provider) =
+        super.renderTag(registries).apply { putInt("lastHook", lastHook) }
+
     fun ready(index: Int) = !items[index].isEmpty && remaining[index] == 0
 
     override fun use(level: ServerLevel, player: Player, hit: BlockHitResult) {
@@ -39,6 +45,7 @@ class DryingRack(pos: BlockPos, state: BlockState) : StationInventory(Preparatio
             items[index] = held.split(1)
             remaining[index] = ticks
         }
+        lastHook = index
         level.playSound(null, blockPos, SoundEvents.GRASS_PLACE, SoundSource.BLOCKS, 0.6f, 0.9f)
         publish(level, player)
     }
@@ -63,6 +70,7 @@ class DryingRack(pos: BlockPos, state: BlockState) : StationInventory(Preparatio
 
     override fun loadAdditional(tag: CompoundTag, registries: HolderLookup.Provider) {
         super.loadAdditional(tag, registries)
+        lastHook = if (tag.contains("lastHook")) tag.getInt("lastHook") else -1
         val saved = tag.getIntArray("remaining")
         for (i in remaining.indices) remaining[i] = (saved.getOrNull(i) ?: 0).coerceIn(0, 72000)
     }

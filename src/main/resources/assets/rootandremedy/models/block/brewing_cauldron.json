@@ -7,9 +7,50 @@
   ],
   "textures": {
     "2": "rootandremedy:block/herbalists_cauldron",
-    "particle": "rootandremedy:block/herbalists_cauldron"
+    "particle": "rootandremedy:block/herbalists_cauldron",
+    "trim": "minecraft:block/dark_oak_planks",
+    "brass": "minecraft:block/gold_block"
   },
   "elements": [
+    {
+      "name": "Ferrule",
+      "from": [2.75,6.5,16],
+      "to": [5.25,9.5,16.5],
+      "faces": {
+        "north": {"uv":[9,2,11.5,5],"texture":"#trim"},
+        "east": {"uv":[9,2,9.5,5],"texture":"#trim"},
+        "south": {"uv":[9,2,11.5,5],"texture":"#trim"},
+        "west": {"uv":[9,2,9.5,5],"texture":"#trim"},
+        "up": {"uv":[9,0,11.5,0.5],"texture":"#trim"},
+        "down": {"uv":[9,0,11.5,0.5],"texture":"#trim"}
+      }
+    },
+    {
+      "name": "Tap",
+      "from": [3.4,7.6,16.5],
+      "to": [4.6,8.6,18.5],
+      "faces": {
+        "north": {"uv":[11,0,12.2,1],"texture":"#brass"},
+        "east": {"uv":[11,0,13,1],"texture":"#brass"},
+        "south": {"uv":[11,0,12.2,1],"texture":"#brass"},
+        "west": {"uv":[11,0,13,1],"texture":"#brass"},
+        "up": {"uv":[11,1,12.2,3],"texture":"#brass"},
+        "down": {"uv":[11,1,12.2,3],"texture":"#brass"}
+      }
+    },
+    {
+      "name": "Spout",
+      "from": [3.3,7,17.8],
+      "to": [4.7,8.7,19.2],
+      "faces": {
+        "north": {"uv":[10,2,11.4,3.6999999999999993],"texture":"#brass"},
+        "east": {"uv":[10,2,11.399999999999999,3.6999999999999993],"texture":"#brass"},
+        "south": {"uv":[10,2,11.4,3.6999999999999993],"texture":"#brass"},
+        "west": {"uv":[10,2,11.399999999999999,3.6999999999999993],"texture":"#brass"},
+        "up": {"uv":[10,2,11.4,3.3999999999999986],"texture":"#brass"},
+        "down": {"uv":[10,2,11.4,3.3999999999999986],"texture":"#brass"}
+      }
+    },
     {
       "from": [
         0,

@@ -10,6 +10,7 @@ import com.mojang.math.Axis
 import java.util.WeakHashMap
 import kotlin.math.PI
 import kotlin.math.abs
+import kotlin.math.atan2
 import kotlin.math.cos
 import kotlin.math.sin
 import kotlin.math.sqrt
@@ -69,12 +70,16 @@ class MortarRenderer(private val pestle: () -> BakedModel) : BlockEntityRenderer
     ) {
         val game = Minecraft.getInstance()
         val level = mortar.level ?: return
+        pose.pushPose()
+        pose.translate(0.1, 0.0, 0.1)
+        pose.scale(0.8f, 0.8f, 0.8f)
         val age = level.gameTime - mortar.lastStroke + partial.toDouble()
         val loaded = !mortar[0].isEmpty
         val strokes = mortar.grind.turns
         val dropping = loaded && strokes == 0
         val travel = StationMotion.ease(age / 4.0)
-        val angle = if (strokes == 0) -0.75 else
+        val hand = HandMotion.of(mortar)
+        val angle = if (hand != null) atan2(hand.z, hand.x) else if (strokes == 0) -0.75 else
             StationMotion.sweep(mortar.previousSector, mortar.grind.sector, age / 4.0)
         val press = if (strokes == 0) 0.0 else sin(PI * (age / 6.0).coerceIn(0.0, 1.0))
         val drop = if (dropping) 1 - StationMotion.ease(age / 11.0) else 0.0
@@ -95,10 +100,11 @@ class MortarRenderer(private val pestle: () -> BakedModel) : BlockEntityRenderer
                 val colors = samples(sprite)
                 val vertices = buffers.getBuffer(Sheets.cutoutBlockSheet())
                 val hop = if (contact) sin(PI * ((age - 2.5) / 4).coerceIn(0.0, 1.0)) else 0.0
+                val rotation = hand?.turn?.times(0.29) ?: ((strokes - 1 + travel) * 0.36 * mortar.grind.direction)
                 val bits = 12 + (106 * fineness).toInt()
                 val radius = (0.039 - 0.024 * fineness).toFloat()
                 for (i in 0 until bits) {
-                    val spin = i * 2.4 + sin(i * 7.1) * 0.19 + (strokes - 1 + travel) * 0.36 * mortar.grind.direction
+                    val spin = i * 2.4 + sin(i * 7.1) * 0.19 + rotation
                     val spread = (0.195 + hop * 0.04) * sqrt((i + 0.3) / bits)
                     val x = (0.5 + spread * cos(spin)).toFloat()
                     val z = (0.5 + spread * sin(spin)).toFloat()
@@ -120,13 +126,16 @@ class MortarRenderer(private val pestle: () -> BakedModel) : BlockEntityRenderer
         if (tool.isEmpty) tool = ItemStack(mortar.blockState.block)
         val radius = if (strokes == 0) 0.21 else 0.185 - press * 0.115
         pose.pushPose()
-        pose.translate(0.5 + cos(angle) * radius, 0.30 + (if (strokes == 0) 0.0 else 0.17 * (1 - press)) - press * 0.04,
-            0.5 + sin(angle) * radius)
+        val x = hand?.x?.times(1 - press * 0.4) ?: (cos(angle) * radius)
+        val z = hand?.z?.times(1 - press * 0.4) ?: (sin(angle) * radius)
+        val lift = hand?.speed?.times(0.09) ?: (if (strokes == 0) 0.0 else 0.17)
+        pose.translate(0.5 + x, 0.30 + lift * (1 - press) - press * 0.04, 0.5 + z)
         pose.mulPose(Axis.YP.rotation(-angle.toFloat()))
         val lean = 26 - 13 * abs(sin(angle))
         pose.mulPose(Axis.ZP.rotationDegrees((press * (lean - 5) - lean).toFloat()))
         pose.translate(0.0, 0.5, 0.0)
         game.itemRenderer.render(tool, ItemDisplayContext.NONE, false, pose, buffers, light, overlay, pestle())
+        pose.popPose()
         pose.popPose()
     }
 }
@@ -141,7 +150,11 @@ class RackRenderer : BlockEntityRenderer<DryingRack> {
             pose.pushPose()
             pose.translate(0.125 + i * 0.25, 0.635, 0.5)
             val time = ((rack.level?.gameTime ?: 0) % 120 + partial) * PI / 60
-            val sway = (sin(time + i * 0.9) * 2.5).toFloat()
+            val age = if (rack.lastHook == i) ((rack.level?.gameTime ?: 0) - rack.actionTime + partial).toDouble() else 100.0
+            val approach = 1 - StationMotion.ease(age / 7)
+            val swing = (1 - StationMotion.ease((age - 5) / 30)) * sin((age - 5) * 0.5)
+            pose.translate(-0.09 * approach, 0.16 * approach, 0.42 * approach)
+            val sway = (sin(time + i * 0.9) * 2.5 + swing * 19).toFloat()
             pose.translate(0.0, 0.15, 0.0)
             pose.mulPose(Axis.ZP.rotationDegrees(180f + sway))
             pose.translate(0.0, 0.15, 0.0)

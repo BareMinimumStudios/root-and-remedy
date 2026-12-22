@@ -23,16 +23,20 @@ class CauldronRenderer(private val stirrer: () -> BakedModel) : BlockEntityRende
         val level = pot.level ?: return
         val game = Minecraft.getInstance()
         val age = level.gameTime - pot.lastStir + partial.toDouble()
-        val turn = StationMotion.turn(age) +
+        val hand = HandMotion.of(pot)
+        val turn = if (hand != null) -hand.turn else StationMotion.turn(age) +
             StationMotion.turn(level.gameTime - pot.previousStir + partial.toDouble()) +
             StationMotion.turn(level.gameTime - pot.earlierStir + partial.toDouble())
-        val force = sin(PI * (age / 12).coerceIn(0.0, 1.0))
-        if (pot.filled) {
-            val height = 0.53f + 0.055f * pot.fill
+        val force = hand?.speed ?: sin(PI * (age / 12).coerceIn(0.0, 1.0))
+        val pour = level.gameTime - pot.pourAt + partial
+        val drain = StationMotion.ease((pour - 5) / 16.0).toFloat()
+        if (pot.filled || pour in 0f..21f) {
+            val height = if (pot.filled) 0.53f + 0.055f * pot.fill else 0.585f - drain * 0.27f
+            val color = if (pot.filled) pot.color else pot.pourColor
             val time = (level.gameTime - pot.addedAt + partial.toDouble()).coerceAtLeast(0.0)
             val splash = sin(PI * ((time - 7) / 7).coerceIn(0.0, 1.0))
             val wave = (force * 0.02 + splash * 0.014)
-            liquidSurface(pose, buffers, light, overlay, pot.color, height, 0.125f, 0.125f, 0.875f, 0.875f,
+            liquidSurface(pose, buffers, light, overlay, color, height, 0.125f, 0.125f, 0.875f, 0.875f,
                 (wave * cos(turn)).toFloat(), (wave * sin(turn)).toFloat())
             if (pot.active && (time > 25 || force > 0.0)) {
                 // Foam travels with the paddle, then drifts as its wake settles.
@@ -43,7 +47,7 @@ class CauldronRenderer(private val stirrer: () -> BakedModel) : BlockEntityRende
                     val angle = i * 2.4 - turn + time * 0.026
                     val x = (0.5 + orbit * cos(angle)).toFloat()
                     val z = (0.5 + orbit * sin(angle)).toFloat()
-                    val y = height + 0.002f + (wave * orbit * cos(angle - turn) / 0.375).toFloat()
+                    val y = height + 0.006f + (wave * orbit * cos(angle - turn) / 0.375).toFloat()
                     val r = (sin(phase * PI) * (0.009 + force * 0.009)).toFloat()
                     liquidSurface(pose, buffers, light, overlay, foam, y, x - r, z - r, x + r, z + r)
                 }
@@ -66,13 +70,23 @@ class CauldronRenderer(private val stirrer: () -> BakedModel) : BlockEntityRende
                 pose.popPose()
             }
         }
+        pose.pushPose()
+        pose.scale(0.0625f, 0.0625f, 0.0625f)
+        val tap = PourRendering(pose, buffers, light, overlay)
+        pose.translate(4f, 0f, 18.5f)
+        if (pour in 0f..28f) tap.bottle(pour, pot.pourColor, 0.91f, 7f)
+        tap.valve(8.6f, StationMotion.ease(pour / 5.0) - StationMotion.ease((pour - 19) / 5.0))
+        pose.popPose()
         if (tool.isEmpty) tool = ItemStack(pot.blockState.block)
         pose.pushPose()
-        pose.translate(0.5, 0.5 - force * 0.055, 0.5)
-        pose.mulPose(Axis.YP.rotation(turn.toFloat()))
-        // Keep the kit paddle inside the rim and let its handle lead the submerged end.
-        pose.translate(-0.11, 0.0, 0.12)
-        pose.mulPose(Axis.ZP.rotationDegrees((-force * 10).toFloat()))
+        // Anchor the kit's angled blade at its submerged tip, in model space.
+        val x = hand?.x ?: (0.19 * cos(turn))
+        val z = hand?.z ?: (-0.19 * sin(turn))
+        pose.translate(0.5 + x, 0.39 + force * 0.025 * sin(turn * 2), 0.5 + z)
+        // A steady grip above the pot lets the blade sweep without spinning the handle.
+        pose.mulPose(Axis.XP.rotationDegrees((-z * 46 + force * sin(turn) * 3).toFloat()))
+        pose.mulPose(Axis.ZP.rotationDegrees((12 + x * 54).toFloat()))
+        pose.translate(-0.102, 0.183, 0.3125)
         game.itemRenderer.render(tool, ItemDisplayContext.NONE, false, pose, buffers, light, overlay, stirrer())
         pose.popPose()
     }

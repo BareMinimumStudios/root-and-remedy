@@ -28,6 +28,14 @@ class WoodenHive(pos: BlockPos, state: BlockState) : StationInventory(Preparatio
     private var filling = 0
     var color = 0
         private set
+    private var syncedAt = 0L
+
+    fun progress(now: Long, partial: Float) =
+        (1f - (filling - (now - syncedAt) - partial) / 90f).coerceIn(0f, 1f)
+
+    override fun renderTag(registries: HolderLookup.Provider) =
+        super.renderTag(registries).apply { putLong("syncedAt", level?.gameTime ?: 0L) }
+
     val dispensing get() = filling > 0
     val fullness get() = if (total == 0) 0 else 5 - (remaining * 5L + total - 1).div(total).toInt()
 
@@ -44,7 +52,7 @@ class WoodenHive(pos: BlockPos, state: BlockState) : StationInventory(Preparatio
                 return
             }
             if (variety != null && remaining == 0) {
-                filling = 40
+                filling = 90
                 level.playSound(null, blockPos, SoundEvents.HONEY_BLOCK_SLIDE, SoundSource.BLOCKS, 0.6f, 0.8f)
                 publish(level, player)
                 return
@@ -117,7 +125,8 @@ class WoodenHive(pos: BlockPos, state: BlockState) : StationInventory(Preparatio
         color = tag.getInt("color")
         total = tag.getInt("total").coerceIn(0, 12_000_000)
         remaining = tag.getInt("remaining").coerceIn(0, total)
-        filling = tag.getInt("filling").coerceIn(0, 40)
+        syncedAt = tag.getLong("syncedAt")
+        filling = tag.getInt("filling").coerceIn(0, 90)
         if (total == 0) variety = null
         if (variety == null || remaining > 0 || !items[0].`is`(Items.GLASS_BOTTLE)) filling = 0
     }

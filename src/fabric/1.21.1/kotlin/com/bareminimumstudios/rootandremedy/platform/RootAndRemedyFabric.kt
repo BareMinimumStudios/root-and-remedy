@@ -14,6 +14,7 @@ import com.bareminimumstudios.rootandremedy.remedyId
 import com.bareminimumstudios.rootandremedy.station.HoneyVariety
 import com.bareminimumstudios.rootandremedy.station.IngredientProperties
 import com.bareminimumstudios.rootandremedy.station.PreparationStations
+import com.bareminimumstudios.rootandremedy.station.ToolPayload
 import net.fabricmc.api.ModInitializer
 import net.fabricmc.fabric.api.biome.v1.BiomeModifications
 import net.fabricmc.fabric.api.biome.v1.BiomeSelectors
@@ -46,6 +47,10 @@ object RootAndRemedyFabric : ModInitializer {
             val stack = player.getItemInHand(hand)
             if (BrewingRestrictions.blockUse(player, stack)) InteractionResultHolder.fail(stack)
             else InteractionResultHolder.pass(stack)
+        }
+        PayloadTypeRegistry.playC2S().register(ToolPayload.TYPE, ToolPayload.CODEC)
+        ServerPlayNetworking.registerGlobalReceiver(ToolPayload.TYPE) { payload, context ->
+            payload.receive(context.player())
         }
         PayloadTypeRegistry.playS2C().register(GuidePayload.TYPE, GuidePayload.CODEC)
         ServerLifecycleEvents.SYNC_DATA_PACK_CONTENTS.register { player, _ ->

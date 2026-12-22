@@ -7,9 +7,36 @@
   ],
   "textures": {
     "2": "rootandremedy:block/herbalists_distillation_cube",
-    "particle": "rootandremedy:block/herbalists_distillation_cube"
+    "particle": "rootandremedy:block/herbalists_distillation_cube",
+    "brass": "minecraft:block/gold_block"
   },
   "elements": [
+    {
+      "name": "Condenser outlet",
+      "from": [12.85,7,9],
+      "to": [14.05,7.95,13],
+      "faces": {
+        "north": {"uv":[4,9,5.200000000000001,9.95],"texture":"#brass"},
+        "east": {"uv":[6,9,10,9.95],"texture":"#brass"},
+        "south": {"uv":[4,9,5.200000000000001,9.95],"texture":"#brass"},
+        "west": {"uv":[6,9,10,9.95],"texture":"#brass"},
+        "up": {"uv":[4,9,5.200000000000001,13],"texture":"#brass"},
+        "down": {"uv":[4,9,5.200000000000001,13],"texture":"#brass"}
+      }
+    },
+    {
+      "name": "Spout",
+      "from": [12.75,6.4,12.3],
+      "to": [14.15,8,13.7],
+      "faces": {
+        "north": {"uv":[4,12,5.4,13.6],"texture":"#brass"},
+        "east": {"uv":[4,12,5.399999999999999,13.6],"texture":"#brass"},
+        "south": {"uv":[4,12,5.4,13.6],"texture":"#brass"},
+        "west": {"uv":[4,12,5.399999999999999,13.6],"texture":"#brass"},
+        "up": {"uv":[4,12,5.4,13.399999999999999],"texture":"#brass"},
+        "down": {"uv":[4,12,5.4,13.399999999999999],"texture":"#brass"}
+      }
+    },
     {
       "from": [
         1.88,
@@ -95,7 +122,7 @@
         "origin": [
           6.3,
           8.16,
-          8.0
+          8
         ]
       },
       "faces": {
@@ -389,7 +416,7 @@
     {
       "from": [
         0.52,
-        0.0,
+        0,
         3.92
       ],
       "to": [
@@ -471,7 +498,7 @@
         "origin": [
           6.3,
           8.16,
-          8.0
+          8
         ]
       },
       "faces": {
@@ -534,7 +561,7 @@
     {
       "from": [
         11.4,
-        0.0,
+        0,
         5.96
       ],
       "to": [

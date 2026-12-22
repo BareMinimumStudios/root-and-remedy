@@ -123,6 +123,32 @@ def verify_apothecary(jar):
                     default=0)
         require(0 < floor <= 4 and floor < rim, f"Mortar floor missing or obstructed at {x}, {z}")
 
+    # A one-pixel return on the rim must not squeeze in the entire side of the bowl.
+    for part in mortar:
+        if part["to"][1] != rim:
+            continue
+        for axis, faces in ((0, ("north", "south")), (2, ("west", "east"))):
+            if part["to"][axis] - part["from"][axis] > 1.5:
+                continue
+            for face in faces:
+                u, _, end, _ = part["faces"][face]["uv"]
+                require(abs(end - u) <= 1, f"Compressed mortar corner on {face}")
+
+    # The animated streams must begin inside the physical spouts, with room for each jar.
+    outlets = (("wooden_hive", "Downspout", 8, 7.75, 17.5),
+               ("brewing_cauldron", "Spout", 4, 7, 18.5),
+               ("alembic", "Spout", 13.45, 6.4, 13))
+    for station, part_name, x, y, z in outlets:
+        model = json.loads(jar.read(assets + f"models/block/{station}.json"))
+        spout = next(part for part in model["elements"] if part.get("name") == part_name)
+        left, bottom, back = spout["from"]
+        right, _, front = spout["to"]
+        require(left < x < right and back < z < front and bottom == y, f"Misaligned {station} outlet")
+        for part in model["elements"]:
+            a, b, c = part["from"]
+            d, e, f = part["to"]
+            require(not (a < x < d and c < z < f and b < y and e > 1), f"Blocked {station} pour")
+
     stations = ("mortar_and_pestle", "drying_rack", "brewing_cauldron", "alembic", "wooden_hive")
     for station in stations:
         for path in (f"recipe/{station}", f"loot_table/blocks/{station}"):

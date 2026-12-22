@@ -8,7 +8,7 @@ Root & Remedy is a companion to Temper & Tang about gathering herbs, preparing i
 
 Pick up stone to learn the mortar and pestle recipe, string for the drying rack, a cauldron for the brewing cauldron, a copper ingot for the alembic and honeycomb for the wooden hive. All five appear in the vanilla crafting book.
 
-Right-click a station to open its overhead view. A valid item in your hand goes in immediately. Select a hotbar slot by clicking it, scrolling or pressing a number key. Click the station to use that item. Press **Esc** to leave. The world keeps running while you work. Minecraft’s **FOV Effects** slider controls the entry and exit zoom.
+Right-click a station to move into an overhead view of the placed block. A valid item in your hand goes in immediately. Select a hotbar slot by clicking it, scrolling or pressing a number key. Click the station to use that item. Press **Esc** to leave. The world keeps running while you work. Minecraft’s **FOV Effects** slider controls the entry and exit zoom.
 
 ## Growing herbs
 
@@ -20,7 +20,7 @@ The twelve species use vanilla plant textures. Check the item name to distinguis
 
 Right-click one of four positions along a drying rack to hang an herb. Use an empty hand to take it down when dry. Shift-click to take it early. The timers advance while the rack is loaded.
 
-Place one ingredient in a mortar. Hold and drag the pestle around the bowl or click in quarter turns. Pick either direction and keep it steady. Reversing costs accuracy. Each grade takes two strokes for flowers, three for leaves, four for reagents and five for roots. Stop at coarse, medium or fine and Shift-click the bowl with an empty hand to collect it. Extra strokes past fine permanently reduce accuracy. Dry first when a recipe needs both steps.
+Place one ingredient in a mortar. Hold and drag the pestle around the bowl. Each quarter circle counts as a stroke. Tap your **Jump** key (Space by default) when the pressure cue appears at each grade. Missing it costs 12 accuracy. Pick either direction and keep it steady. Reversing costs accuracy. Each grade takes two strokes for flowers, three for leaves, four for reagents and five for roots. Stop at coarse, medium or fine and Shift-click the bowl with an empty hand to collect it. Extra strokes past fine permanently reduce accuracy. Dry first when a recipe needs both steps.
 
 Datapacks can change these rules in `data/<namespace>/rootandremedy/ingredient/`. Higher priority wins when ingredients overlap.
 
@@ -29,7 +29,7 @@ Datapacks can change these rules in `data/<namespace>/rootandremedy/ingredient/`
 Run `/rootandremedy recipes` and click a name for its ingredients and timing. Try Minor Healing first. Bring a water bucket, chamomile, an oxeye daisy and three empty bottles.
 
 1. Fill a brewing cauldron with water. Add the chamomile to start. The first flame setting holds 50 degrees.
-2. Watch the bar under the recipe name. Right-click with an empty hand when it fills and **Stir now** appears. Keep stirring each time it comes around.
+2. Watch the bar under the recipe name. With an empty hand, hold and drag the paddle in circles. Finish one lap as the bar fills. Tap **Jump** on the pressure cue every second lap. A miss caps quality at Refined and another at Standard.
 3. A chime marks the start of the timing window. When the daisy prompt says **Now**, add it. Follow the new stirring rhythm.
 4. When the bottle prompt says **Now**, use a glass bottle. Fill two more from the same batch. Only the first awards XP, and the batch must reach Standard or better.
 
@@ -74,7 +74,7 @@ A hive needs four flowers by default. Plant a patch close to the hive to outweig
 
 The hive checks loaded flowers when a cycle starts and remembers the result. Extra flowers can shorten the cycle and neighboring wooden hives slow it down. Time advances while the hive ticks, including nights and rain. Leaving the area or stopping the server pauses production.
 
-Place a glass bottle at the hive. When the gauge fills, use an empty hand to open the tap. Wait two seconds and take the jar. Sneak with an empty hand to retrieve an empty bottle.
+Place a glass bottle at the hive. When the gauge fills, use an empty hand to open the tap. Watch the level rise for 4½ seconds, then take the jar. Sneak with an empty hand to retrieve an empty bottle.
 
 Any honey jar can replace a honey bottle in a general honey step. A recipe that names a variety still requires that exact honey. The honey softens the temperature change as it goes in.
 

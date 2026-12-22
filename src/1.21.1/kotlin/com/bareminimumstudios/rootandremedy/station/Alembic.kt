@@ -93,6 +93,7 @@ class Alembic(pos: BlockPos, state: BlockState) : StationInventory(PreparationSt
         val result = cuts.result(opened, elapsed, initial, recipe?.scoring ?: Scoring())
         var xp = 0
         if (result.quality != Quality.RUINED) {
+            startPour(level.gameTime, color)
             val output = if (recipe != null && source != null) {
                 xp = progress.finish(player.uuid, source.recipe, recipe.mastery, recipe.difficulty, result.quality)
                 recipe.bottle(source.recipe, result, true)

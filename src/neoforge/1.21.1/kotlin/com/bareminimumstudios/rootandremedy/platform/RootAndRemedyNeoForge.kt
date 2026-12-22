@@ -14,8 +14,10 @@ import com.bareminimumstudios.rootandremedy.remedyId
 import com.bareminimumstudios.rootandremedy.station.HoneyVariety
 import com.bareminimumstudios.rootandremedy.station.IngredientProperties
 import com.bareminimumstudios.rootandremedy.station.PreparationStations
+import com.bareminimumstudios.rootandremedy.station.ToolPayload
 import java.util.function.Supplier
 import net.minecraft.core.registries.Registries
+import net.minecraft.server.level.ServerPlayer
 import net.minecraft.world.InteractionResult
 import net.minecraft.world.item.BlockItem
 import net.minecraft.world.item.CreativeModeTabs
@@ -40,6 +42,9 @@ import net.neoforged.neoforge.registries.DeferredRegister
 class RootAndRemedyNeoForge(bus: IEventBus, container: ModContainer) {
     init {
         bus.addListener { event: RegisterPayloadHandlersEvent ->
+            event.registrar("1").playToServer(ToolPayload.TYPE, ToolPayload.CODEC) { payload, context ->
+                payload.receive(context.player() as ServerPlayer)
+            }
             event.registrar("1").playToClient(GuidePayload.TYPE, GuidePayload.CODEC) { payload, _ -> payload.receive() }
         }
         NeoForge.EVENT_BUS.addListener { event: OnDatapackSyncEvent ->

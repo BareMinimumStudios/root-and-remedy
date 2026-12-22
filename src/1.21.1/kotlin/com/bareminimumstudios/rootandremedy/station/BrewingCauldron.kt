@@ -18,6 +18,7 @@ import net.minecraft.nbt.CompoundTag
 import net.minecraft.network.chat.Component
 import net.minecraft.resources.ResourceLocation
 import net.minecraft.server.level.ServerLevel
+import net.minecraft.server.level.ServerPlayer
 import net.minecraft.sounds.SoundEvents
 import net.minecraft.sounds.SoundSource
 import net.minecraft.world.entity.player.Player
@@ -32,6 +33,7 @@ class BrewingCauldron(pos: BlockPos, state: BlockState) : StationInventory(Prepa
     private var lastFireChange = -3L
     private var selection: ResourceLocation? = null
     private var revision = 0
+    private var revolutions = 0
     private var brew = Brewing(1)
     private var bottles = 0
     var color = 0x356ea8
@@ -58,6 +60,9 @@ class BrewingCauldron(pos: BlockPos, state: BlockState) : StationInventory(Prepa
     val fill get() = if (bottles > 0) bottles.coerceAtMost(4) else brew.size
 
     private fun reset() {
+        path.reset()
+        revolutions = 0
+        if (level?.isClientSide == false) cue = -1L
         owner = null
         hasWater = false
         stageTitle = null
@@ -80,6 +85,33 @@ class BrewingCauldron(pos: BlockPos, state: BlockState) : StationInventory(Prepa
 
     private fun hint(player: Player, key: String, vararg args: Any) {
         player.displayClientMessage(Component.translatable("brew.rootandremedy.$key", *args), true)
+    }
+
+    private fun miss() {
+        brew.cap(if (brew.ceiling > Quality.REFINED) Quality.REFINED else Quality.STANDARD)
+    }
+
+    override fun moveTool(player: ServerPlayer, x: Double, z: Double, action: Int) {
+        val level = player.serverLevel()
+        if (owner != player.uuid || !active || !player.mainHandItem.isEmpty) return
+        if (action == ToolPayload.PRESS) {
+            resolveCue(level, player, true, ::miss)
+            return
+        }
+        if (action !in ToolPayload.START..ToolPayload.MOVE) return
+        val recipe = BrewRecipe.recipes[selection] ?: return
+        val step = recipe.additions.getOrNull(brew.stage - 1)?.step ?: return
+        if (recipe.revision != revision || !path.sample(level.gameTime, x, z, action == ToolPayload.START, false)) return
+        val limit = brew.ceiling
+        if (!brew.stir(step)) return
+        resolveCue(level, player, false, ::miss)
+        if (brew.ceiling < limit && brew.ceiling == Quality.CRUDE) warn(player, "rushed", brew.ceiling)
+        earlierStir = previousStir
+        previousStir = lastStir
+        lastStir = level.gameTime
+        if (++revolutions % 2 == 0) cue = lastStir
+        level.playSound(null, blockPos, SoundEvents.PLAYER_SPLASH, SoundSource.BLOCKS, 0.25f, 1.6f)
+        publish(level, player)
     }
 
     override fun use(level: ServerLevel, player: Player, hit: BlockHitResult) {
@@ -106,6 +138,7 @@ class BrewingCauldron(pos: BlockPos, state: BlockState) : StationInventory(Prepa
             return
         }
         if (bottles > 0) {
+            if (now - pourAt in 0..27) return hint(player, "pouring")
             if (!held.`is`(Items.GLASS_BOTTLE)) return hint(player, "bottles", bottles)
             dispense(player)
             if (bottles > 0) reserve(player, now)
@@ -156,15 +189,7 @@ class BrewingCauldron(pos: BlockPos, state: BlockState) : StationInventory(Prepa
         val previous = recipe.additions.getOrNull(brew.stage - 1)?.step
         val next = recipe.additions.getOrNull(brew.stage)
         when {
-            previous != null && held.isEmpty -> {
-                val limit = brew.ceiling
-                if (!brew.stir(previous)) return
-                if (brew.ceiling < limit) warn(player, "rushed", brew.ceiling)
-                earlierStir = previousStir
-                previousStir = lastStir
-                lastStir = now
-                level.playSound(null, blockPos, SoundEvents.PLAYER_SPLASH, SoundSource.BLOCKS, 0.25f, 1.6f)
-            }
+            previous != null && held.isEmpty -> return hint(player, "drag")
             previous != null && held.`is`(Items.STICK) -> {
                 if (now - lastFireChange in 0..2) return
                 lastFireChange = now
@@ -190,6 +215,8 @@ class BrewingCauldron(pos: BlockPos, state: BlockState) : StationInventory(Prepa
                 val cold = previous != null && brew.underheated(previous)
                 ingredient = ItemStack(held.item)
                 addedAt = now
+                resolveCue(level, player, false, ::miss)
+                path.reset()
                 add(player, held, next, recipe)
                 if (brew.ceiling < previousLimit) warn(player, if (cold) "cold" else "addition", brew.ceiling)
                 level.playSound(null, blockPos, SoundEvents.BREWING_STAND_BREW, SoundSource.BLOCKS, 0.45f, 1.25f)
@@ -197,6 +224,7 @@ class BrewingCauldron(pos: BlockPos, state: BlockState) : StationInventory(Prepa
             held.`is`(Items.GLASS_BOTTLE) && previous != null -> {
                 if (brew.elapsed < previous.ticks / 2) return hint(player, "early")
                 if (brew.ceiling > Quality.CRUDE && brew.underheated(previous)) warn(player, "cold", Quality.CRUDE)
+                resolveCue(level, player, false, ::miss)
                 val result = brew.finish(previous, recipe.scoring)
                 if (result.quality != Quality.RUINED) {
                     items[0] = recipe.bottle(id, result)
@@ -238,6 +266,7 @@ class BrewingCauldron(pos: BlockPos, state: BlockState) : StationInventory(Prepa
     }
 
     private fun dispense(player: Player) {
+        startPour(player.level().gameTime, color)
         if (!player.isCreative) player.mainHandItem.shrink(1)
         player.inventory.placeItemBackInInventory(items[0].copyWithCount(1))
         if (--bottles == 0) reset()
@@ -326,6 +355,7 @@ class BrewingCauldron(pos: BlockPos, state: BlockState) : StationInventory(Prepa
         selection?.let { tag.putString("recipe", it.toString()) }
         tag.putLong("lastUse", lastUse)
         tag.putLong("lastStir", lastStir)
+        tag.putInt("revolutions", revolutions)
         tag.putInt("revision", revision)
         tag.putInt("color", color)
         tag.putInt("bottles", bottles)
@@ -374,6 +404,7 @@ class BrewingCauldron(pos: BlockPos, state: BlockState) : StationInventory(Prepa
         selection = ResourceLocation.tryParse(tag.getString("recipe"))
         lastUse = tag.getLong("lastUse")
         lastStir = tag.getLong("lastStir")
+        revolutions = tag.getInt("revolutions")
         revision = tag.getInt("revision")
         color = tag.getInt("color")
         bottles = tag.getInt("bottles").coerceIn(0, 16)

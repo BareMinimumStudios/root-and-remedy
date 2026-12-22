@@ -7,41 +7,103 @@ import com.bareminimumstudios.rootandremedy.station.BrewingCauldron
 import com.bareminimumstudios.rootandremedy.station.DryingRack
 import com.bareminimumstudios.rootandremedy.station.Mortar
 import com.bareminimumstudios.rootandremedy.station.StationInventory
+import com.bareminimumstudios.rootandremedy.station.ToolPayload
 import com.bareminimumstudios.rootandremedy.station.WoodenHive
-import com.mojang.blaze3d.platform.Lighting
-import com.mojang.math.Axis
 import kotlin.math.PI
 import kotlin.math.abs
-import kotlin.math.atan2
+import kotlin.math.atan
 import kotlin.math.cos
+import kotlin.math.exp
+import kotlin.math.roundToInt
 import kotlin.math.sin
+import kotlin.math.tan
 import net.minecraft.client.Minecraft
 import net.minecraft.client.gui.GuiGraphics
 import net.minecraft.client.gui.screens.Screen
-import net.minecraft.client.renderer.LightTexture
-import net.minecraft.client.renderer.texture.OverlayTexture
 import net.minecraft.core.Direction
 import net.minecraft.network.chat.Component
+import net.minecraft.network.protocol.common.ServerboundCustomPayloadPacket
 import net.minecraft.network.protocol.game.ServerboundPlayerCommandPacket
-import net.minecraft.resources.ResourceLocation
 import net.minecraft.world.InteractionHand
+import net.minecraft.world.level.ClipContext
 import net.minecraft.world.phys.BlockHitResult
+import net.minecraft.world.phys.HitResult
 import net.minecraft.world.phys.Vec3
 
-/** Orthographic working plane. Input uses the same projection and the ordinary block interaction path. */
-class StationFocus(private val station: StationInventory) : Screen(station.blockState.block.name) {
+/** The camera moves independently. The player stays at the workstation and retains normal reach. */
+class StationFocus(val station: StationInventory) : Screen(station.blockState.block.name) {
     private val game = Minecraft.getInstance()
     private val lens = FocusMotion()
-    private val wood = ResourceLocation.withDefaultNamespace("textures/block/spruce_planks.png")
+    val hand = HandMotion()
+    private var pouring = 0.0
+    val yaw = if (station is WoodenHive) 197f else 180f
+    private val bearing = (yaw - 180) * PI / 180
+    val pitch get() = when (station) {
+        is WoodenHive -> 21f
+        is DryingRack -> 33f
+        is Alembic -> 44f
+        is Mortar -> 56f
+        else -> (53 - 21 * pouring).toFloat()
+    }
+    private val tilt get() = pitch * PI / 180
+    private val elevation get() = when (station) {
+        is WoodenHive -> 0.82
+        is DryingRack -> 0.62
+        is Alembic -> 0.34
+        is Mortar -> 0.30
+        else -> 0.56
+    }
+    private val framing get() = when (station) {
+        is WoodenHive -> 2.93
+        is DryingRack -> 1.95
+        is Mortar -> 1.62
+        else -> 2.29 + 0.36 * pouring
+    }
+    private val front get() = if (station is WoodenHive) 0.32 else pouring * 0.35
+    private val focus get() = station.blockPos.center.add(0.0, elevation - 0.5, front)
+    private val direction get() = Vec3(-sin(bearing) * cos(tilt), sin(tilt), cos(bearing) * cos(tilt))
+    private var clearance = 4.0
+    private val distance get() = minOf(clearance, framing)
+    val eye get() = focus.add(direction.scale(distance))
+    private val angle get() = atan(tan(24 * PI / 180) * framing / distance) * 360 / PI
+    private val focalLength get() = height / (2 * tan(angle * PI / 360))
+
+    // Move in under low ceilings. Widen the lens by the same ratio to preserve framing and input.
+    private fun checkClearance() {
+        val level = station.level ?: return
+        val player = game.player ?: return
+        val origin = focus
+        val axis = direction
+        val hit = level.clip(ClipContext(origin.add(axis.scale(0.68)), origin.add(axis.scale(framing + 0.12)),
+            ClipContext.Block.VISUAL, ClipContext.Fluid.NONE, player))
+        clearance = if (hit.type == HitResult.Type.MISS) framing else (origin.distanceTo(hit.location) - 0.12).coerceAtLeast(0.56)
+    }
+
+    fun advanceCamera(): Float {
+        val now = System.nanoTime()
+        val dt = ((now - previous) * 1e-9).coerceIn(0.0, 0.1)
+        previous = now
+        hand.advance(dt)
+        if (station is BrewingCauldron) {
+            val elapsed = (station.level?.gameTime ?: 0) - station.pourAt
+            val target = if (elapsed in 0..33) 1.0 else 0.0
+            pouring += (target - pouring) * (1 - exp(-dt * 8))
+        }
+        checkClearance()
+        val depth = lens.advance(if (closing) 0.0 else 1.0, dt)
+        return if (game.options.fovEffectScale().get() == 0.0) 1f else depth.toFloat()
+    }
+
+    fun fieldOfView(original: Double) = if (game.options.fovEffectScale().get() == 0.0) angle
+        else original + (angle - original) * lens.depth
     private var previous = System.nanoTime()
     private var closing = false
     private var hint: Component = Component.empty()
     private var hintTicks = 0
-    private var size = 1.0
-    private var dragAngle: Double? = null
-    private var lastStroke = -100L
+    private var startDrag = false
+    private var keyHeld = false
     private val centerX get() = width / 2
-    private val centerY get() = (height - 10) / 2
+    private val centerY get() = height / 2
     private val barX get() = centerX - 90
     private val barY get() = height - 25
 
@@ -60,6 +122,10 @@ class StationFocus(private val station: StationInventory) : Screen(station.block
             game.setScreen(null)
             return
         }
+        if (hand.dragging && !closing) {
+            send(if (startDrag) ToolPayload.START else ToolPayload.MOVE)
+            startDrag = false
+        }
         if (hintTicks > 0) hintTicks--
         if (closing && lens.depth < 0.06) game.setScreen(null)
     }
@@ -70,6 +136,11 @@ class StationFocus(private val station: StationInventory) : Screen(station.block
     }
 
     override fun keyPressed(key: Int, scan: Int, modifiers: Int): Boolean {
+        if (game.options.keyJump.matches(key, scan)) {
+            if (!keyHeld && station.cue >= 0) send(ToolPayload.PRESS)
+            keyHeld = true
+            return true
+        }
         val inventory = game.player?.inventory ?: return false
         for (slot in 0..8) {
             if (game.options.keyHotbarSlots[slot].matches(key, scan)) {
@@ -84,6 +155,29 @@ class StationFocus(private val station: StationInventory) : Screen(station.block
         return super.keyPressed(key, scan, modifiers)
     }
 
+    override fun keyReleased(key: Int, scan: Int, modifiers: Int): Boolean {
+        if (game.options.keyJump.matches(key, scan)) keyHeld = false
+        return super.keyReleased(key, scan, modifiers)
+    }
+
+    private fun send(action: Int) {
+        val payload = ToolPayload(station.blockPos, (hand.targetX * 320).roundToInt(),
+            (hand.targetZ * 320).roundToInt(), action)
+        game.connection?.send(ServerboundCustomPayloadPacket(payload))
+    }
+
+    // Intersect the screen ray with the ingredient surface, compensating for perspective.
+    private fun aim(x: Double, y: Double) {
+        val dy = (y - centerY) / focalLength
+        val surface = if (station is Mortar) 0.232 else 0.59
+        val ray = (distance * sin(tilt) + elevation - surface) / (sin(tilt) + dy * cos(tilt))
+        val scale = if (station is Mortar) 0.8 else 1.0
+        val u = (x - centerX) / focalLength * ray
+        val v = front + distance * cos(tilt) - ray * (cos(tilt) - dy * sin(tilt))
+        hand.aim(u / scale, v / scale,
+            if (station is Mortar) 0.20 else 0.26)
+    }
+
     override fun mouseScrolled(x: Double, y: Double, horizontal: Double, vertical: Double): Boolean {
         game.player?.inventory?.swapPaint(vertical)
         return true
@@ -95,14 +189,15 @@ class StationFocus(private val station: StationInventory) : Screen(station.block
             game.player?.inventory?.selected = ((x - barX) / 20).toInt()
             return true
         }
-        val dx = (x - centerX) / size
-        val dz = (y - centerY) / size
-        if (abs(dx) > 0.5 || abs(dz) > 0.5) return false
-        dragAngle = null
-        if (station is Mortar && !station[0].isEmpty && !hasShiftDown()) {
-            val angle = atan2(dz, dx)
-            dragAngle = angle
-            stroke(angle)
+        val dx = (x - centerX) * distance / focalLength
+        val dz = (y - centerY) * distance / focalLength
+        if (abs(dx) > 0.81 || abs(dz) > 0.92) return false
+        val canDrag = station is Mortar && !station[0].isEmpty ||
+            station is BrewingCauldron && station.active && game.player?.mainHandItem?.isEmpty == true
+        if (canDrag && !hasShiftDown()) {
+            hand.dragging = true
+            startDrag = true
+            aim(x, y)
         } else {
             use(dx.coerceIn(-0.43, 0.43), dz.coerceIn(-0.24, 0.24), hasShiftDown())
         }
@@ -110,26 +205,13 @@ class StationFocus(private val station: StationInventory) : Screen(station.block
     }
 
     override fun mouseReleased(x: Double, y: Double, button: Int): Boolean {
-        dragAngle = null
+        hand.dragging = false
         return super.mouseReleased(x, y, button)
     }
 
     override fun mouseDragged(x: Double, y: Double, button: Int, dx: Double, dy: Double): Boolean {
-        val start = dragAngle ?: return false
-        val u = (x - centerX) / size
-        val v = (y - centerY) / size
-        if (closing || u * u + v * v !in 0.0064..0.25 || station[0].isEmpty) return false
-        val angle = atan2(v, u)
-        val delta = atan2(sin(angle - start), cos(angle - start))
-        if (abs(delta) >= PI * 0.48 && stroke(angle)) dragAngle = angle
-        return true
-    }
-
-    private fun stroke(angle: Double): Boolean {
-        val now = station.level?.gameTime ?: return false
-        if (now - lastStroke < 5) return false
-        lastStroke = now
-        use(0.21 * cos(angle), 0.21 * sin(angle), false)
+        if (closing || !hand.dragging) return false
+        aim(x, y)
         return true
     }
 
@@ -139,7 +221,8 @@ class StationFocus(private val station: StationInventory) : Screen(station.block
         val pos = station.blockPos
         if (station.isRemoved || level.getBlockEntity(pos) !== station || !player.canInteractWithBlock(pos, 0.0)) return
         val top = station.blockState.getShape(level, pos).max(Direction.Axis.Y)
-        val hit = BlockHitResult(Vec3(pos.x + 0.5 + dx, pos.y + top, pos.z + 0.5 + dz), Direction.UP, pos, false)
+        val reach = if (station is Mortar) dx.coerceIn(-0.34, 0.34) else dx
+        val hit = BlockHitResult(Vec3(pos.x + 0.5 + reach, pos.y + top, pos.z + 0.5 + dz), Direction.UP, pos, false)
         val shift = sneak && player.mainHandItem.isEmpty && !player.isShiftKeyDown
         if (shift) player.connection.send(ServerboundPlayerCommandPacket(player, ServerboundPlayerCommandPacket.Action.PRESS_SHIFT_KEY))
         try {
@@ -151,34 +234,6 @@ class StationFocus(private val station: StationInventory) : Screen(station.block
 
     override fun render(graphics: GuiGraphics, mouseX: Int, mouseY: Int, partial: Float) {
         val player = game.player ?: return
-        val now = System.nanoTime()
-        val zoom = lens.advance(if (closing) 0.0 else 1.0, ((now - previous) * 1e-9).coerceIn(0.0, 0.1))
-        previous = now
-        val scale = 1 - 0.4 * (1 - zoom) * game.options.fovEffectScale().get()
-        val extent = (height - 86).coerceAtLeast(90)
-        size = minOf(width * 0.86, extent * when (station) {
-            is Mortar -> 1.12
-            is Alembic -> 1.47
-            is DryingRack -> 1.19
-            else -> 0.96
-        }) * scale
-        val tile = (height * 0.62).toInt().coerceAtLeast(48)
-        for (x in 0 until width step tile) for (y in 0 until height step tile) {
-            graphics.blit(wood, x, y, tile, tile, 0f, 0f, 16, 16, 16, 16)
-        }
-        graphics.fillGradient(0, 0, width, height, 0x9a170f09.toInt(), 0x46170f09)
-        graphics.fillGradient(0, height * 2 / 3, width, height, 0x00110b06, 0xae110b06.toInt())
-        val half = (size * (if (station is Mortar) 0.425 else 0.49)).toInt()
-        val depth = when (station) {
-            is Alembic -> (size * 0.25).toInt()
-            is DryingRack -> (size * 0.19).toInt()
-            else -> half
-        }
-        for (i in 1..5) {
-            graphics.fill(centerX - half - i, centerY - depth + i, centerX + half + i,
-                centerY + depth + i * 2, 0x24100601)
-        }
-        drawStation(graphics, partial)
         graphics.pose().pushPose()
         graphics.pose().translate(0f, 0f, 350f)
         if (station is BrewingCauldron && station.stageTitle != null && station.actor == player.id) {
@@ -194,10 +249,17 @@ class StationFocus(private val station: StationInventory) : Screen(station.block
             }
             caption(graphics, Component.translatable("work.rootandremedy.$help"), 21, 0xfff5ebd8.toInt())
         }
+        val cueAge = (station.level?.gameTime ?: 0) - station.cue
+        if (station.actor == player.id && station.cue >= 0 && cueAge in 0..12) {
+            caption(graphics, Component.translatable("work.rootandremedy.press",
+                game.options.keyJump.translatedKeyMessage), 36, 0xffffdf75.toInt())
+            val bar = ((12 - cueAge - partial).coerceAtLeast(0f) * 3).toInt()
+            graphics.fill(centerX - bar, 47, centerX + bar, 49, 0xffffdf75.toInt())
+        }
         if (station is DryingRack) {
             for (i in 0..3) {
-                val x = centerX + ((i - 1.5) * size / 4).toInt()
-                val y = centerY + (size * 0.23).toInt()
+                val x = centerX + ((i - 1.5) * focalLength / (4 * distance)).toInt()
+                val y = centerY + (height * 0.16).toInt()
                 val ready = station.ready(i)
                 val label = when {
                     station[i].isEmpty -> Component.literal("+")
@@ -241,32 +303,5 @@ class StationFocus(private val station: StationInventory) : Screen(station.block
         graphics.fill(-half, -2, half, 10, 0xad140d08.toInt())
         graphics.drawCenteredString(font, text, 0, 0, color)
         pose.popPose()
-    }
-
-    private fun drawStation(graphics: GuiGraphics, partial: Float) {
-        val pose = graphics.pose()
-        val buffers = game.renderBuffers().bufferSource()
-        val light = LightTexture.FULL_BRIGHT
-        val overlay = OverlayTexture.NO_OVERLAY
-        graphics.flush()
-        pose.pushPose()
-        Lighting.setupForFlatItems()
-        pose.translate(centerX.toDouble(), centerY + if (station is DryingRack) size * 0.15 else 0.0, 145.0)
-        val s = size.toFloat()
-        // Lay wall-mounted working faces flat on the bench too.
-        when (station) {
-            is DryingRack -> pose.scale(s, -s, s)
-            is WoodenHive -> pose.scale(-s, -s, -s)
-            else -> {
-                pose.scale(s, s, -s)
-                pose.mulPose(Axis.XP.rotationDegrees(-90f))
-            }
-        }
-        pose.translate(-0.5, -0.5, -0.5)
-        game.blockRenderer.renderSingleBlock(station.blockState, pose, buffers, light, overlay)
-        game.blockEntityRenderDispatcher.getRenderer(station)?.render(station, partial, pose, buffers, light, overlay)
-        pose.popPose()
-        graphics.flush()
-        Lighting.setupFor3DItems()
     }
 }

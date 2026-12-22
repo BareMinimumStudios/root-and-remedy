@@ -5,11 +5,13 @@ import com.bareminimumstudios.rootandremedy.apothecary.Grinding
 import com.bareminimumstudios.rootandremedy.apothecary.GroundHerb
 import com.bareminimumstudios.rootandremedy.apothecary.RemedyComponents
 import java.util.UUID
+import kotlin.math.hypot
 import net.minecraft.core.BlockPos
 import net.minecraft.core.HolderLookup
 import net.minecraft.nbt.CompoundTag
 import net.minecraft.network.chat.Component
 import net.minecraft.server.level.ServerLevel
+import net.minecraft.server.level.ServerPlayer
 import net.minecraft.sounds.SoundEvents
 import net.minecraft.sounds.SoundSource
 import net.minecraft.world.entity.player.Player
@@ -42,6 +44,8 @@ class Mortar(pos: BlockPos, state: BlockState) : StationInventory(PreparationSta
                 player.displayClientMessage(Component.translatable("mortar.rootandremedy.input"), true)
                 return
             }
+            path.reset()
+            cue = -1L
             items[0] = held.split(1)
             owner = player.uuid
             grind = Grinding()
@@ -52,32 +56,51 @@ class Mortar(pos: BlockPos, state: BlockState) : StationInventory(PreparationSta
             player.displayClientMessage(Component.translatable("station.rootandremedy.busy"), true)
             return
         } else if (player.isShiftKeyDown && held.isEmpty) {
+            resolveCue(level, player, false, ::miss)
             preserveGrind()
             take(0, player)
             grind = Grinding()
             owner = null
             lastStroke = -1L
         } else {
-            if (now - lastStroke in 0..2) return
-            val offset = hit.location.subtract(blockPos.center)
-            val next = grind.stroke(offset.x, offset.z)
-            if (next == grind) {
-                player.displayClientMessage(Component.translatable("mortar.rootandremedy.move"), true)
-                return
-            }
-            owner = player.uuid
-            grind = next
-            lastStroke = now
-            val (stage, accuracy) = grind.grade(strokesPerStage)
-            player.displayClientMessage(Component.translatable(
-                "mortar.rootandremedy.progress", Component.translatable("grind.rootandremedy.$stage"), accuracy
-            ), true)
-            level.playSound(null, blockPos, SoundEvents.GRINDSTONE_USE, SoundSource.BLOCKS, 0.32f, 1.4f + stage * 0.15f)
+            player.displayClientMessage(Component.translatable("work.rootandremedy.grind"), true)
+            return
         }
         publish(level, player)
     }
 
+    private fun miss() {
+        grind = grind.copy(error = (grind.error + 12).coerceAtMost(100))
+    }
+
+    override fun moveTool(player: ServerPlayer, x: Double, z: Double, action: Int) {
+        val level = player.serverLevel()
+        val now = level.gameTime
+        if (items[0].isEmpty || owner != player.uuid && now - lastStroke in 0..199) return
+        if (action == ToolPayload.PRESS) {
+            if (owner == player.uuid) resolveCue(level, player, true, ::miss)
+            return
+        }
+        if (action !in ToolPayload.START..ToolPayload.MOVE) return
+        if (!path.sample(now, x, z, action == ToolPayload.START, true) || now - lastStroke < 4) return
+        resolveCue(level, player, false, ::miss)
+        val scale = 0.2 / hypot(x, z)
+        val next = grind.stroke(x * scale, z * scale)
+        if (next == grind) return
+        owner = player.uuid
+        grind = next
+        lastStroke = now
+        if (grind.turns % strokesPerStage == 0) cue = now
+        val (stage, accuracy) = grind.grade(strokesPerStage)
+        player.displayClientMessage(Component.translatable(
+            "mortar.rootandremedy.progress", Component.translatable("grind.rootandremedy.$stage"), accuracy
+        ), true)
+        level.playSound(null, blockPos, SoundEvents.GRINDSTONE_USE, SoundSource.BLOCKS, 0.32f, 1.4f + stage * 0.15f)
+        publish(level, player)
+    }
+
     override fun drop(level: ServerLevel) {
+        if (cue >= 0) miss()
         preserveGrind()
         super.drop(level)
     }

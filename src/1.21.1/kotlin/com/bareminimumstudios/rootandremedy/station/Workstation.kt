@@ -1,11 +1,14 @@
 package com.bareminimumstudios.rootandremedy.station
 
+import com.bareminimumstudios.rootandremedy.apothecary.ToolPath
 import net.minecraft.core.BlockPos
 import net.minecraft.core.HolderLookup
 import net.minecraft.core.NonNullList
 import net.minecraft.nbt.CompoundTag
+import net.minecraft.network.chat.Component
 import net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket
 import net.minecraft.server.level.ServerLevel
+import net.minecraft.server.level.ServerPlayer
 import net.minecraft.world.ContainerHelper
 import net.minecraft.world.Containers
 import net.minecraft.world.InteractionHand
@@ -81,10 +84,26 @@ abstract class StationInventory(
     open fun tick(level: ServerLevel) = Unit
 
     // Keep adjacent stations from competing for the same player's action bar.
-    protected fun targetedBy(player: Player): Boolean {
+    fun targetedBy(player: Player): Boolean {
         if (player.isSpectator || player.distanceToSqr(blockPos.center) >= 36) return false
         val hit = player.pick(player.blockInteractionRange().coerceAtMost(6.0), 1f, false)
         return hit is BlockHitResult && hit.type == HitResult.Type.BLOCK && hit.blockPos == blockPos
+    }
+
+    protected val path = ToolPath()
+    var cue = -1L
+        protected set
+
+    open fun moveTool(player: ServerPlayer, x: Double, z: Double, action: Int) = Unit
+
+    protected fun resolveCue(level: ServerLevel, player: Player, pressed: Boolean, miss: () -> Unit) {
+        if (cue < 0) return
+        val success = pressed && level.gameTime - cue in 1..12
+        cue = -1L
+        if (!success) miss()
+        val key = if (success) "hit" else "miss"
+        player.displayClientMessage(Component.translatable("work.rootandremedy.$key"), true)
+        publish(level, player)
     }
 
     // Timer changes must survive unloading but do not affect comparator output.
@@ -93,6 +112,16 @@ abstract class StationInventory(
     // Sent only to tracking clients. Entity IDs are meaningful for this session only.
     var actor = -1
         private set
+    var pourAt = -100L
+        private set
+    var pourColor = 0
+        private set
+
+    protected fun startPour(now: Long, color: Int) {
+        pourAt = now
+        pourColor = color
+    }
+
     var actionTime = -100L
         private set
 
@@ -119,12 +148,16 @@ abstract class StationInventory(
 
     override fun saveAdditional(tag: CompoundTag, registries: HolderLookup.Provider) {
         super.saveAdditional(tag, registries)
+        if (cue >= 0) tag.putLong("cue", cue)
         ContainerHelper.saveAllItems(tag, items, registries)
     }
 
     override fun loadAdditional(tag: CompoundTag, registries: HolderLookup.Provider) {
         super.loadAdditional(tag, registries)
+        cue = if (tag.contains("cue")) tag.getLong("cue") else -1L
         actor = if (tag.contains("actor")) tag.getInt("actor") else -1
+        pourAt = if (tag.contains("pourAt")) tag.getLong("pourAt") else -100L
+        pourColor = tag.getInt("pourColor")
         actionTime = tag.getLong("actionTime")
         items.clear()
         ContainerHelper.loadAllItems(tag, items, registries)
@@ -134,6 +167,11 @@ abstract class StationInventory(
 
     override fun getUpdateTag(registries: HolderLookup.Provider): CompoundTag =
         renderTag(registries).apply {
+            if (cue >= 0) putLong("cue", cue)
+            if (pourAt >= 0) {
+                putLong("pourAt", pourAt)
+                putInt("pourColor", pourColor)
+            }
             if (actor >= 0) {
                 putInt("actor", actor)
                 putLong("actionTime", actionTime)

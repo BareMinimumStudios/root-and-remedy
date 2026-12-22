@@ -12,6 +12,8 @@
   ],
   "client": [
     "StationFocusMixin",
+    "WorkCameraMixin",
+    "WorkProjectionMixin",
     "BrewingGuideMixin"
   ],
   "injectors": {

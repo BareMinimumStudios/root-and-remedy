@@ -4,9 +4,10 @@
 
 ### Added
 
-- All five stations open in a straight overhead view. Select hotbar items directly and press Esc to leave. FOV Effects adjusts the zoom.
-- The enlarged mortar holds ingredients inside a recessed bowl. Drag the pestle around the rim or click in quarter turns to grind the herb into smaller pieces.
-- Watch herbs drop into the cauldron, follow the stirrer and sink. A stage indicator shows when to stir. The pestle follows the arc of each stroke.
+- The camera moves over each placed station, keeping the surrounding workshop in view. Select hotbar items directly and press Esc to leave. FOV Effects adjusts the zoom.
+- The enlarged mortar holds ingredients inside a recessed bowl. Drag the pestle in a continuous arc to grind herbs.
+- Watch herbs drop into the cauldron, follow the stirrer and sink. A stage indicator shows when to stir. Drag the paddle in full circles. Press Jump on cue while grinding or stirring to protect your score.
+- The wooden hive has a thatched roof, a honey gauge and a tap that fills a jar over 4½ seconds. The cauldron and alembic pour into bottles, and herbs swing into place on the drying rack.
 - Brew Clear Sight at level 20 and Wayfarer’s Tonic at 25. Later unlocks include Miner’s Remedy, Highstep, Cavern Sight and Undertow.
 - Check the next unlock with `/rootandremedy mastery`. Recipe guides flag delicate stages and lower scorch limits.
 - Strict mode can optionally prevent players from drinking or throwing restricted potions and using selected modded consumables.
