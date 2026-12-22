@@ -1,6 +1,7 @@
 package com.bareminimumstudios.rootandremedy.station
 
 import com.bareminimumstudios.rootandremedy.apothecary.RemedyComponents
+import com.bareminimumstudios.rootandremedy.compat.IngredientBridge
 import net.minecraft.core.BlockPos
 import net.minecraft.core.HolderLookup
 import net.minecraft.nbt.CompoundTag
@@ -46,7 +47,7 @@ class DryingRack(pos: BlockPos, state: BlockState) : StationInventory(Preparatio
             if (remaining[i] <= 0 || items[i].isEmpty) continue
             remaining[i]--
             if (remaining[i] == 0) {
-                items[i].set(RemedyComponents.dried, true)
+                items[i] = IngredientBridge.dry(items[i])
                 finished = true
             } else if (remaining[i] % 20 == 0) setChanged()
         }

@@ -1,0 +1,8 @@
+{
+  "ingredient": {
+    "tag": "rootandremedy:processable/partner_ingredients"
+  },
+  "dry_ticks": 1400,
+  "strokes_per_stage": 3,
+  "priority": 2
+}

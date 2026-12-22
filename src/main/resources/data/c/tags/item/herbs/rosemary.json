@@ -1,6 +1,10 @@
 {
   "replace": false,
   "values": [
-    "rootandremedy:rosemary"
+    "rootandremedy:rosemary",
+    {
+      "id": "herbsandharvest:fresh_rosemary",
+      "required": false
+    }
   ]
 }

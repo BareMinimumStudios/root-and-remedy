@@ -1,6 +1,7 @@
 package com.bareminimumstudios.rootandremedy.station
 
 import com.bareminimumstudios.rootandremedy.apothecary.RemedyComponents
+import com.bareminimumstudios.rootandremedy.compat.IngredientBridge
 import com.google.gson.Gson
 import com.google.gson.JsonElement
 import com.mojang.serialization.Codec
@@ -27,6 +28,7 @@ data class IngredientProperties(val ingredient: Ingredient, val dryTicks: Int, v
 
         fun find(stack: ItemStack): IngredientProperties? {
             if (stack.isEmpty || stack.has(RemedyComponents.ground) || stack.has(RemedyComponents.batch)) return null
+            if (!IngredientBridge.accepts(stack)) return null
             return rules.firstOrNull { it.ingredient.test(stack) }
         }
     }

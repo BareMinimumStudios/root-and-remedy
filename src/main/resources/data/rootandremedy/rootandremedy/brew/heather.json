@@ -1,0 +1,51 @@
+{
+  "kind": "antidote",
+  "mastery": 10,
+  "difficulty": 12,
+  "effect": "minecraft:slowness",
+  "duration": 0,
+  "color": 11964627,
+  "yield": 2,
+  "max_batch": 2,
+  "additions": [
+    {
+      "ingredient": {
+        "tag": "c:herbs/rosemary"
+      },
+      "grind": 0,
+      "step": {
+        "temperature": 50,
+        "ticks": 240,
+        "window": 16,
+        "stir_interval": 31,
+        "reaction": 0
+      }
+    },
+    {
+      "ingredient": {
+        "item": "floral_tonics_and_tinctures:heather"
+      },
+      "dried": true,
+      "step": {
+        "temperature": 65,
+        "ticks": 240,
+        "window": 16,
+        "stir_interval": 25,
+        "reaction": -2
+      }
+    },
+    {
+      "ingredient": {
+        "item": "minecraft:honey_bottle"
+      },
+      "step": {
+        "temperature": 65,
+        "ticks": 240,
+        "window": 16,
+        "stir_interval": 24,
+        "reaction": 3
+      }
+    }
+  ],
+  "requires_item": "floral_tonics_and_tinctures:heather"
+}

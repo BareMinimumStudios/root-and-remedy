@@ -1,0 +1,51 @@
+{
+  "kind": "tonic",
+  "mastery": 15,
+  "difficulty": 18,
+  "effect": "minecraft:speed",
+  "duration": 1200,
+  "color": 10332241,
+  "yield": 2,
+  "max_batch": 2,
+  "additions": [
+    {
+      "ingredient": {
+        "tag": "c:herbs/mint"
+      },
+      "dried": true,
+      "grind": 0,
+      "step": {
+        "temperature": 50,
+        "ticks": 240,
+        "window": 16,
+        "stir_interval": 30,
+        "reaction": 0
+      }
+    },
+    {
+      "ingredient": {
+        "item": "herbalbrews:dried_green_tea"
+      },
+      "step": {
+        "temperature": 65,
+        "ticks": 240,
+        "window": 16,
+        "stir_interval": 25,
+        "reaction": -4
+      }
+    },
+    {
+      "ingredient": {
+        "item": "minecraft:sugar"
+      },
+      "step": {
+        "temperature": 50,
+        "ticks": 240,
+        "window": 16,
+        "stir_interval": 24,
+        "reaction": 5
+      }
+    }
+  ],
+  "requires_item": "herbalbrews:dried_green_tea"
+}

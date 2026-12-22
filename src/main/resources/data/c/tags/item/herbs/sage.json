@@ -1,6 +1,10 @@
 {
   "replace": false,
   "values": [
-    "rootandremedy:sage"
+    "rootandremedy:sage",
+    {
+      "id": "herbsandharvest:fresh_sage",
+      "required": false
+    }
   ]
 }

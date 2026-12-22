@@ -1,6 +1,10 @@
 {
   "replace": false,
   "values": [
-    "rootandremedy:thyme"
+    "rootandremedy:thyme",
+    {
+      "id": "herbsandharvest:fresh_thyme",
+      "required": false
+    }
   ]
 }

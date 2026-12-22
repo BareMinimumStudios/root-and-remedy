@@ -1,6 +1,10 @@
 {
   "replace": false,
   "values": [
-    "rootandremedy:mint"
+    "rootandremedy:mint",
+    {
+      "id": "herbsandharvest:fresh_mint",
+      "required": false
+    }
   ]
 }

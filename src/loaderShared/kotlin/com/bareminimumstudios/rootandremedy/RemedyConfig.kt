@@ -6,12 +6,27 @@ import me.fzzyhmstrs.fzzy_config.api.FileType
 import me.fzzyhmstrs.fzzy_config.config.Config
 import me.fzzyhmstrs.fzzy_config.util.Translatable
 import me.fzzyhmstrs.fzzy_config.validation.misc.ValidatedBoolean
+import me.fzzyhmstrs.fzzy_config.validation.misc.ValidatedEnum
 import me.fzzyhmstrs.fzzy_config.validation.number.ValidatedInt
 
+enum class BrewingMode {
+    STANDALONE, COEXISTENCE, INTEGRATED, STRICT;
+
+    val integrated get() = this == INTEGRATED || this == STRICT
+}
+
 @RootConfig
-@Version(5)
+@Version(6)
 @Translatable.Name("Root & Remedy")
 class RemedyConfig : Config(remedyId("config")) {
+    @Translatable.Name("Brewing mode")
+    @Translatable.Desc("Coexistence shares common tags. Integrated adds partner recipes. Strict also limits brewing stand outputs. Restart after changing.")
+    var brewingMode = ValidatedEnum(BrewingMode.COEXISTENCE)
+
+    @Translatable.Name("Restrict enchantment rolls")
+    @Translatable.Desc("Exclude enchantments in the restricted_enchantments tag from random enchantment rolls.")
+    var restrictEnchantments = ValidatedBoolean(false)
+
     @Translatable.Name("Mastery experience scale")
     @Translatable.Desc("Experience needed for level two. Later levels follow a quadratic curve. Changing this preserves earned XP.")
     var masteryStep = ValidatedInt(25, 10000, 1)

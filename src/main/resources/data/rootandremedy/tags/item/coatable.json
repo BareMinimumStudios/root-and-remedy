@@ -5,6 +5,18 @@
     "#minecraft:swords",
     "#minecraft:axes",
     "minecraft:mace",
-    "minecraft:trident"
+    "minecraft:trident",
+    {
+      "id": "#simplyswords:swords",
+      "required": false
+    },
+    {
+      "id": "#c:tools/melee_weapon",
+      "required": false
+    },
+    {
+      "id": "#farmersdelight:tools/knives",
+      "required": false
+    }
   ]
 }

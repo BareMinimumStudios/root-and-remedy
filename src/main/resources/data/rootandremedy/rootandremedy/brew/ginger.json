@@ -1,0 +1,53 @@
+{
+  "kind": "antidote",
+  "mastery": 10,
+  "difficulty": 13,
+  "effect": "minecraft:weakness",
+  "duration": 0,
+  "color": 14329208,
+  "yield": 2,
+  "max_batch": 2,
+  "additions": [
+    {
+      "ingredient": {
+        "tag": "c:herbs/sage"
+      },
+      "dried": true,
+      "grind": 0,
+      "step": {
+        "temperature": 50,
+        "ticks": 240,
+        "window": 16,
+        "stir_interval": 32,
+        "reaction": 0
+      }
+    },
+    {
+      "ingredient": {
+        "item": "herbsandharvest:ginger_root"
+      },
+      "dried": true,
+      "grind": 1,
+      "step": {
+        "temperature": 65,
+        "ticks": 240,
+        "window": 16,
+        "stir_interval": 27,
+        "reaction": -4
+      }
+    },
+    {
+      "ingredient": {
+        "item": "minecraft:honey_bottle"
+      },
+      "step": {
+        "temperature": 65,
+        "ticks": 240,
+        "window": 16,
+        "stir_interval": 24,
+        "reaction": 5
+      }
+    }
+  ],
+  "requires_item": "herbsandharvest:ginger_root"
+}

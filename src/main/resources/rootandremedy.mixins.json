@@ -3,7 +3,10 @@
   "package": "com.bareminimumstudios.rootandremedy.mixin",
   "compatibilityLevel": "JAVA_21",
   "mixins": [
-    "CoatingHitMixin"
+    "CoatingHitMixin",
+    "KettleRecipeMixin",
+    "PotionBrewingMixin",
+    "EnchantmentPoolMixin"
   ],
   "injectors": {
     "defaultRequire": 1

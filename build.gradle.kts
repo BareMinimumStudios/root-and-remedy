@@ -121,6 +121,12 @@ dependencies {
 
 tasks.withType<Test>().configureEach { useJUnitPlatform() }
 
+for (loader in listOf("fabric", "neoforge")) {
+    sourceSets.named("$loader$targetSuffix") {
+        java.srcDir("src/$minecraftTarget/java")
+    }
+}
+
 kotlin {
     jvmToolchain(targetJava)
     for (loader in listOf("fabric", "neoforge")) {

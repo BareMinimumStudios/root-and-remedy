@@ -55,6 +55,21 @@ Place a glass bottle at the hive. When the gauge fills, use an empty hand to ope
 
 Adjust `hiveRadius`, `minimumFlowers` and `honeySpeed` in the server config. Datapacks define honey in `data/<namespace>/rootandremedy/honey/` and preparations in `data/<namespace>/rootandremedy/brew/`. The included recipes and mastery curve are provisional.
 
+## Compatibility
+
+Choose `brewingMode` in the server config and restart.
+
+| Mode | Behavior |
+| --- | --- |
+| `STANDALONE` | The mortar, rack and cauldron accept Minecraft and Root & Remedy ingredients. |
+| `COEXISTENCE` | The default. Shared herb and weapon tags work alongside other mods. |
+| `INTEGRATED` | Also enables recipes for installed partners. Dry Herbal Brews green tea on the rack or brew Root & Remedy lavender in their kettle. |
+| `STRICT` | Also blocks brewing stand outputs in `rootandremedy:restricted_potions`. Existing potions, loot, trades, beacons, conduits and other mods' own machines remain available. |
+
+Integrated recipes include Greenleaf Tonic with Herbal Brews, Garden Antidote with Farmer's Delight, Ginger Antidote with Mama's Herbs and Harvest and Heather Antidote with Floral Tonics and Tinctures. Each recipe declares a `requires_item` so missing partners are skipped.
+
+Enable `restrictEnchantments` separately to remove Smite, Bane of Arthropods, Fire Aspect and Flame from random enchantment rolls. Edit `rootandremedy:restricted_enchantments` to change the list. Existing gear keeps its enchantments.
+
 ## Minecraft 1.21.1
 
 Use Java 21 and install the matching jar and its dependencies on both client and server.

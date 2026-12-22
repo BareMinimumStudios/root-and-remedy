@@ -4,6 +4,8 @@
 
 ### Added
 
+- Added optional Herbal Brews, Farmer's Delight, Mama's Herbs and Harvest and Floral Tonics recipes. Server owners can opt into brewing stand and enchantment restrictions.
+
 - Collect ten varieties of honey from wooden hives. Nearby flowers, biomes and competing hives affect production. Specialized honey unlocks advanced preparations.
 
 - Coat weapons with seven oils or dip arrows in incendiary oil. Quality sets the number of charges.

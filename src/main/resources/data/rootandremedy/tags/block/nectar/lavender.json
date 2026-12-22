@@ -1,6 +1,10 @@
 {
   "replace": false,
   "values": [
-    "rootandremedy:lavender"
+    "rootandremedy:lavender",
+    {
+      "id": "herbalbrews:lavender",
+      "required": false
+    }
   ]
 }

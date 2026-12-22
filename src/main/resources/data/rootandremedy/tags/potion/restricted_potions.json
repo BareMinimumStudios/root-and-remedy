@@ -1,0 +1,29 @@
+{
+  "replace": false,
+  "values": [
+    "minecraft:healing",
+    "minecraft:strong_healing",
+    "minecraft:swiftness",
+    "minecraft:strong_swiftness",
+    "minecraft:long_swiftness",
+    "minecraft:strength",
+    "minecraft:strong_strength",
+    "minecraft:long_strength",
+    "minecraft:regeneration",
+    "minecraft:strong_regeneration",
+    "minecraft:long_regeneration",
+    "minecraft:night_vision",
+    "minecraft:long_night_vision",
+    "minecraft:invisibility",
+    "minecraft:long_invisibility",
+    "minecraft:leaping",
+    "minecraft:long_leaping",
+    "minecraft:strong_leaping",
+    "minecraft:fire_resistance",
+    "minecraft:long_fire_resistance",
+    "minecraft:water_breathing",
+    "minecraft:long_water_breathing",
+    "minecraft:slow_falling",
+    "minecraft:long_slow_falling"
+  ]
+}

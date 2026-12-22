@@ -1,5 +1,7 @@
 package com.bareminimumstudios.rootandremedy.apothecary
 
+import com.bareminimumstudios.rootandremedy.RootAndRemedy
+import com.bareminimumstudios.rootandremedy.compat.IngredientBridge
 import com.google.gson.Gson
 import com.google.gson.JsonElement
 import com.mojang.serialization.Codec
@@ -21,7 +23,7 @@ data class Addition(
 
     fun matches(stack: ItemStack): Boolean =
         (variety == null || stack.get(RemedyComponents.honey) == variety) &&
-        ingredient.test(stack) && (stack.get(RemedyComponents.dried) == true) == dried &&
+        IngredientBridge.accepts(stack) && ingredient.test(stack) && (stack.get(RemedyComponents.dried) == true) == dried &&
             (stack.get(RemedyComponents.ground)?.consistency?.ordinal ?: -1) == grind
 
     fun description(): Component {
@@ -108,7 +110,10 @@ data class BrewRecipe(
 
     open class Loader : SimpleJsonResourceReloadListener(Gson(), "rootandremedy/brew") {
         override fun apply(files: Map<ResourceLocation, JsonElement>, manager: ResourceManager, profiler: ProfilerFiller) {
-            recipes = files.toSortedMap().mapValues { (id, json) ->
+            recipes = files.toSortedMap().filterValues { json ->
+                val required = json.asJsonObject.get("requires_item")?.asString ?: return@filterValues true
+                RootAndRemedy.mode.integrated && BuiltInRegistries.ITEM.containsKey(ResourceLocation.parse(required))
+            }.mapValues { (id, json) ->
                 val recipe = codec.parse(JsonOps.INSTANCE, json).getOrThrow { IllegalArgumentException("$id: $it") }
                 require(recipe.kind in Medicine.medicines || recipe.kind == "oil") { "Unknown preparation type in $id" }
                 require(recipe.kind != "tincture" || recipe.distillation != null) { "Missing distillation cuts in $id" }
