@@ -1,9 +1,11 @@
 package com.bareminimumstudios.rootandremedy.station
 
+import com.bareminimumstudios.rootandremedy.apothecary.Pressure
 import com.bareminimumstudios.rootandremedy.apothecary.ToolPath
 import net.minecraft.core.BlockPos
 import net.minecraft.core.HolderLookup
 import net.minecraft.core.NonNullList
+import net.minecraft.core.registries.BuiltInRegistries
 import net.minecraft.nbt.CompoundTag
 import net.minecraft.network.chat.Component
 import net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket
@@ -94,11 +96,23 @@ abstract class StationInventory(
     var cue = -1L
         protected set
 
+    var judgmentAt = -100L
+        private set
+    var hitCue = false
+        private set
+
+    protected fun advanceCue(level: ServerLevel, player: Player, due: Boolean, miss: () -> Unit) {
+        if (Pressure.expired(cue, level.gameTime)) resolveCue(level, player, false, miss)
+        if (due && cue < 0) cue = level.gameTime
+    }
+
     open fun moveTool(player: ServerPlayer, x: Double, z: Double, action: Int) = Unit
 
     protected fun resolveCue(level: ServerLevel, player: Player, pressed: Boolean, miss: () -> Unit) {
         if (cue < 0) return
-        val success = pressed && level.gameTime - cue in 1..12
+        val success = pressed && Pressure.hit(cue, level.gameTime)
+        hitCue = success
+        judgmentAt = level.gameTime
         cue = -1L
         if (!success) miss()
         val key = if (success) "hit" else "miss"
@@ -117,7 +131,11 @@ abstract class StationInventory(
     var pourColor = 0
         private set
 
-    protected fun startPour(now: Long, color: Int) {
+    var pourKind = ""
+        private set
+
+    protected fun startPour(now: Long, color: Int, output: ItemStack) {
+        pourKind = BuiltInRegistries.ITEM.getKey(output.item).path
         pourAt = now
         pourColor = color
     }
@@ -158,6 +176,9 @@ abstract class StationInventory(
         actor = if (tag.contains("actor")) tag.getInt("actor") else -1
         pourAt = if (tag.contains("pourAt")) tag.getLong("pourAt") else -100L
         pourColor = tag.getInt("pourColor")
+        pourKind = tag.getString("pourKind")
+        judgmentAt = if (tag.contains("judgmentAt")) tag.getLong("judgmentAt") else -100L
+        hitCue = tag.getBoolean("hitCue")
         actionTime = tag.getLong("actionTime")
         items.clear()
         ContainerHelper.loadAllItems(tag, items, registries)
@@ -168,7 +189,12 @@ abstract class StationInventory(
     override fun getUpdateTag(registries: HolderLookup.Provider): CompoundTag =
         renderTag(registries).apply {
             if (cue >= 0) putLong("cue", cue)
+            if (judgmentAt >= 0) {
+                putLong("judgmentAt", judgmentAt)
+                putBoolean("hitCue", hitCue)
+            }
             if (pourAt >= 0) {
+                putString("pourKind", pourKind)
                 putLong("pourAt", pourAt)
                 putInt("pourColor", pourColor)
             }

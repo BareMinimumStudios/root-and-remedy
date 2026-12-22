@@ -4,6 +4,9 @@
 
 ### Added
 
+- Time your pressure and distillation cuts with a moving marker. The pestle follows your hand continuously and presses down on a successful cue.
+- Each preparation fills its own glass shape. Watch the distillate pass through the alembic into the receiver, or draw honey into an open jar beneath the thatched hive.
+- Honey jars have tied cloth covers. Other preparations have fitted corks. All eight have flat inventory icons. Temperatures display in °C. Moving dots under rack hooks turn into checkmarks as herbs dry.
 - The camera moves over each placed station, keeping the surrounding workshop in view. Select hotbar items directly and press Esc to leave. FOV Effects adjusts the zoom.
 - The enlarged mortar holds ingredients inside a recessed bowl. Drag the pestle in a continuous arc to grind herbs.
 - Watch herbs drop into the cauldron, follow the stirrer and sink. A stage indicator shows when to stir. Drag the paddle in full circles. Press Jump on cue while grinding or stirring to protect your score.

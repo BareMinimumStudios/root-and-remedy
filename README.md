@@ -18,9 +18,9 @@ The twelve species use vanilla plant textures. Check the item name to distinguis
 
 ## Preparing ingredients
 
-Right-click one of four positions along a drying rack to hang an herb. Use an empty hand to take it down when dry. Shift-click to take it early. The timers advance while the rack is loaded.
+Right-click one of four positions along a drying rack to hang an herb. Moving dots mean the herb is drying. Hover over the hook to see its name and status. When the checkmark appears, use an empty hand to take it down. Shift-click to take it early. The timers advance while the rack is loaded.
 
-Place one ingredient in a mortar. Hold and drag the pestle around the bowl. Each quarter circle counts as a stroke. Tap your **Jump** key (Space by default) when the pressure cue appears at each grade. Missing it costs 12 accuracy. Pick either direction and keep it steady. Reversing costs accuracy. Each grade takes two strokes for flowers, three for leaves, four for reagents and five for roots. Stop at coarse, medium or fine and Shift-click the bowl with an empty hand to collect it. Extra strokes past fine permanently reduce accuracy. Dry first when a recipe needs both steps.
+Place one ingredient in a mortar. Hold and drag the pestle around the bowl. Each quarter circle counts as a stroke. Tap your **Jump** key (Space by default) as the marker crosses the green zone at each grade. Missing it costs 12 accuracy. Pick either direction and keep it steady. Reversing costs accuracy. Each grade takes two strokes for flowers, three for leaves, four for reagents and five for roots. Stop at coarse, medium or fine and Shift-click the bowl with an empty hand to collect it. Extra strokes past fine permanently reduce accuracy. Dry first when a recipe needs both steps.
 
 Datapacks can change these rules in `data/<namespace>/rootandremedy/ingredient/`. Higher priority wins when ingredients overlap.
 
@@ -28,14 +28,14 @@ Datapacks can change these rules in `data/<namespace>/rootandremedy/ingredient/`
 
 Run `/rootandremedy recipes` and click a name for its ingredients and timing. Try Minor Healing first. Bring a water bucket, chamomile, an oxeye daisy and three empty bottles.
 
-1. Fill a brewing cauldron with water. Add the chamomile to start. The first flame setting holds 50 degrees.
-2. Watch the bar under the recipe name. With an empty hand, hold and drag the paddle in circles. Finish one lap as the bar fills. Tap **Jump** on the pressure cue every second lap. A miss caps quality at Refined and another at Standard.
+1. Fill a brewing cauldron with water. Add the chamomile to start. The first flame setting holds 50 °C.
+2. Watch the bar under the recipe name. With an empty hand, hold and drag the paddle in circles. Finish one lap as the bar fills. Every second lap, press **Jump** while the marker is in the green zone. Pressing early also counts as a miss. A miss caps quality at Refined and another at Standard.
 3. A chime marks the start of the timing window. When the daisy prompt says **Now**, add it. Follow the new stirring rhythm.
 4. When the bottle prompt says **Now**, use a glass bottle. Fill two more from the same batch. Only the first awards XP, and the batch must reach Standard or better.
 
-A stick cycles the burner through 50, 65, 80, 95 and off. Heat takes time to rise or fall. The recipe lists the temperature change when each ingredient goes in. Start cooling early if the next stage needs lower heat, especially before adding honey.
+A stick cycles the burner through 50, 65, 80 and 95 °C, then off. Heat takes time to rise or fall. The recipe lists the temperature change when each ingredient goes in. Start cooling early if the next stage needs lower heat, especially before adding honey.
 
-The technique score measures the whole batch. A serious mistake can cap its grade even with a high score. Three stirs at half the target interval or faster in a single stage cap the batch at Crude. The same cap applies if the mixture stays more than 10 degrees below target throughout the scored part of a stage. Watch chat for warnings about temperature, stirring and ingredient order. Shift-click with an empty hand to discard a batch.
+The technique score measures the whole batch. A serious mistake can cap its grade even with a high score. Three stirs at half the target interval or faster in a single stage cap the batch at Crude. The same cap applies if the mixture stays more than 10 °C below target throughout the scored part of a stage. Watch chat for warnings about temperature, stirring and ingredient order. Shift-click with an empty hand to discard a batch.
 
 Before adding the first ingredient, use a book to cycle unlocked recipes. An empty hand cycles available batch sizes. Levels 25, 50 and 75 unlock doubles, triples and quadruples when a loaded recipe supports them. A double batch needs two of every ingredient and more frequent stirring.
 
@@ -50,7 +50,7 @@ Use `/rootandremedy mastery` to see the next unlock. Click a recipe name for its
 | 20 | Clear Sight Antidote | Removes Blindness | Cool the mixture before adding the blue orchid. |
 | 25 | Wayfarer's Tonic | Speed I for 90 seconds | Use Meadow Honey and keep stirring as the mixture cools. |
 | 50 | Miner's Remedy | Removes Mining Fatigue | Grind amethyst fine, then use milk and Mountain Honey to bring the heat down. |
-| 65 | Highstep Tonic | Jump Boost II for 45 seconds | Bring the mixture to 95° and start cooling before the honey goes in. |
+| 65 | Highstep Tonic | Jump Boost II for 45 seconds | Bring the mixture to 95 °C and start cooling before the honey goes in. |
 | 70 | Cavern Sight Tincture | Night Vision for 5 minutes | Watch the heat when adding glow ink, then make both cuts in the alembic. |
 | 95 | Undertow Tincture | Dolphin’s Grace for 60 seconds | Prepare eight additions, including a nautilus shell and Orchid Honey. Both cuts have a 0.4-second tolerance. |
 
@@ -58,7 +58,7 @@ The first two recipes allow double batches. The later four each yield one dose. 
 
 ## Distilling tinctures
 
-At level 15, put a honey bottle or honey jar in the alembic. Open the valve with an empty hand when prompted, then collect the spirit with a glass bottle at the second prompt. Both actions affect purity. Use the spirit in a tincture recipe, then run the unfinished infusion through the alembic. Tinctures earn XP on collection. Missing either cut can spoil the dose.
+At level 15, put a honey bottle or honey jar in the alembic. Open the valve with an empty hand when the first marker reaches green. Watch the receiver fill and use a glass bottle when the second marker reaches green. Both actions affect purity. Use the spirit in a tincture recipe, then run the unfinished infusion through the alembic. Tinctures earn XP on collection. Missing either cut can spoil the dose.
 
 Salves come straight from the cauldron. Hold use to apply them. Antidotes only consume a dose when they remove their target effect.
 
@@ -71,6 +71,8 @@ For incendiary arrows, hold plain arrows in your off hand and use the arrow coat
 ## Keeping a wooden hive
 
 A hive needs four flowers by default. Plant a patch close to the hive to outweigh other blooms. Mature herbs count until picked. A dominant flower usually needs 60% of the weighted total. Mixed patches produce Wildflower Honey or a regional variety.
+
+The little bee at the entrance is decorative. You do not need to bring bees to the hive.
 
 The hive checks loaded flowers when a cycle starts and remembers the result. Extra flowers can shorten the cycle and neighboring wooden hives slow it down. Time advances while the hive ticks, including nights and rain. Leaving the area or stopping the server pauses production.
 

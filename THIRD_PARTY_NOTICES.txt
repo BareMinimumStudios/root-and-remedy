@@ -8,5 +8,12 @@ These assets remain the property of their original creator and are excluded
 from the Bare Minimum License. This distribution grants no separate right
 to reuse the kit.
 
+Honey Jar (honey-jar.zip, Blockbench export kk.gltf)
+
+The jar proportions, tied cloth cover and liquid shading are adapted from the supplied
+Honey Jar model and its cover and honey textures with the project owner's confirmed
+permission to adapt and ship them. These assets remain the property of their
+original creator and are excluded from the Bare Minimum License.
+
 Minecraft models and textures referenced by identifier are loaded from the
 player's Minecraft installation.

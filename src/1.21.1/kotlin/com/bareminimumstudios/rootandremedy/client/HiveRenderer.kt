@@ -2,10 +2,15 @@ package com.bareminimumstudios.rootandremedy.client
 
 import com.bareminimumstudios.rootandremedy.apothecary.RemedyComponents
 import com.bareminimumstudios.rootandremedy.apothecary.StationMotion
+import com.bareminimumstudios.rootandremedy.apothecary.Vessel
 import com.bareminimumstudios.rootandremedy.station.WoodenHive
 import com.mojang.blaze3d.vertex.PoseStack
 import com.mojang.math.Axis
+import kotlin.math.PI
+import kotlin.math.abs
+import kotlin.math.sin
 import net.minecraft.client.Minecraft
+import net.minecraft.client.model.geom.ModelLayers
 import net.minecraft.client.renderer.MultiBufferSource
 import net.minecraft.client.renderer.RenderType
 import net.minecraft.client.renderer.Sheets
@@ -27,27 +32,53 @@ class HiveRenderer : BlockEntityRenderer<WoodenHive> {
         val tap = PourRendering(pose, buffers, light, overlay)
         val drained = ((progress - 0.06f) / 0.81f).coerceIn(0f, 1f)
         val height = hive.fullness * 0.9f * (1 - drained)
-        tap.box(3.25f, 11.25f, 14.13f, 9.5f, height, 0.81f, honeyTint(hive.color), true)
+        tap.box(3.25f, 11.25f, 14.13f, 9.5f, height, 0.81f, hive.color, true)
         pose.pushPose()
-        pose.translate(8f, 9.75f, 17.5f)
-        tap.valve(0f, valve)
+        pose.translate(8f, 0f, 17.5f)
+        tap.lever(valve, true)
         pose.popPose()
         pose.pushPose()
         if (!hive[0].isEmpty) {
             val full = hive[0].has(RemedyComponents.honey)
             val enter = if (full || hive.dispensing) 0.0 else 1 - StationMotion.ease((now - hive.actionTime + partial) / 7.0)
-            pose.translate(8.0, 1.0 + enter * 2, 17.5 + enter * 6)
+            val draw = if (full) 1.0 else StationMotion.ease((progress - 0.94) / 0.06)
+            pose.translate(8.0, 1.0 + enter * 0.6, 17.5 + enter * 6 + draw * 1.15)
             val color = hive[0].get(DataComponents.DYED_COLOR)?.rgb() ?: hive.color
-            tap.jar(if (full) 1f else progress, honeyTint(color), 6.75f, true)
+            tap.pour(if (full) 1f else progress, color, Vessel.HONEY.nozzle, Vessel.HONEY)
         }
         pose.popPose()
         window(pose, buffers, light, overlay)
+        if (hive.fullness > 0 && hive.level?.isDay == true && hive.level?.isRaining == false) {
+            val age = (now + hive.blockPos.asLong() % 157 + 157) % 160 + partial
+            visitor(pose, buffers, light, overlay, age)
+        }
+        pose.popPose()
+    }
+
+    // A rendering-only vanilla bee visits a landing board. No entity is spawned or ticked.
+    private val bee by lazy { Minecraft.getInstance().entityModels.bakeLayer(ModelLayers.BEE).getChild("bone") }
+    private val beeTexture = ResourceLocation.withDefaultNamespace("textures/entity/bee/bee.png")
+
+    private fun visitor(pose: PoseStack, buffers: MultiBufferSource, light: Int, overlay: Int, age: Float) {
+        val time = age % 80
+        if (time > 67) return
+        val left = age < 80
+        val travel = sin(PI * time / 67)
+        val turn = StationMotion.ease((time - 27) / 14.0)
+        pose.pushPose()
+        pose.translate(if (left) 3.85 - travel else 12.15 + travel,
+            4.91 + travel * (1.14 + sin(time * 0.38) * 0.31), 11.9 + travel * 5.2)
+        pose.mulPose(Axis.YP.rotationDegrees(((1 - turn) * 180 + (if (left) -17 else 17)).toFloat()))
+        pose.scale(3.25f, -3.25f, 3.25f)
+        bee.y = 0f
+        val beat = sin(time * 2.1f) * 0.84f
+        bee.getChild("right_wing").zRot = beat
+        bee.getChild("left_wing").zRot = -beat
+        bee.render(pose, buffers.getBuffer(RenderType.entityCutoutNoCull(beeTexture)), light, overlay)
         pose.popPose()
     }
 
     // Keep the vanilla honey's highlights, with a light tint from the flower variety.
-    private fun honeyTint(color: Int) = (color and 0xfcfcfc) / 4 + 0xbfbfbf
-
     // The four hips share exact corners. Crop the UVs toward the ridge instead of
     // squeezing a whole strip of straw into the narrow end of each trapezoid.
     private fun hood(pose: PoseStack, buffers: MultiBufferSource, light: Int, overlay: Int) {
@@ -56,34 +87,50 @@ class HiveRenderer : BlockEntityRenderer<WoodenHive> {
         pose.pushPose()
         pose.translate(8f, 0f, 8f)
         for (side in 0..3) {
-            fun point(x: Float, y: Float, z: Float, v: Float, ny: Float, nz: Float, color: Int) {
-                val u = sprite.getU(0.5f + x / 18.5f)
+            fun point(x: Float, y: Float, z: Float, u: Float, v: Float, color: Int, ny: Float = 0.79f, nz: Float = 0.61f) {
                 vertices.addVertex(pose.last(), x, y, z).setColor(color or -0x1000000)
-                    .setUv(u, sprite.getV(v / 16)).setOverlay(overlay).setLight(light)
+                    .setUv(sprite.getU(u / 16), sprite.getV(v / 16)).setOverlay(overlay).setLight(light)
                     .setNormal(pose.last(), 0f, ny, nz)
             }
-            val color = if (side % 2 == 0) 0xe5c9be else 0xc7ad90
-            // Overlap the lower course by a fraction of a pixel along the same slope.
-            point(-9.25f, 18.35f, 9.25f, 11f, 0.79f, 0.61f, color)
-            point(9.25f, 18.35f, 9.25f, 11f, 0.79f, 0.61f, color)
-            point(6.2f, 20.73f, 6.2f, 7.2f, 0.79f, 0.61f, color)
-            point(-6.2f, 20.73f, 6.2f, 7.2f, 0.79f, 0.61f, color)
-            point(-6.35f, 20.61f, 6.35f, 7.4f, 0f, 1f, 0xa18465)
-            point(6.35f, 20.61f, 6.35f, 7.4f, 0f, 1f, 0xa18465)
-            point(6.35f, 20.84f, 6.35f, 7.2f, 0f, 1f, 0xbf966b)
-            point(-6.35f, 20.84f, 6.35f, 7.2f, 0f, 1f, 0xbf966b)
-            point(-6.35f, 20.84f, 6.35f, 10f, 0.79f, 0.61f, color)
-            point(6.35f, 20.84f, 6.35f, 10f, 0.79f, 0.61f, color)
-            point(2f, 24f, 2f, 4.6f, 0.79f, 0.61f, color)
-            point(-2f, 24f, 2f, 4.6f, 0.79f, 0.61f, color)
-            point(-9.25f, 17.72f, 9.25f, 12f, 0f, 1f, 0xb88763)
-            point(9.25f, 17.72f, 9.25f, 12f, 0f, 1f, 0xb88763)
-            point(9.25f, 18.35f, 9.25f, 11f, 0f, 1f, 0xe7bd8c)
-            point(-9.25f, 18.35f, 9.25f, 11f, 0f, 1f, 0xe7bd8c)
-            point(-9.25f, 17.72f, 9.25f, 11f, -1f, 0f, 0x896246)
-            point(-7f, 17.72f, 7f, 9f, -1f, 0f, 0x896246)
-            point(7f, 17.72f, 7f, 9f, -1f, 0f, 0x896246)
-            point(9.25f, 17.72f, 9.25f, 11f, -1f, 0f, 0x896246)
+            // Only sample the unbound straw between the two red cords of vanilla hay.
+            val color = if (side % 2 == 0) 0xf4cbff else 0xd6adfa
+            point(-9.25f, 18.35f, 9.25f, 0.02f, 10.82f, color)
+            point(9.25f, 18.35f, 9.25f, 15.98f, 10.82f, color)
+            point(2f, 24f, 2f, 9.73f, 4.16f, color)
+            point(-2f, 24f, 2f, 6.27f, 4.16f, color)
+            point(-9.25f, 17.86f, 9.25f, 0.02f, 10.84f, 0xaa79ba, 0f, 1f)
+            point(9.25f, 17.86f, 9.25f, 15.98f, 10.84f, 0xaa79ba, 0f, 1f)
+            point(9.25f, 18.35f, 9.25f, 15.98f, 10.24f, 0xe5b0c8, 0f, 1f)
+            point(-9.25f, 18.35f, 9.25f, 0.02f, 10.24f, 0xe5b0c8, 0f, 1f)
+            point(-9.25f, 17.86f, 9.25f, 0.02f, 10f, 0x9964ae, -1f, 0f)
+            point(-7f, 17.86f, 7f, 2f, 7f, 0x9964ae, -1f, 0f)
+            point(7f, 17.86f, 7f, 14f, 7f, 0x9964ae, -1f, 0f)
+            point(9.25f, 17.86f, 9.25f, 15.98f, 10f, 0x9964ae, -1f, 0f)
+
+            // Thin staggered bundles follow the same pitch, with loose tips beyond the eaves.
+            for (course in 0..2) {
+                val count = 19 - course * 5
+                for (i in 0 until count) {
+                    val seed = i * 37 + course * 11 + side * 17
+                    val x = (i - (count - 1) * 0.5f) * 0.91f
+                    val edge = 9.58f - course * 2.15f - seed % 7 * 0.095f
+                    val start = maxOf(2.13f, edge - 3.25f, abs(x) + 0.47f)
+                    if (start > edge - 0.24f) continue
+                    val width = 0.29f + seed % 3 * 0.068f
+                    val u = (seed % 14).toFloat() + 0.04f
+                    val tint = when (seed % 4) {
+                        0 -> 0xd2a9db
+                        1 -> 0xffe9ff
+                        2 -> 0xe3b2ea
+                        else -> color
+                    }
+                    fun rise(z: Float) = 24f - (z - 2f) * (5.65f / 7.25f) + (course + 1) * 0.075f
+                    point(x - width, rise(edge), edge, u, 10.8f, tint)
+                    point(x + width, rise(edge), edge, u + 1.5f, 10.8f, tint)
+                    point(x + width, rise(start), start, u + 1.5f, 5.2f, tint)
+                    point(x - width, rise(start), start, u, 5.2f, tint)
+                }
+            }
             pose.mulPose(Axis.YP.rotationDegrees(90f))
         }
         pose.popPose()
@@ -92,7 +139,7 @@ class HiveRenderer : BlockEntityRenderer<WoodenHive> {
     // The pane sits forward of the liquid. Its rim keeps the glass readable when the hive is empty.
     private fun window(pose: PoseStack, buffers: MultiBufferSource, light: Int, overlay: Int) {
         val atlas = Minecraft.getInstance().getTextureAtlas(InventoryMenu.BLOCK_ATLAS)
-        val vertices = buffers.getBuffer(RenderType.entityTranslucent(InventoryMenu.BLOCK_ATLAS))
+        val vertices = buffers.getBuffer(Sheets.translucentCullBlockSheet())
         fun pane(texture: ResourceLocation, z: Float, tint: Int) {
             val sprite = atlas.apply(texture)
             fun corner(x: Float, y: Float, u: Float, v: Float) {
@@ -104,11 +151,9 @@ class HiveRenderer : BlockEntityRenderer<WoodenHive> {
             corner(13.25f, 16.25f, sprite.u1, sprite.v0)
             corner(2.75f, 16.25f, sprite.u0, sprite.v0)
         }
-        pane(tinted, 15.36f, 0x65ffffff)
-        pane(glass, 15.39f, 0xb0c9e7ff.toInt())
+        pane(tinted, 15.38f, 0x99ffffff.toInt())
     }
 
-    private val straw = ResourceLocation.withDefaultNamespace("block/stripped_bamboo_block")
-    private val glass = ResourceLocation.withDefaultNamespace("block/glass")
+    private val straw = ResourceLocation.withDefaultNamespace("block/hay_block_side")
     private val tinted = ResourceLocation.withDefaultNamespace("block/light_blue_stained_glass")
 }

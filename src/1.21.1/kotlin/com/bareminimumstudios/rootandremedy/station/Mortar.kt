@@ -83,14 +83,13 @@ class Mortar(pos: BlockPos, state: BlockState) : StationInventory(PreparationSta
         }
         if (action !in ToolPayload.START..ToolPayload.MOVE) return
         if (!path.sample(now, x, z, action == ToolPayload.START, true) || now - lastStroke < 4) return
-        resolveCue(level, player, false, ::miss)
         val scale = 0.2 / hypot(x, z)
         val next = grind.stroke(x * scale, z * scale)
         if (next == grind) return
         owner = player.uuid
         grind = next
         lastStroke = now
-        if (grind.turns % strokesPerStage == 0) cue = now
+        advanceCue(level, player, grind.turns % strokesPerStage == 0, ::miss)
         val (stage, accuracy) = grind.grade(strokesPerStage)
         player.displayClientMessage(Component.translatable(
             "mortar.rootandremedy.progress", Component.translatable("grind.rootandremedy.$stage"), accuracy

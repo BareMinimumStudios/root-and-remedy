@@ -1,6 +1,7 @@
 package com.bareminimumstudios.rootandremedy.client
 
 import com.bareminimumstudios.rootandremedy.apothecary.FocusMotion
+import com.bareminimumstudios.rootandremedy.apothecary.Pressure
 import com.bareminimumstudios.rootandremedy.apothecary.RemedyComponents
 import com.bareminimumstudios.rootandremedy.station.Alembic
 import com.bareminimumstudios.rootandremedy.station.BrewingCauldron
@@ -41,7 +42,7 @@ class StationFocus(val station: StationInventory) : Screen(station.blockState.bl
     val pitch get() = when (station) {
         is WoodenHive -> 21f
         is DryingRack -> 33f
-        is Alembic -> 44f
+        is Alembic -> 32f
         is Mortar -> 56f
         else -> (53 - 21 * pouring).toFloat()
     }
@@ -49,7 +50,7 @@ class StationFocus(val station: StationInventory) : Screen(station.blockState.bl
     private val elevation get() = when (station) {
         is WoodenHive -> 0.82
         is DryingRack -> 0.62
-        is Alembic -> 0.34
+        is Alembic -> 0.38
         is Mortar -> 0.30
         else -> 0.56
     }
@@ -57,6 +58,7 @@ class StationFocus(val station: StationInventory) : Screen(station.blockState.bl
         is WoodenHive -> 2.93
         is DryingRack -> 1.95
         is Mortar -> 1.62
+        is Alembic -> 2.08
         else -> 2.29 + 0.36 * pouring
     }
     private val front get() = if (station is WoodenHive) 0.32 else pouring * 0.35
@@ -236,6 +238,7 @@ class StationFocus(val station: StationInventory) : Screen(station.blockState.bl
         val player = game.player ?: return
         graphics.pose().pushPose()
         graphics.pose().translate(0f, 0f, 350f)
+        val pouringDose = (station.level?.gameTime ?: 0L) - station.pourAt in 0..28
         if (station is BrewingCauldron && station.stageTitle != null && station.actor == player.id) {
             BrewingGuide.draw(graphics, station, partial)
         } else {
@@ -243,39 +246,81 @@ class StationFocus(val station: StationInventory) : Screen(station.blockState.bl
             val help = when (station) {
                 is Mortar -> if (station[0].isEmpty) "load" else "grind"
                 is DryingRack -> "rack"
-                is WoodenHive -> "hive"
-                is Alembic -> "still"
-                else -> "brew"
+                is WoodenHive -> when {
+                    station[0].isEmpty -> "hive"
+                    station.dispensing || station[0].has(RemedyComponents.honey) -> null
+                    station.fullness == 5 -> "tap"
+                    else -> "waiting"
+                }
+                is Alembic -> if (station.active || pouringDose) null else "still"
+                is BrewingCauldron -> when {
+                    pouringDose -> null
+                    station.bottles > 0 -> "bottle"
+                    !station.filled -> "water"
+                    station.active -> "brew"
+                    else -> "ingredient"
+                }
+                else -> null
             }
-            caption(graphics, Component.translatable("work.rootandremedy.$help"), 21, 0xfff5ebd8.toInt())
+            if (help != null) caption(graphics, Component.translatable("work.rootandremedy.$help"), 21, 0xfff5ebd8.toInt())
         }
-        val cueAge = (station.level?.gameTime ?: 0) - station.cue
-        if (station.actor == player.id && station.cue >= 0 && cueAge in 0..12) {
-            caption(graphics, Component.translatable("work.rootandremedy.press",
-                game.options.keyJump.translatedKeyMessage), 36, 0xffffdf75.toInt())
-            val bar = ((12 - cueAge - partial).coerceAtLeast(0f) * 3).toInt()
-            graphics.fill(centerX - bar, 47, centerX + bar, 49, 0xffffdf75.toInt())
-        }
+        if (station.actor == player.id) timing(graphics, partial)
         if (station is DryingRack) {
             for (i in 0..3) {
                 val x = centerX + ((i - 1.5) * focalLength / (4 * distance)).toInt()
                 val y = centerY + (height * 0.16).toInt()
-                val ready = station.ready(i)
-                val label = when {
-                    station[i].isEmpty -> Component.literal("+")
-                    ready -> Component.translatable("work.rootandremedy.dry")
-                    else -> Component.translatable("work.rootandremedy.drying")
+                when {
+                    station[i].isEmpty -> graphics.drawCenteredString(font, "+", x, y, 0xffedc274.toInt())
+                    station.ready(i) -> {
+                        for (step in 0..2) graphics.fill(x - 4 + step, y + 3 + step,
+                            x - 2 + step, y + 5 + step, 0xff88f1c5.toInt())
+                        for (step in 0..5) graphics.fill(x - 2 + step, y + 5 - step,
+                            x + step, y + 7 - step, 0xff88f1c5.toInt())
+                    }
+                    else -> {
+                        val beat = (((station.level?.gameTime ?: 0) / 5 + i) % 3).toInt()
+                        for (dot in 0..2) {
+                            val left = x - 6 + dot * 5
+                            val top = if (dot == beat) y + 1 else y + 3
+                            graphics.fill(left, top, left + 3, top + 3,
+                                if (dot == beat) 0xffffdf91.toInt() else 0xffac805a.toInt())
+                        }
+                    }
                 }
-                graphics.drawCenteredString(font, label, x, y, if (ready) 0xff86eac7.toInt() else 0xffedc274.toInt())
             }
         }
         val message = when {
+            station is DryingRack -> {
+                val slot = ((mouseX - centerX) * distance * 4 / focalLength + 2).toInt().coerceIn(0, 3)
+                val hovered = abs(mouseX - centerX) < focalLength * 0.5 / distance &&
+                    abs(mouseY - centerY) < height * 0.23
+                if (hovered && !station[slot].isEmpty) {
+                    val state = if (station.ready(slot)) "dry" else "drying"
+                    station[slot].hoverName.copy().append(" · ").append(Component.translatable("work.rootandremedy.$state"))
+                } else null
+            }
             station is WoodenHive && station.dispensing -> Component.translatable("work.rootandremedy.pouring")
             station is WoodenHive && station[0].has(RemedyComponents.honey) -> Component.translatable("work.rootandremedy.jar")
+            station is Alembic && station.active && station.actor == player.id -> {
+                val ticks = station.target - station.time(station.level?.gameTime ?: 0L, partial)
+                when {
+                    abs(ticks) <= station.tolerance -> Component.translatable("brew.rootandremedy.now")
+                    ticks < 0 -> Component.translatable("brew.rootandremedy.late")
+                    else -> Component.literal("${(ticks / 2).roundToInt() / 10f}s")
+                }
+            }
+            nowShowingResult() -> null
             hintTicks > 0 -> hint
             else -> null
         }
-        if (message != null) caption(graphics, message, height - 42, 0xfff9f4e7.toInt())
+        if (message != null) {
+            val compact = height < 300 && pouringDose && when (station) {
+                is Alembic -> !station.active
+                is BrewingCauldron -> !station.active
+                else -> false
+            }
+            caption(graphics, message, if (compact) 22 else height - 42, 0xfff9f4e7.toInt())
+        }
         for (slot in 0..8) {
             val x = barX + slot * 20
             val stack = player.inventory.getItem(slot)
@@ -292,16 +337,78 @@ class StationFocus(val station: StationInventory) : Screen(station.blockState.bl
         graphics.pose().popPose()
     }
 
+    private fun nowShowingResult(): Boolean =
+        (station is Mortar || station is BrewingCauldron) &&
+            (station.level?.gameTime ?: 0) - station.judgmentAt in 0..15
+
+    private fun timing(graphics: GuiGraphics, partial: Float) {
+        val now = station.level?.gameTime ?: return
+        val gold = 0xfff3c367.toInt()
+        val mint = 0xff87e4bb.toInt()
+        val red = 0xffff9479.toInt()
+        val key = game.options.keyJump.translatedKeyMessage
+        val cue = station.cue
+        val age = now - cue + partial
+        val challenge = when {
+            station is Mortar && !station[0].isEmpty -> Component.translatable("work.rootandremedy.grind_count",
+                station.grind.turns % station.strokesPerStage, station.strokesPerStage, key)
+            station is BrewingCauldron && station.active -> Component.translatable("work.rootandremedy.laps",
+                station.revolutions % 2, key)
+            station is Alembic && station.active && station.target > 0 -> {
+                val window = station.tolerance.toFloat()
+                val lead = station.target - station.time(now, partial)
+                val half = maxOf(window * 3, 50f)
+                val ratio = window / half
+                track(graphics, (1 - lead / half) / 2, (1 - ratio) / 2, (1 + ratio) / 2, mint)
+                val prompt = if (station.collecting) "cut_end" else "cut_start"
+                caption(graphics, Component.translatable("work.rootandremedy.$prompt"), 35, mint)
+                return
+            }
+            else -> return
+        }
+        when {
+            cue >= 0 && !Pressure.expired(cue, now) -> {
+                val start = Pressure.start(cue)
+                val length = Pressure.SWEEP.toFloat()
+                val ready = Pressure.hit(cue, now)
+                track(graphics, age / length, start / length, (start + Pressure.WIDTH) / length, mint)
+                val prompt = if (ready) "press" else "wait"
+                caption(graphics, Component.translatable("work.rootandremedy.$prompt", key), 35, if (ready) mint else gold)
+            }
+            cue >= 0 && age <= 30 -> caption(graphics, Component.translatable("work.rootandremedy.miss"), 35, red)
+            now - station.judgmentAt in 0..15 -> {
+                val success = station.hitCue
+                val result = if (success) "hit" else "miss"
+                caption(graphics, Component.translatable("work.rootandremedy.$result"), 35, if (success) mint else red)
+            }
+            station is Mortar && station.grind.turns >= station.strokesPerStage * 3 ->
+                caption(graphics, Component.translatable("grind.rootandremedy.2"), 35, mint)
+            else -> caption(graphics, challenge, 35, gold)
+        }
+    }
+
+    private fun track(graphics: GuiGraphics, progress: Float, start: Float, end: Float, color: Int) {
+        val half = minOf(width / 4, 76)
+        fun x(value: Float) = centerX - half + (value.coerceIn(0f, 1f) * half * 2).roundToInt()
+        val marker = x(progress)
+        graphics.fill(centerX - half - 3, 46, centerX + half + 3, 57, 0xec20140f.toInt())
+        graphics.fill(centerX - half, 49, centerX + half, 54, 0xff78503b.toInt())
+        graphics.fill(x(start), 48, x(end), 55, color)
+        graphics.fill(marker - 2, 45, marker + 3, 58, 0xff241508.toInt())
+        graphics.fill(marker - 1, 46, marker + 2, 57, 0xfffff3d7.toInt())
+    }
+
     private fun caption(graphics: GuiGraphics, text: Component, y: Int, color: Int) {
         val length = font.width(text)
-        val scale = minOf(1f, (width - 16f) / length.coerceAtLeast(1))
-        val half = length / 2 + 5
+        val label = if (length > width - 16) {
+            Component.literal(font.plainSubstrByWidth(text.string, width - 16 - font.width("…")) + "…")
+        } else text
+        val half = font.width(label) / 2 + 5
         val pose = graphics.pose()
         pose.pushPose()
         pose.translate(centerX.toFloat(), y.toFloat(), 0f)
-        pose.scale(scale, scale, 1f)
         graphics.fill(-half, -2, half, 10, 0xad140d08.toInt())
-        graphics.drawCenteredString(font, text, 0, 0, color)
+        graphics.drawCenteredString(font, label, 0, 0, color)
         pose.popPose()
     }
 }

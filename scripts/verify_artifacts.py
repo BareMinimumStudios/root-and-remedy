@@ -134,11 +134,44 @@ def verify_apothecary(jar):
                 u, _, end, _ = part["faces"][face]["uv"]
                 require(abs(end - u) <= 1, f"Compressed mortar corner on {face}")
 
+    # These sprites are sampled by the block entity renderers, outside the model JSON.
+    for sprite, size in (("jar_cover", 32), ("jar_honey", 32), ("potions_3", 16)):
+        png = jar.read(assets + f"textures/block/{sprite}.png")
+        require(png[:8] == b"\x89PNG\r\n\x1a\n" and png[16:24] == size.to_bytes(4, "big") * 2,
+                f"Wrong sprite dimensions for {sprite}")
+
+    # Inventory icons use one plane on a 16-pixel grid. Only the contents take the batch tint.
+    for product in ("tonic", "antidote", "salve", "oil", "infusion", "tincture", "spirit", "honey_jar"):
+        icon = json.loads(jar.read(assets + f"models/item/{product}.json"))
+        occupied = set()
+        for face in icon["elements"]:
+            x, y, z = face["from"]
+            right, top, back = face["to"]
+            require(z == back and 0 <= x < right <= 16 and 0 <= y < top <= 16, f"Off-grid icon {product}")
+            area = {(u, v) for u in range(x, right) for v in range(y, top)}
+            require(occupied.isdisjoint(area), f"Overlapping pixels in {product}")
+            occupied.update(area)
+            for side in face["faces"].values():
+                tinted = side["texture"] in ("#liquid", "#tint")
+                require((side.get("tintindex") == 0) == tinted, f"Incorrect tint in {product}")
+
+    # Coplanar surfaces on the hive flicker in motion, especially under the front tray.
+    hive = json.loads(jar.read(assets + "models/block/wooden_hive.json"))["elements"]
+    for i, part in enumerate(hive):
+        for other in hive[i + 1:]:
+            for axis in range(3):
+                if not any(part[key][axis] == other[key][axis] for key in ("from", "to")):
+                    continue
+                overlap = all(max(part["from"][d], other["from"][d]) < min(part["to"][d], other["to"][d])
+                              for d in range(3) if d != axis)
+                require(not overlap, f"Coplanar hive parts {part['name']} and {other['name']}")
+
     # The animated streams must begin inside the physical spouts, with room for each jar.
-    outlets = (("wooden_hive", "Downspout", 8, 7.75, 17.5),
-               ("brewing_cauldron", "Spout", 4, 7, 18.5),
-               ("alembic", "Spout", 13.45, 6.4, 13))
-    for station, part_name, x, y, z in outlets:
+    # Check the widest body and highest fitted stopper, in model pixels above the block base.
+    outlets = (("wooden_hive", "Downspout", 8, 8.65, 17.5, 2.25, 1 + 4.75 + 0.87),
+               ("brewing_cauldron", "Spout", 4, 8.5, 19.5, 2.75 * 0.91, (6 + 0.72) * 0.91),
+               ("alembic", "Spout", 9.75, 7.45, 14.4, 1.5 * 0.72, (6.25 + 0.72) * 0.72))
+    for station, part_name, x, y, z, radius, height in outlets:
         model = json.loads(jar.read(assets + f"models/block/{station}.json"))
         spout = next(part for part in model["elements"] if part.get("name") == part_name)
         left, bottom, back = spout["from"]
@@ -148,6 +181,9 @@ def verify_apothecary(jar):
             a, b, c = part["from"]
             d, e, f = part["to"]
             require(not (a < x < d and c < z < f and b < y and e > 1), f"Blocked {station} pour")
+            overlaps = a < x + radius and d > x - radius and c < z + radius and f > z - radius
+            require(not overlaps or e <= 1 or b >= height, f"Obstructed {station} bottle")
+        require(y - height >= 1.5, f"Insufficient space under {station} spout")
 
     stations = ("mortar_and_pestle", "drying_rack", "brewing_cauldron", "alembic", "wooden_hive")
     for station in stations:

@@ -9,8 +9,6 @@ import com.mojang.blaze3d.vertex.PoseStack
 import com.mojang.math.Axis
 import java.util.WeakHashMap
 import kotlin.math.PI
-import kotlin.math.abs
-import kotlin.math.atan2
 import kotlin.math.cos
 import kotlin.math.sin
 import kotlin.math.sqrt
@@ -79,9 +77,10 @@ class MortarRenderer(private val pestle: () -> BakedModel) : BlockEntityRenderer
         val dropping = loaded && strokes == 0
         val travel = StationMotion.ease(age / 4.0)
         val hand = HandMotion.of(mortar)
-        val angle = if (hand != null) atan2(hand.z, hand.x) else if (strokes == 0) -0.75 else
+        val angle = if (strokes == 0) -0.75 else
             StationMotion.sweep(mortar.previousSector, mortar.grind.sector, age / 4.0)
-        val press = if (strokes == 0) 0.0 else sin(PI * (age / 6.0).coerceIn(0.0, 1.0))
+        val pressureAge = level.gameTime - mortar.judgmentAt + partial.toDouble()
+        val press = if (mortar.hitCue) sin(PI * (pressureAge / 8.0).coerceIn(0.0, 1.0)) else 0.0
         val drop = if (dropping) 1 - StationMotion.ease(age / 11.0) else 0.0
         val contact = strokes > 0 && age >= 2.5
         if (loaded) {
@@ -124,15 +123,13 @@ class MortarRenderer(private val pestle: () -> BakedModel) : BlockEntityRenderer
             }
         }
         if (tool.isEmpty) tool = ItemStack(mortar.blockState.block)
-        val radius = if (strokes == 0) 0.21 else 0.185 - press * 0.115
+        val x = hand?.x ?: (cos(angle) * 0.16)
+        val z = hand?.z ?: (sin(angle) * 0.16)
+        val glide = (hand?.speed ?: 0.0) * 0.008 * sin((hand?.turn ?: 0.0) * 2)
         pose.pushPose()
-        val x = hand?.x?.times(1 - press * 0.4) ?: (cos(angle) * radius)
-        val z = hand?.z?.times(1 - press * 0.4) ?: (sin(angle) * radius)
-        val lift = hand?.speed?.times(0.09) ?: (if (strokes == 0) 0.0 else 0.17)
-        pose.translate(0.5 + x, 0.30 + lift * (1 - press) - press * 0.04, 0.5 + z)
-        pose.mulPose(Axis.YP.rotation(-angle.toFloat()))
-        val lean = 26 - 13 * abs(sin(angle))
-        pose.mulPose(Axis.ZP.rotationDegrees((press * (lean - 5) - lean).toFloat()))
+        pose.translate(0.5 + x, 0.282 + glide - press * 0.022, 0.5 + z)
+        pose.mulPose(Axis.XP.rotationDegrees((-z * 48).toFloat()))
+        pose.mulPose(Axis.ZP.rotationDegrees((-15 + x * 55 + 5 * press).toFloat()))
         pose.translate(0.0, 0.5, 0.0)
         game.itemRenderer.render(tool, ItemDisplayContext.NONE, false, pose, buffers, light, overlay, pestle())
         pose.popPose()
@@ -144,20 +141,29 @@ class RackRenderer : BlockEntityRenderer<DryingRack> {
     override fun render(
         rack: DryingRack, partial: Float, pose: PoseStack, buffers: MultiBufferSource, light: Int, overlay: Int
     ) {
+        val ties = PourRendering(pose, buffers, light, overlay)
         for (i in 0..3) {
             val stack = rack[i]
             if (stack.isEmpty) continue
             pose.pushPose()
-            pose.translate(0.125 + i * 0.25, 0.635, 0.5)
+            pose.translate(0.125 + i * 0.25, 0.763, 0.553)
             val time = ((rack.level?.gameTime ?: 0) % 120 + partial) * PI / 60
             val age = if (rack.lastHook == i) ((rack.level?.gameTime ?: 0) - rack.actionTime + partial).toDouble() else 100.0
-            val approach = 1 - StationMotion.ease(age / 7)
-            val swing = (1 - StationMotion.ease((age - 5) / 30)) * sin((age - 5) * 0.5)
-            pose.translate(-0.09 * approach, 0.16 * approach, 0.42 * approach)
-            val sway = (sin(time + i * 0.9) * 2.5 + swing * 19).toFloat()
-            pose.translate(0.0, 0.15, 0.0)
-            pose.mulPose(Axis.ZP.rotationDegrees(180f + sway))
-            pose.translate(0.0, 0.15, 0.0)
+            val approach = 1 - StationMotion.ease(age / 10)
+            val lift = sin(PI * (age / 13).coerceIn(0.0, 1.0))
+            val swing = (1 - StationMotion.ease((age - 9) / 35)) * sin((age - 9) * 0.42)
+            pose.translate(-0.09 * approach, 0.155 * lift - 0.27 * approach, 0.42 * approach)
+            val sway = (sin(time + i * 0.9) * 2.5 + swing * 15 + approach * 32).toFloat()
+            pose.mulPose(Axis.ZP.rotationDegrees(sway))
+            pose.mulPose(Axis.XP.rotationDegrees((swing * 9).toFloat()))
+            pose.pushPose()
+            pose.scale(0.0625f, 0.0625f, 0.0625f)
+            ties.box(-0.57f, -0.08f, -0.12f, 1.14f, 0.23f, 0.24f, 0xe1c595)
+            for (strand in 0..1) ties.box(-0.57f + 0.91f * strand, -1.25f, -0.12f, 0.23f, 1.17f, 0.24f, 0xcca573)
+            ties.box(-0.62f, -1.58f, -0.29f, 1.24f, 0.4f, 0.58f, 0x99623b)
+            pose.popPose()
+            pose.translate(0.0, -0.202, 0.0)
+            pose.mulPose(Axis.ZP.rotationDegrees(180f))
             pose.mulPose(Axis.YP.rotationDegrees(if (i % 2 == 0) 25f else -25f))
             val scale = if (stack.has(RemedyComponents.dried)) 0.27f else 0.34f
             pose.scale(scale, scale, scale)

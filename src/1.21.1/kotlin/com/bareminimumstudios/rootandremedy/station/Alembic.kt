@@ -14,6 +14,7 @@ import java.util.UUID
 import kotlin.math.abs
 import net.minecraft.core.BlockPos
 import net.minecraft.core.HolderLookup
+import net.minecraft.core.component.DataComponents
 import net.minecraft.core.particles.ParticleTypes
 import net.minecraft.nbt.CompoundTag
 import net.minecraft.network.chat.Component
@@ -29,10 +30,30 @@ import net.minecraft.world.phys.BlockHitResult
 class Alembic(pos: BlockPos, state: BlockState) : StationInventory(PreparationStations.alembic, pos, state, 1) {
     private var owner: UUID? = null
     private var elapsed = 0
+    private var syncedAt = 0L
+    var target = 0
+        private set
+    var tolerance = 0
+        private set
+    var span = 0
+        private set
+
+    fun time(now: Long, partial: Float) = elapsed + (now - syncedAt) + partial
+    fun collection(now: Long, partial: Float) = ((time(now, partial) - opened) / span.coerceAtLeast(1)).coerceIn(0f, 1f)
+
+    override fun renderTag(registries: HolderLookup.Provider) = super.renderTag(registries).apply {
+        val cuts = cuts() ?: return@apply
+        putLong("sync", level?.gameTime ?: 0L)
+        putInt("target", if (collecting) cuts.end else cuts.start)
+        putInt("span", if (collecting) cuts.end - opened else cuts.start)
+        putInt("tolerance", cuts.window)
+    }
+
     private var opened = 0
     val collecting get() = opened > 0
     val active get() = owner != null
-    val color get() = items[0].get(RemedyComponents.batch)?.color ?: 0xe2be71
+    val color get() = items[0].get(RemedyComponents.batch)?.color
+        ?: items[0].get(DataComponents.DYED_COLOR)?.rgb() ?: 0xe2be71
 
     private fun recipe(stack: ItemStack): BrewRecipe? {
         val batch = stack.get(RemedyComponents.batch) ?: return null
@@ -93,7 +114,6 @@ class Alembic(pos: BlockPos, state: BlockState) : StationInventory(PreparationSt
         val result = cuts.result(opened, elapsed, initial, recipe?.scoring ?: Scoring())
         var xp = 0
         if (result.quality != Quality.RUINED) {
-            startPour(level.gameTime, color)
             val output = if (recipe != null && source != null) {
                 xp = progress.finish(player.uuid, source.recipe, recipe.mastery, recipe.difficulty, result.quality)
                 recipe.bottle(source.recipe, result, true)
@@ -102,6 +122,7 @@ class Alembic(pos: BlockPos, state: BlockState) : StationInventory(PreparationSt
                     set(RemedyComponents.batch, Batch(remedyId("spirit"), result.quality, result.accuracy, 0xe4deaa))
                 }
             }
+            startPour(level.gameTime, output.get(RemedyComponents.batch)?.color ?: color, output)
             if (!player.isCreative) held.shrink(1)
             player.inventory.placeItemBackInInventory(output)
         }
@@ -137,7 +158,7 @@ class Alembic(pos: BlockPos, state: BlockState) : StationInventory(PreparationSt
             player.displayClientMessage(Component.translatable("alembic.rootandremedy.$key", timing), true)
         }
         if (elapsed % 12 == 0) {
-            level.sendParticles(ParticleTypes.CLOUD, blockPos.x + 0.28, blockPos.y + 0.66, blockPos.z + 0.5,
+            level.sendParticles(ParticleTypes.SMOKE, blockPos.x + 0.18, blockPos.y + 0.63, blockPos.z + 0.39,
                 1, 0.02, 0.02, 0.02, 0.008)
             if (collecting) level.playSound(null, blockPos, SoundEvents.POINTED_DRIPSTONE_DRIP_WATER,
                 SoundSource.BLOCKS, 0.28f, 1.3f)
@@ -154,6 +175,10 @@ class Alembic(pos: BlockPos, state: BlockState) : StationInventory(PreparationSt
     override fun loadAdditional(tag: CompoundTag, registries: HolderLookup.Provider) {
         super.loadAdditional(tag, registries)
         owner = if (tag.hasUUID("owner")) tag.getUUID("owner") else null
+        syncedAt = tag.getLong("sync")
+        target = tag.getInt("target")
+        span = tag.getInt("span")
+        tolerance = tag.getInt("tolerance")
         elapsed = tag.getInt("elapsed").coerceIn(0, 2600)
         opened = tag.getInt("opened").coerceIn(0, elapsed)
     }
