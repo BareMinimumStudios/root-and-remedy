@@ -51,6 +51,8 @@ cloche {
     }
     common {
         mappings { official(); parchment(libs.versions.parchment) }
+        mixins.from("src/main/resources/rootandremedy.mixins.json")
+        sourceSet.resources.exclude("rootandremedy.mixins.json")
     }
     fabric("fabric:$minecraftTarget") {
         minecraftVersion = minecraftTarget
@@ -61,6 +63,7 @@ cloche {
             fabricApi(libs.versions.fabric.api.get())
             modImplementation(libs.fabric.language.kotlin)
             modImplementation(libs.fzzy.config.fabric)
+            compileOnly(libs.mixinextras)
         }
         metadata {
             dependencies {
@@ -86,6 +89,7 @@ cloche {
         dependencies {
             modImplementation(libs.neoforge.language.kotlin)
             modImplementation(libs.fzzy.config.neoforge)
+            compileOnly(libs.mixinextras)
         }
         metadata {
             modLoader = "kotlinforforge"

@@ -1,0 +1,61 @@
+{
+  "kind": "oil",
+  "mastery": 55,
+  "difficulty": 55,
+  "effect": "rootandremedy:incendiary_arrow",
+  "duration": 80,
+  "color": 14984796,
+  "yield": 1,
+  "max_batch": 1,
+  "additions": [
+    {
+      "ingredient": {
+        "item": "minecraft:honeycomb"
+      },
+      "step": {
+        "temperature": 65,
+        "ticks": 240,
+        "window": 16,
+        "stir_interval": 19,
+        "reaction": -5
+      }
+    },
+    {
+      "ingredient": {
+        "item": "minecraft:feather"
+      },
+      "step": {
+        "temperature": 80,
+        "ticks": 240,
+        "window": 16,
+        "stir_interval": 22,
+        "reaction": -3
+      }
+    },
+    {
+      "ingredient": {
+        "item": "minecraft:magma_cream"
+      },
+      "step": {
+        "temperature": 65,
+        "ticks": 240,
+        "window": 16,
+        "stir_interval": 24,
+        "reaction": 3
+      }
+    },
+    {
+      "ingredient": {
+        "item": "minecraft:blaze_powder"
+      },
+      "step": {
+        "temperature": 50,
+        "ticks": 240,
+        "window": 16,
+        "stir_interval": 28,
+        "reaction": 0
+      }
+    }
+  ],
+  "charges": 16
+}

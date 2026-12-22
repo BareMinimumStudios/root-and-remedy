@@ -23,6 +23,11 @@ object PreparationRendering {
     val stirrer = remedyId("block/stirrer")
 
     fun tooltip(stack: ItemStack, lines: MutableList<Component>) {
+        stack.get(RemedyComponents.coating)?.let { oil ->
+            val effect = Component.translatable(oil.effect.toLanguageKey("effect"))
+            lines.add(Component.translatable("tooltip.rootandremedy.coating", effect, oil.charges)
+                .withStyle(ChatFormatting.GOLD))
+        }
         if (stack.get(RemedyComponents.dried) == true) {
             lines.add(Component.translatable("tooltip.rootandremedy.dried").withStyle(ChatFormatting.GOLD))
         }

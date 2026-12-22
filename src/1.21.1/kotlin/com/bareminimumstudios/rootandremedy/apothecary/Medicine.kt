@@ -47,6 +47,7 @@ class Medicine(val kind: String) : Item(Properties().stacksTo(8)) {
 
     override fun use(level: Level, player: Player, hand: InteractionHand): InteractionResultHolder<ItemStack> {
         val stack = player.getItemInHand(hand)
+        if (kind == "oil" && hand == InteractionHand.MAIN_HAND) return WeaponOils.apply(player, stack)
         if (kind !in medicines || !stack.has(RemedyComponents.dose) || !stack.has(RemedyComponents.batch)) {
             return InteractionResultHolder.fail(stack)
         }
@@ -78,7 +79,7 @@ class Medicine(val kind: String) : Item(Properties().stacksTo(8)) {
 
     companion object {
         val medicines = listOf("tonic", "antidote", "salve", "tincture")
-        val kinds = medicines + listOf("spirit", "infusion")
+        val kinds = medicines + listOf("spirit", "infusion", "oil")
         fun item(kind: String): Item = BuiltInRegistries.ITEM.get(remedyId(kind))
         fun name(id: ResourceLocation) = Component.translatableWithFallback(id.toLanguageKey("brew"), id.path)
         fun tint(stack: ItemStack, layer: Int): Int =

@@ -89,6 +89,9 @@ def verify(loader):
     path = ROOT / "build/libs" / f"RootAndRemedy-{VERSION}-{loader.lower()}-{MC}.jar"
     with ZipFile(path) as jar:
         require(jar.testzip() is None, f"Damaged jar: {path.name}")
+        mixins = json.loads(jar.read(f"{MOD_ID}.mixins.json"))
+        for mixin in mixins["mixins"]:
+            jar.getinfo(f"{PACKAGE}/mixin/{mixin}.class")
         verify_herbs(jar)
         jar.getinfo("META-INF/licenses/THIRD_PARTY_NOTICES.txt")
         assets = f"assets/{MOD_ID}/"

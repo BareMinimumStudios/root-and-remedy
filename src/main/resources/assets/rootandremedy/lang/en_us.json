@@ -92,5 +92,20 @@
   "brew.rootandremedy.emberguard": "Emberguard Salve",
   "brew.rootandremedy.industry": "Industry Tonic",
   "brew.rootandremedy.greater_healing": "Greater Healing Tonic",
-  "brew.rootandremedy.veil": "Veil Tincture"
+  "brew.rootandremedy.veil": "Veil Tincture",
+  "brew.rootandremedy.venom": "Venom Oil",
+  "brew.rootandremedy.consecrated": "Consecrated Oil",
+  "effect.rootandremedy.consecrated": "Consecrated Oil",
+  "brew.rootandremedy.insecticidal": "Insecticidal Oil",
+  "effect.rootandremedy.insecticidal": "Insecticidal Oil",
+  "brew.rootandremedy.debilitating": "Debilitating Oil",
+  "brew.rootandremedy.numbing": "Numbing Oil",
+  "brew.rootandremedy.withering": "Withering Oil",
+  "brew.rootandremedy.incendiary": "Incendiary Oil",
+  "effect.rootandremedy.incendiary": "Incendiary Oil",
+  "brew.rootandremedy.incendiary_arrow": "Incendiary Arrow Coating",
+  "effect.rootandremedy.incendiary_arrow": "Incendiary Arrow Coating",
+  "item.rootandremedy.oil": "Weapon Oil",
+  "oil.rootandremedy.invalid": "Hold an uncoated weapon or suitable arrows in your off hand. Check for conflicting enchantments.",
+  "tooltip.rootandremedy.coating": "%1$s · %2$s charges"
 }

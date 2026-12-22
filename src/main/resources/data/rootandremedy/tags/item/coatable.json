@@ -1,0 +1,10 @@
+{
+  "replace": false,
+  "values": [
+    "#minecraft:enchantable/weapon",
+    "#minecraft:swords",
+    "#minecraft:axes",
+    "minecraft:mace",
+    "minecraft:trident"
+  ]
+}

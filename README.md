@@ -39,6 +39,12 @@ At level 15, put a honey bottle in the alembic. Open the valve with an empty han
 
 Salves come straight from the cauldron. Hold use to apply them. Antidotes only consume a dose when they remove their target effect.
 
+## Coating a weapon
+
+Put the weapon in your off hand and use the oil in your main hand. Only one coating fits. A successful melee hit spends one charge. A sweep can trigger the coating once per server tick. Consecrated and insecticidal oils only spend charges against susceptible creatures. Equivalent vanilla enchantments take precedence. Pack authors can extend `rootandremedy:coatable` for other weapons.
+
+For incendiary arrows, hold plain arrows in your off hand and use the arrow coating. Each dipped arrow carries one charge. A piercing shot can ignite one target. Tipped ammunition keeps Infinity from supplying extra charges.
+
 ## Minecraft 1.21.1
 
 Use Java 21 and install the matching jar and its dependencies on both client and server.
