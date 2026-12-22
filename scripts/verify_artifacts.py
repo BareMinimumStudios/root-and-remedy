@@ -160,10 +160,13 @@ def verify_apothecary(jar):
     for name in hives:
         hive = json.loads(jar.read(assets + f"models/block/{name}.json"))["elements"]
         require(sum(part.get("name") == "Landing board" for part in hive) == 1, f"Missing rear board on {name}")
+        passage = next(part for part in hive if part.get("name") == "Passage")
+        depth = passage["from"][2]
+        require(3 <= depth <= 5.5, f"Missing entrance recess on {name}")
         for part in hive:
             x, y, z = part["from"]
             right, top, front = part["to"]
-            require(not (x < 9.5 and right > 6.5 and y < 10.1 and top > 8.4 and z < 5.2 and front > 0),
+            require(not (x < 9.5 and right > 6.5 and y < 10.1 and top > 8.4 and z < depth and front > 0),
                     f"Blocked rear entrance in {name}")
         recipe = json.loads(jar.read(data + f"recipe/{name}.json"))
         drop = json.loads(jar.read(data + f"loot_table/blocks/{name}.json"))
@@ -186,6 +189,15 @@ def verify_apothecary(jar):
     for station, part_name, x, y, z, radius, height in outlets:
         model = json.loads(jar.read(assets + f"models/block/{station}.json"))
         spout = next(part for part in model["elements"] if part.get("name") == part_name)
+        for element in model["elements"]:
+            for face in element["faces"].values():
+                texture = face["texture"]
+                if texture.startswith("#"):
+                    require(texture[1:] in model["textures"], f"Unbound {texture} in {station}")
+                if "uv" in face:
+                    u, v, end_u, end_v = face["uv"]
+                    require(u != end_u and v != end_v and all(0 <= coord <= 16 for coord in face["uv"]),
+                            f"Invalid UV on {station} {element.get('name', 'face')}")
         left, bottom, back = spout["from"]
         right, _, front = spout["to"]
         require(left < x < right and back < z < front and bottom == y, f"Misaligned {station} outlet")

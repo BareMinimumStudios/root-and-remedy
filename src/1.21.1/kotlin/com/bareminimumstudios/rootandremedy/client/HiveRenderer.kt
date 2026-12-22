@@ -38,9 +38,13 @@ class HiveRenderer : BlockEntityRenderer<WoodenHive> {
         tap.box(3.25f, 11.25f, 14.13f, 9.5f, height, 0.81f, hive.color, true)
         tap.hiveHandle(valve)
         if (height > 0.2f) {
-            val glint = JarMaterial.tone(hive.color, 234)
-            tap.box(4.2f, 11.25f + height * 0.58f, 14.94f, 1.62f, height * 0.19f, 0.05f, glint)
-            tap.box(9.45f, 11.25f + height * 0.32f, 14.94f, 2.14f, height * 0.21f, 0.05f, glint)
+            val glint = JarMaterial.tone(hive.color, 221)
+            val gleam = ((now + (hive.blockPos.asLong() and 127L)) % 89 + partial) / 89.0
+            val shine = (1.0 - abs(gleam - 0.5) * 12).coerceAtLeast(0.0).toFloat()
+            tap.box(5.15f, 11.25f + height * 0.58f, 14.95f, 0.84f, minOf(0.56f, height * 0.31f), 0.02f, glint)
+            if (height > 1f && shine > 0f) {
+                tap.box(10.5f, 11.25f + height * 0.4f, 14.95f, 0.52f, 0.52f * shine, 0.02f, 0xffefaf)
+            }
         }
         pose.pushPose()
         if (!hive[0].isEmpty) {
@@ -94,15 +98,15 @@ class HiveRenderer : BlockEntityRenderer<WoodenHive> {
         val sway = sin(arc * 3 + phase)
         val lane = (index - 1) * 0.97
         val x = 8 + lane + side * lift * (spread + 1.45 * sway)
-        val z = 4.6 - reach * distance - lift * sin(arc * 4 + phase)
-        val y = 9.25 + lift * (height + 0.61 * sin(time * 0.17 + phase))
+        val z = 3.03 - reach * distance - lift * sin(arc * 4 + phase)
+        val y = 9.15 + lift * (height + 0.61 * sin(time * 0.17 + phase))
         val turn = StationMotion.ease((t - 0.32) / 0.36)
         val yaw = side * (-180 * turn - 36 * lift * cos(arc * 3 + phase))
         pose.pushPose()
         pose.translate(x, y, z)
         pose.mulPose(Axis.YP.rotationDegrees(yaw.toFloat()))
         pose.mulPose(Axis.ZP.rotationDegrees((lift * 11 * sway).toFloat()))
-        val size = (1.86 * StationMotion.ease((4.6 - z) / 1.4)).toFloat()
+        val size = (1.86 * StationMotion.ease((3.03 - z) / 1.05)).toFloat()
         if (size > 0.01f) {
             pose.scale(size, -size, size)
             bee.y = 0f
@@ -127,43 +131,51 @@ class HiveRenderer : BlockEntityRenderer<WoodenHive> {
                     .setUv(sprite.getU(u / 16), sprite.getV(v / 16)).setOverlay(overlay).setLight(light)
                     .setNormal(pose.last(), 0f, ny, nz)
             }
-            // Use vertical oak grain for the straw and shade the courses toward the eaves.
-            val color = if (side % 2 == 0) 0xeaf4ca else 0xcbdbb7
-            point(-9.25f, 18.35f, 9.25f, 0.02f, 10.82f, color)
-            point(9.25f, 18.35f, 9.25f, 15.98f, 10.82f, color)
-            point(2f, 24f, 2f, 9.73f, 4.16f, color)
-            point(-2f, 24f, 2f, 6.27f, 4.16f, color)
-            point(-9.25f, 17.86f, 9.25f, 0.02f, 10.84f, 0xa59173, 0f, 1f)
-            point(9.25f, 17.86f, 9.25f, 15.98f, 10.84f, 0xa59173, 0f, 1f)
-            point(9.25f, 18.35f, 9.25f, 15.98f, 10.24f, 0xdacd94, 0f, 1f)
-            point(-9.25f, 18.35f, 9.25f, 0.02f, 10.24f, 0xdacd94, 0f, 1f)
-            point(-9.25f, 17.86f, 9.25f, 0.02f, 10f, 0x897752, -1f, 0f)
-            point(-7f, 17.86f, 7f, 2f, 7f, 0x897752, -1f, 0f)
-            point(7f, 17.86f, 7f, 14f, 7f, 0x897752, -1f, 0f)
-            point(9.25f, 17.86f, 9.25f, 15.98f, 10f, 0x897752, -1f, 0f)
+            // Wrap a continuous layer over the four hips. The ridge fits under the tie.
+            val color = if (side % 2 == 0) 0xe6e4be else 0xd4ccac
+            val eave = 8.85f
+            val ridge = 1.48f
+            fun slope(z: Float) = 24f - (z - ridge) * (5.65f / (eave - ridge))
+            point(-eave, 18.35f, eave, 0.04f, 13.9f, color)
+            point(eave, 18.35f, eave, 15.96f, 13.9f, color)
+            point(ridge, 24f, ridge, 9.33f, 4.1f, color)
+            point(-ridge, 24f, ridge, 6.67f, 4.1f, color)
+            point(-eave, 17.98f, eave, 0.04f, 14f, 0x927452, 0f, 1f)
+            point(eave, 17.98f, eave, 15.96f, 14f, 0x927452, 0f, 1f)
+            point(eave, 18.35f, eave, 15.96f, 13.4f, 0xc8aa77, 0f, 1f)
+            point(-eave, 18.35f, eave, 0.04f, 13.4f, 0xc8aa77, 0f, 1f)
+            point(-eave, 17.98f, eave, 0.04f, 14f, 0x897752, -1f, 0f)
+            point(-7f, 17.98f, 7f, 2f, 12f, 0x897752, -1f, 0f)
+            point(7f, 17.98f, 7f, 14f, 12f, 0x897752, -1f, 0f)
+            point(eave, 17.98f, eave, 15.96f, 14f, 0x897752, -1f, 0f)
 
-            // Thin staggered bundles follow the same pitch, with loose tips beyond the eaves.
+            // Short overlapping sheaves, with a few fine ends below the bottom course.
             for (course in 0..2) {
-                val count = 19 - course * 5
-                for (i in 0 until count) {
-                    val seed = i * 37 + course * 11 + side * 17
-                    val x = (i - (count - 1) * 0.5f) * 0.91f
-                    val edge = 9.58f - course * 2.15f - seed % 7 * 0.095f
-                    val start = maxOf(2.13f, edge - 3.25f, abs(x) + 0.47f)
-                    if (start > edge - 0.24f) continue
-                    val width = 0.29f + seed % 3 * 0.068f
-                    val u = (seed % 14).toFloat() + 0.04f
-                    val tint = when (seed % 4) {
-                        0 -> 0xc5d1ae
-                        1 -> 0xf8ffd9
-                        2 -> 0xdee9bd
+                val half = 8 - 2 * course
+                for (i in -half..half) {
+                    val seed = (i + 8) * 37 + course * 11 + side * 17
+                    val strand = course == 0 && seed % 5 <= 1
+                    val x = i * 0.97f + (seed % 3 - 1) * 0.07f
+                    val edge = eave + 0.27f - course * 2.36f - seed % 7 * 0.085f + if (strand) 0.48f else 0f
+                    val width = if (strand) 0.21f else 0.39f + seed % 3 * 0.04f
+                    val start = maxOf(ridge + 0.04f, edge - 3.36f, abs(x) + width)
+                    if (start > edge - 0.25f) continue
+                    val u = seed % 13 + 0.04f
+                    val v = seed % 9 + 0.06f
+                    val tint = when (seed % 5) {
+                        0 -> 0xc5b68b
+                        1 -> 0xf9f4c9
+                        2 -> 0xffedb3
                         else -> color
                     }
-                    fun rise(z: Float) = 24f - (z - 2f) * (5.65f / 7.25f) + (course + 1) * 0.075f
-                    point(x - width, rise(edge), edge, u, 10.8f, tint)
-                    point(x + width, rise(edge), edge, u + 1.5f, 10.8f, tint)
-                    point(x + width, rise(start), start, u + 1.5f, 5.2f, tint)
-                    point(x - width, rise(start), start, u, 5.2f, tint)
+                    val raised = (course + 1) * 0.073f
+                    val tip = slope(edge) + raised - if (strand) 0.045f else 0f
+                    val root = slope(start) + raised
+                    val bottom = v + (edge - start) * 1.45f
+                    point(x - width, tip, edge, u, bottom, tint)
+                    point(x + width, tip, edge, u + 1.3f, bottom, tint)
+                    point(x + width, root, start, u + 1.3f, v, tint)
+                    point(x - width, root, start, u, v, tint)
                 }
             }
             pose.mulPose(Axis.YP.rotationDegrees(90f))
