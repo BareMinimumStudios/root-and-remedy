@@ -11,6 +11,10 @@ import net.minecraft.network.chat.Component
 import net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket
 import net.minecraft.server.level.ServerLevel
 import net.minecraft.server.level.ServerPlayer
+import net.minecraft.sounds.SoundEvent
+import net.minecraft.sounds.SoundEvents
+import net.minecraft.sounds.SoundSource
+import net.minecraft.util.RandomSource
 import net.minecraft.world.ContainerHelper
 import net.minecraft.world.Containers
 import net.minecraft.world.InteractionHand
@@ -37,6 +41,21 @@ class Workstation(
     private val factory: (BlockPos, BlockState) -> StationInventory,
     private val ticks: Boolean = false
 ) : Block(properties.noOcclusion()), EntityBlock {
+    // Vanilla schedules these calls only around the local player. No ambient sound packets per hive.
+    override fun animateTick(state: BlockState, level: Level, pos: BlockPos, random: RandomSource) {
+        when (val station = level.getBlockEntity(pos)) {
+            is WoodenHive -> if (station.residents > 0 && level.isDay && !level.isRaining &&
+                random.nextInt(12) < station.residents) {
+                level.playLocalSound(pos, SoundEvents.BEE_LOOP, SoundSource.BLOCKS,
+                    0.035f * station.residents, 1.05f + random.nextFloat() * 0.16f, false)
+            }
+            is BrewingCauldron -> if (station.burning && random.nextInt(4) == 0) {
+                level.playLocalSound(pos, SoundEvents.CAMPFIRE_CRACKLE, SoundSource.BLOCKS,
+                    0.13f + 0.025f * station.fire, 0.94f + random.nextFloat() * 0.16f, false)
+            }
+        }
+    }
+
     override fun newBlockEntity(pos: BlockPos, state: BlockState) = factory(pos, state)
     override fun getShape(state: BlockState, level: BlockGetter, pos: BlockPos, context: CollisionContext) = bounds
 
@@ -92,6 +111,20 @@ abstract class StationInventory(
         return hit is BlockHitResult && hit.type == HitResult.Type.BLOCK && hit.blockPos == blockPos
     }
 
+    protected fun sound(level: ServerLevel, event: SoundEvent, volume: Float, pitch: Float) {
+        level.playSound(null, blockPos, event, SoundSource.BLOCKS, volume, pitch)
+    }
+
+    // Use the same clock as PourRendering.bottle, even after the last dose clears the station.
+    protected fun pourSounds(level: ServerLevel) {
+        when (level.gameTime - pourAt) {
+            1L -> sound(level, SoundEvents.LEVER_CLICK, 0.28f, 1.27f)
+            6L -> sound(level, SoundEvents.BOTTLE_FILL, 0.42f, if (pourKind == "salve") 0.83f else 1.1f)
+            18L -> sound(level, SoundEvents.POINTED_DRIPSTONE_DRIP_WATER, 0.22f, 1.22f)
+            22L -> sound(level, SoundEvents.WOODEN_BUTTON_CLICK_OFF, 0.31f, 1.36f)
+        }
+    }
+
     protected val path = ToolPath()
     var cue = -1L
         protected set
@@ -112,6 +145,8 @@ abstract class StationInventory(
         if (cue < 0) return
         val success = pressed && Pressure.hit(cue, level.gameTime)
         hitCue = success
+        sound(level, if (success) SoundEvents.NOTE_BLOCK_CHIME.value() else SoundEvents.NOTE_BLOCK_BASS.value(),
+            0.38f, if (success) 1.4f else 0.78f)
         judgmentAt = level.gameTime
         cue = -1L
         if (!success) miss()

@@ -47,16 +47,18 @@ class WoodenHive(pos: BlockPos, state: BlockState) : StationInventory(Preparatio
         if (dispensing) return
         if (held.`is`(Items.GLASS_BOTTLE) && items[0].isEmpty) {
             items[0] = held.split(1)
+            sound(level, SoundEvents.DECORATED_POT_PLACE, 0.35f, 1.42f)
             publish(level, player)
         } else if (held.isEmpty && !items[0].isEmpty) {
             if (items[0].has(RemedyComponents.honey) || player.isShiftKeyDown) {
                 take(0, player)
+                sound(level, SoundEvents.ITEM_PICKUP, 0.28f, 1.15f)
                 publish(level, player)
                 return
             }
             if (variety != null && remaining == 0) {
                 filling = 90
-                level.playSound(null, blockPos, SoundEvents.HONEY_BLOCK_SLIDE, SoundSource.BLOCKS, 0.6f, 0.8f)
+                sound(level, SoundEvents.LEVER_CLICK, 0.44f, 0.92f)
                 publish(level, player)
                 return
             }
@@ -73,6 +75,12 @@ class WoodenHive(pos: BlockPos, state: BlockState) : StationInventory(Preparatio
 
     override fun tick(level: ServerLevel) {
         if (dispensing) {
+            when (filling) {
+                84 -> sound(level, SoundEvents.HONEY_BLOCK_SLIDE, 0.46f, 0.82f)
+                76, 53, 31 -> sound(level, SoundEvents.BOTTLE_FILL, 0.28f, 0.69f + (76 - filling) * 0.01f)
+                67, 43, 19 -> sound(level, SoundEvents.HONEY_BLOCK_STEP, 0.36f, 0.96f)
+                7 -> sound(level, SoundEvents.LEVER_CLICK, 0.38f, 1.19f)
+            }
             if (--filling == 0) {
                 val id = variety ?: return
                 if (!items[0].`is`(Items.GLASS_BOTTLE)) return
@@ -83,7 +91,9 @@ class WoodenHive(pos: BlockPos, state: BlockState) : StationInventory(Preparatio
                 remaining = 0
                 total = 0
                 variety = null
-                level.playSound(null, blockPos, SoundEvents.BOTTLE_FILL, SoundSource.BLOCKS, 0.6f, 0.9f)
+                sound(level, SoundEvents.AMETHYST_BLOCK_CHIME, 0.47f, 1.62f)
+                level.sendParticles(ParticleTypes.WAX_ON, blockPos.x + 0.5, blockPos.y + 0.4, blockPos.z + 1.12,
+                    4, 0.11, 0.09, 0.12, 0.015)
                 publish(level)
             } else saveProgress(level)
             return

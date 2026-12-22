@@ -13,7 +13,6 @@ import net.minecraft.network.chat.Component
 import net.minecraft.server.level.ServerLevel
 import net.minecraft.server.level.ServerPlayer
 import net.minecraft.sounds.SoundEvents
-import net.minecraft.sounds.SoundSource
 import net.minecraft.world.entity.player.Player
 import net.minecraft.world.level.block.state.BlockState
 import net.minecraft.world.phys.BlockHitResult
@@ -47,6 +46,7 @@ class Mortar(pos: BlockPos, state: BlockState) : StationInventory(PreparationSta
             path.reset()
             cue = -1L
             items[0] = held.split(1)
+            sound(level, SoundEvents.GRASS_PLACE, 0.4f, 1.1f)
             owner = player.uuid
             grind = Grinding()
             strokesPerStage = strokes
@@ -59,6 +59,7 @@ class Mortar(pos: BlockPos, state: BlockState) : StationInventory(PreparationSta
             resolveCue(level, player, false, ::miss)
             preserveGrind()
             take(0, player)
+            sound(level, SoundEvents.BUNDLE_INSERT, 0.45f, 1.18f)
             grind = Grinding()
             owner = null
             lastStroke = -1L
@@ -94,7 +95,8 @@ class Mortar(pos: BlockPos, state: BlockState) : StationInventory(PreparationSta
         player.displayClientMessage(Component.translatable(
             "mortar.rootandremedy.progress", Component.translatable("grind.rootandremedy.$stage"), accuracy
         ), true)
-        level.playSound(null, blockPos, SoundEvents.GRINDSTONE_USE, SoundSource.BLOCKS, 0.32f, 1.4f + stage * 0.15f)
+        sound(level, SoundEvents.TUFF_HIT, 0.58f, 0.8f + stage * 0.12f)
+        if (grind.turns % strokesPerStage == 0) sound(level, SoundEvents.GRINDSTONE_USE, 0.22f, 1.36f + stage * 0.14f)
         publish(level, player)
     }
 

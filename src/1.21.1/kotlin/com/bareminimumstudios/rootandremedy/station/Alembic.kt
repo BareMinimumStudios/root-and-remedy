@@ -93,6 +93,7 @@ class Alembic(pos: BlockPos, state: BlockState) : StationInventory(PreparationSt
                 player.inventory.placeItemBackInInventory(ItemStack(Items.GLASS_BOTTLE))
             }
             owner = player.uuid
+            sound(level, SoundEvents.BOTTLE_EMPTY, 0.44f, 1.06f)
             publish(level, player)
             return
         }
@@ -133,15 +134,18 @@ class Alembic(pos: BlockPos, state: BlockState) : StationInventory(PreparationSt
     }
 
     override fun tick(level: ServerLevel) {
+        pourSounds(level)
         val id = owner ?: return
         val cuts = cuts()
         if (cuts == null || ++elapsed > cuts.end + 200) {
             level.getPlayerByUUID(id)?.displayClientMessage(Component.translatable("alembic.rootandremedy.spoiled"), false)
+            sound(level, SoundEvents.FIRE_EXTINGUISH, 0.28f, 1.4f)
             drop(level)
             publish(level)
             return
         }
         saveProgress(level)
+        if (!collecting && elapsed % 52 == 24) sound(level, SoundEvents.BUBBLE_COLUMN_BUBBLE_POP, 0.28f, 0.82f)
         val remaining = (if (collecting) cuts.end else cuts.start) - elapsed
         if (remaining == cuts.window) {
             level.playSound(null, blockPos, SoundEvents.AMETHYST_BLOCK_CHIME, SoundSource.BLOCKS, 0.6f, 1.4f)

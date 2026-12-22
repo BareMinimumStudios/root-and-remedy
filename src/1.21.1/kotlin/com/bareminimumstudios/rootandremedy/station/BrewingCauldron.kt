@@ -142,8 +142,9 @@ class BrewingCauldron(pos: BlockPos, state: BlockState) : StationInventory(Prepa
             brew.adjustFire(up)
             if (up) level.sendParticles(ParticleTypes.SMALL_FLAME, blockPos.x + 0.52, blockPos.y + 0.23,
                 blockPos.z + 0.99, 3, 0.055, 0.025, 0.02, 0.012)
-            level.playSound(null, blockPos, if (up) SoundEvents.FIRE_EXTINGUISH else SoundEvents.LEVER_CLICK,
-                SoundSource.BLOCKS, 0.24f, if (up) 1.65f else 0.8f)
+            sound(level, SoundEvents.ARMOR_EQUIP_LEATHER.value(), 0.42f, if (up) 0.82f else 1.16f)
+            sound(level, if (up) SoundEvents.FIRECHARGE_USE else SoundEvents.FIRE_EXTINGUISH,
+                if (up) 0.25f else 0.14f, if (up) 1.3f else 1.66f)
             publish(level, player)
             return
         }
@@ -186,6 +187,7 @@ class BrewingCauldron(pos: BlockPos, state: BlockState) : StationInventory(Prepa
         if (owner != player.uuid && (active || now - lastUse in 0 until 600)) return hint(player, "busy")
         if (player.isShiftKeyDown && held.isEmpty) {
             reset()
+            sound(level, SoundEvents.BUCKET_FILL, 0.42f, 0.94f)
             hint(player, "drain")
             publish(level, player)
             return
@@ -339,11 +341,13 @@ class BrewingCauldron(pos: BlockPos, state: BlockState) : StationInventory(Prepa
     }
 
     override fun tick(level: ServerLevel) {
+        pourSounds(level)
         if (!active) return
         val recipe = BrewRecipe.recipes[selection]
         val step = recipe?.additions?.getOrNull(brew.stage - 1)?.step
         val previousLimit = brew.ceiling
         if (step != null && recipe.revision == revision) {
+            if (brew.heat >= 480 && brew.elapsed % 48 == 19) sound(level, SoundEvents.BUBBLE_COLUMN_BUBBLE_POP, 0.27f, 0.83f + fire * 0.11f)
             val hot = burning
             brew.tick(step, hot)
             if (hot) {
@@ -352,6 +356,7 @@ class BrewingCauldron(pos: BlockPos, state: BlockState) : StationInventory(Prepa
             }
         }
         if (step == null || recipe.revision != revision || brew.expired(step)) {
+            sound(level, SoundEvents.FIRE_EXTINGUISH, 0.32f, 1.28f)
             level.getPlayerByUUID(owner!!)?.displayClientMessage(Component.translatable("brew.rootandremedy.spoiled"), false)
             reset()
             publish(level)

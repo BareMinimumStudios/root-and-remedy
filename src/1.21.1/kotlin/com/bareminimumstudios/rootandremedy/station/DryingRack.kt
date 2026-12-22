@@ -8,7 +8,6 @@ import net.minecraft.nbt.CompoundTag
 import net.minecraft.network.chat.Component
 import net.minecraft.server.level.ServerLevel
 import net.minecraft.sounds.SoundEvents
-import net.minecraft.sounds.SoundSource
 import net.minecraft.world.entity.player.Player
 import net.minecraft.world.level.block.state.BlockState
 import net.minecraft.world.phys.BlockHitResult
@@ -41,6 +40,7 @@ class DryingRack(pos: BlockPos, state: BlockState) : StationInventory(Preparatio
                 return
             }
             take(index, player)
+            sound(level, SoundEvents.GRASS_BREAK, 0.34f, 1.2f)
             remaining[index] = 0
         } else {
             val ticks = IngredientProperties.find(held)?.dryTicks ?: 0
@@ -49,10 +49,11 @@ class DryingRack(pos: BlockPos, state: BlockState) : StationInventory(Preparatio
                 return
             }
             items[index] = held.split(1)
+            sound(level, SoundEvents.GRASS_PLACE, 0.46f, 0.92f + index * 0.04f)
             hungAt[index] = level.gameTime
             remaining[index] = ticks
         }
-        level.playSound(null, blockPos, SoundEvents.GRASS_PLACE, SoundSource.BLOCKS, 0.6f, 0.9f)
+        sound(level, SoundEvents.TRIPWIRE_ATTACH, 0.26f, 1.05f)
         publish(level, player)
     }
 
@@ -67,7 +68,10 @@ class DryingRack(pos: BlockPos, state: BlockState) : StationInventory(Preparatio
                 finished = true
             } else if (remaining[i] % 20 == 0) saveProgress(level)
         }
-        if (finished) publish(level)
+        if (finished) {
+            sound(level, SoundEvents.AZALEA_LEAVES_HIT, 0.32f, 1.22f)
+            publish(level)
+        }
     }
 
     override fun saveAdditional(tag: CompoundTag, registries: HolderLookup.Provider) {
