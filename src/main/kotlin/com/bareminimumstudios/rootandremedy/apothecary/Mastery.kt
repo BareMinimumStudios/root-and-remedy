@@ -21,7 +21,7 @@ object Mastery {
 
     fun reward(level: Int, required: Int, difficulty: Int, quality: Quality, repeats: Int): Int {
         require(required in 1..MAX_LEVEL && difficulty in 1..100)
-        if (level !in required until MAX_LEVEL || quality == Quality.RUINED) return 0
+        if (level !in required until MAX_LEVEL || quality < Quality.STANDARD) return 0
         val relevance = (1.0 - (level - required) / 25.0).coerceAtLeast(0.0)
         val practice = 1.0 / (1.0 + repeats.coerceIn(0, 12) * 0.15)
         return ((5 + difficulty) * relevance * practice * quality.ordinal / 4.0).roundToInt()

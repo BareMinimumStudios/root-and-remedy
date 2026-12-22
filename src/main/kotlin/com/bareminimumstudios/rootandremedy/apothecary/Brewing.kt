@@ -8,7 +8,10 @@ data class BrewStep(
     val ticks: Int,
     val window: Int,
     val interval: Int,
-    val reaction: Int
+    val reaction: Int,
+    val scorchMargin: Int = 18,
+    val missedStirs: Int = 2,
+    val spoilTicks: Int = 1200
 )
 
 class Brewing(val size: Int) {
@@ -29,16 +32,18 @@ class Brewing(val size: Int) {
 
     fun interval(step: BrewStep) = (step.interval - 2 * (size - 1)).coerceAtLeast(12)
     fun tolerance(step: BrewStep) = (step.window - 2 * (size - 1)).coerceAtLeast(6)
+    fun scorched(step: BrewStep) = heat > (step.temperature + step.scorchMargin) * 10
+    fun expired(step: BrewStep) = elapsed > step.ticks + step.spoilTicks
     fun adjustFire() { fire = (fire + 1) % 5 }
 
     fun tick(step: BrewStep) {
         elapsed++
         sinceStir++
-        if (sinceStir > 2 * interval(step) + 10) cap(Quality.CRUDE)
+        if (sinceStir > step.missedStirs * interval(step) + 10) cap(Quality.CRUDE)
         val target = if (fire == 0) 200 else 350 + 150 * fire
         flame += (target - flame).coerceIn(-7, 7)
         heat += (flame - heat).coerceIn(-4, 5 - size)
-        if (heat > (step.temperature + 18) * 10) cap(Quality.CRUDE)
+        if (scorched(step)) cap(Quality.CRUDE)
         if (elapsed > step.ticks + 4 * tolerance(step)) cap(Quality.POOR)
         // Warm-up and ingredient reactions get a short recovery period.
         if (elapsed <= step.ticks / 3) return

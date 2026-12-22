@@ -9,6 +9,23 @@ class BrewingTest {
     private val thick = BrewStep(65, 200, 10, 22, -4)
 
     @Test
+    fun `pack authors can tighten scorching neglect and spoil limits for one stage`() {
+        val delicate = gentle.copy(scorchMargin = 6, missedStirs = 1, spoilTicks = 60)
+        val batch = Brewing(1)
+        batch.add(delicate, 100)
+        repeat(40) { batch.tick(delicate) }
+        assertEquals(Quality.MASTERWORK, batch.ceiling)
+        batch.tick(delicate)
+        assertEquals(Quality.CRUDE, batch.ceiling)
+        batch.heat = 561
+        assertTrue(batch.scorched(delicate) && !batch.scorched(gentle))
+        batch.elapsed = 300
+        assertTrue(!batch.expired(delicate))
+        batch.elapsed++
+        assertTrue(batch.expired(delicate) && !batch.expired(gentle))
+    }
+
+    @Test
     fun `honey dampens small reactions to the nearest tenth in either direction`() {
         fun change(reaction: Int, stability: Int): Int {
             val batch = Brewing(1)

@@ -56,6 +56,8 @@ class ApothecaryTest {
         fun award(level: Int, quality: Quality, repeats: Int = 0) = Mastery.reward(level, 15, 30, quality, repeats)
         assertEquals(0, award(14, Quality.MASTERWORK))
         assertEquals(0, award(15, Quality.RUINED))
+        assertEquals(0, award(15, Quality.POOR))
+        assertEquals(0, award(15, Quality.CRUDE))
         assertEquals(0, award(40, Quality.MASTERWORK))
         assertTrue(award(15, Quality.SUPERIOR) > award(15, Quality.STANDARD))
         assertTrue(award(15, Quality.STANDARD) > award(15, Quality.STANDARD, 10))

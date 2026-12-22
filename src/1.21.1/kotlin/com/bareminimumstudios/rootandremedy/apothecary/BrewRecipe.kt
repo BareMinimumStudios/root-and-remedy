@@ -29,6 +29,9 @@ data class Addition(
         IngredientBridge.accepts(stack) && ingredient.test(stack) && (stack.get(RemedyComponents.dried) == true) == dried &&
             (stack.get(RemedyComponents.ground)?.consistency?.ordinal ?: -1) == grind
 
+    fun instructions() = Component.translatable("brew.rootandremedy.step", description(),
+        step.temperature, step.interval / 20f, step.ticks / 20f, step.reaction, step.window / 20f)
+
     fun description(): Component {
         if (variety != null) return Component.translatableWithFallback(variety.toLanguageKey("honey"), variety.path)
         val options = ingredient.items.filter(IngredientBridge::accepts)
@@ -47,7 +50,10 @@ data class Addition(
                 Codec.intRange(100, 2400).fieldOf("ticks").forGetter(BrewStep::ticks),
                 Codec.intRange(6, 60).fieldOf("window").forGetter(BrewStep::window),
                 Codec.intRange(12, 100).fieldOf("stir_interval").forGetter(BrewStep::interval),
-                Codec.intRange(-20, 20).optionalFieldOf("reaction", 0).forGetter(BrewStep::reaction)
+                Codec.intRange(-20, 20).optionalFieldOf("reaction", 0).forGetter(BrewStep::reaction),
+                Codec.intRange(1, 75).optionalFieldOf("scorch_margin", 18).forGetter(BrewStep::scorchMargin),
+                Codec.intRange(1, 8).optionalFieldOf("missed_stirs", 2).forGetter(BrewStep::missedStirs),
+                Codec.intRange(60, 1200).optionalFieldOf("spoil_ticks", 1200).forGetter(BrewStep::spoilTicks)
             ).apply(builder, ::BrewStep)
         }
         val codec = RecordCodecBuilder.create<Addition> { builder ->

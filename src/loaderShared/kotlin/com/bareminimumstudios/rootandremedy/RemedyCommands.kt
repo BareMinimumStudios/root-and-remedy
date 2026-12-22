@@ -36,13 +36,11 @@ object RemedyCommands {
                     }
                     context.source.sendSuccess({ guide(id, recipe) }, false)
                     for (addition in recipe.additions) {
-                        val step = addition.step
-                        context.source.sendSuccess({ Component.translatable("brew.rootandremedy.step",
-                            addition.description(), step.temperature, step.interval / 20f, step.ticks / 20f, step.reaction) }, false)
+                        context.source.sendSuccess({ addition.instructions() }, false)
                     }
                     recipe.distillation?.let { cuts ->
                         context.source.sendSuccess({ Component.translatable("guide.rootandremedy.cuts",
-                            cuts.start / 20f, cuts.end / 20f) }, false)
+                            cuts.start / 20f, cuts.end / 20f, cuts.window / 20f) }, false)
                     }
                     1
                 }))

@@ -92,7 +92,8 @@ class BrewingCauldron(pos: BlockPos, state: BlockState) : StationInventory(Prepa
         val progress = ApothecaryProgress.get(level.server)
         val mastery = progress.level(player.uuid)
         if (!active) {
-            val limit = Mastery.maxBatch(mastery)
+            val available = BrewRecipe.recipes.filterValues { it.mastery <= mastery }
+            val limit = minOf(Mastery.maxBatch(mastery), available.values.maxOfOrNull { it.maxBatch } ?: 1)
             if (brew.size > limit) {
                 brew = Brewing(1)
                 selection = null
@@ -110,7 +111,7 @@ class BrewingCauldron(pos: BlockPos, state: BlockState) : StationInventory(Prepa
                 return
             }
             if (held.`is`(Items.BOOK)) {
-                val choices = BrewRecipe.recipes.filterValues { it.mastery <= mastery && it.maxBatch >= brew.size }.keys.toList()
+                val choices = available.filterValues { it.maxBatch >= brew.size }.keys.toList()
                 if (choices.isEmpty()) return hint(player, "none")
                 val id = choices[(choices.indexOf(selection) + 1) % choices.size]
                 reserve(player, now)
@@ -144,8 +145,9 @@ class BrewingCauldron(pos: BlockPos, state: BlockState) : StationInventory(Prepa
                 level.playSound(null, blockPos, SoundEvents.FLINTANDSTEEL_USE, SoundSource.BLOCKS, 0.35f, 1f)
             }
             next != null -> {
-                if (!next.matches(held) || held.count < brew.size) {
-                    if (active && !next.matches(held) && recipe.additions.drop(brew.stage + 1).any { it.matches(held) }) {
+                val matches = next.matches(held)
+                if (!matches || held.count < brew.size) {
+                    if (active && !matches && recipe.additions.drop(brew.stage + 1).any { it.matches(held) }) {
                         if (brew.ceiling > Quality.STANDARD) warn(player, "order", Quality.STANDARD)
                         brew.cap(Quality.STANDARD)
                         setChanged()
@@ -232,18 +234,18 @@ class BrewingCauldron(pos: BlockPos, state: BlockState) : StationInventory(Prepa
         if (!active) return
         val recipe = BrewRecipe.recipes[selection]
         val step = recipe?.additions?.getOrNull(brew.stage - 1)?.step
-        if (step == null || recipe.revision != revision || brew.elapsed > step.ticks + 1200) {
+        val previousLimit = brew.ceiling
+        if (step != null && recipe.revision == revision) brew.tick(step)
+        if (step == null || recipe.revision != revision || brew.expired(step)) {
             level.getPlayerByUUID(owner!!)?.let { hint(it, "spoiled") }
             reset()
             publish(level)
             return
         }
-        val previousLimit = brew.ceiling
-        brew.tick(step)
         if (brew.ceiling < previousLimit) {
             val reason = when {
                 brew.ceiling == Quality.POOR -> "late"
-                brew.heat > (step.temperature + 18) * 10 -> "heat"
+                brew.scorched(step) -> "heat"
                 else -> "stir"
             }
             level.getPlayerByUUID(owner!!)?.let { warn(it, reason, brew.ceiling) }

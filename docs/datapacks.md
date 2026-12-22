@@ -44,6 +44,14 @@ Each of the 1–12 entries in `additions` begins a stage. Match the first ingred
 - In `step`, choose a `temperature` between 20 and 95. The burner settles at 20 when off, then 50, 65, 80 or 95. `reaction` shifts heat by up to 20 degrees on addition.
 - Set `ticks` from 100 to 2400, `window` from 6 to 60 either side of the target, and `stir_interval` from 12 to 100. A second is 20 server ticks. Larger batches shorten the interval and narrow the window.
 
+Each `step` also accepts three optional failure limits.
+
+| Field | Default | Behavior |
+| --- | --- | --- |
+| `scorch_margin` | 18 | Degrees above target before scorching caps the grade at Crude. Range 1–75. |
+| `missed_stirs` | 2 | Unattended intervals before the Crude cap, with ten extra ticks for latency. Range 1–8. |
+| `spoil_ticks` | 1200 | Ticks after the target time before the mixture is discarded. Range 60–1200. |
+
 For a tincture, the first cut must be within 60–1200 ticks. The second must be at least 60 ticks later and no later than 2400 ticks. Tolerance is 6–30 ticks. See [Nightwatch](../src/main/resources/data/rootandremedy/rootandremedy/brew/nightwatch.json).
 
 Supported oil effect IDs are `minecraft:poison`, `minecraft:weakness`, `minecraft:slowness`, `minecraft:wither`, `rootandremedy:consecrated`, `rootandremedy:insecticidal`, `rootandremedy:incendiary` and `rootandremedy:incendiary_arrow`. Use a positive duration even for damage bonuses.
