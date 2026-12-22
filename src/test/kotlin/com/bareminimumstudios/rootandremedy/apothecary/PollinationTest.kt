@@ -7,6 +7,15 @@ import kotlin.test.assertTrue
 
 class PollinationTest {
     @Test
+    fun `hives on the same floor spread their first surveys over 64 ticks`() {
+        val delays = (-8..7).flatMap { x ->
+            (-8..7).map { z -> Pollination.surveyDelay(x, 70, z) }
+        }
+        assertEquals((0..63).toSet(), delays.toSet())
+        assertTrue(delays.groupingBy { it }.eachCount().values.all { it == 4 })
+    }
+
+    @Test
     fun `nearby plants can outvote more distant flowers`() {
         val nearby = Pollination.weight(1) * 4
         val distant = Pollination.weight(100) * 10

@@ -1,6 +1,7 @@
 package com.bareminimumstudios.rootandremedy.station
 
 import com.bareminimumstudios.rootandremedy.apothecary.Medicine
+import com.bareminimumstudios.rootandremedy.apothecary.Pollination
 import com.bareminimumstudios.rootandremedy.apothecary.RemedyComponents
 import net.minecraft.core.BlockPos
 import net.minecraft.core.HolderLookup
@@ -23,7 +24,7 @@ class WoodenHive(pos: BlockPos, state: BlockState) : StationInventory(Preparatio
     private var variety: ResourceLocation? = null
     private var total = 0
     private var remaining = 0
-    private var retry = 0
+    private var retry = Pollination.surveyDelay(pos.x, pos.y, pos.z)
     private var filling = 0
     var color = 0
         private set
@@ -81,7 +82,7 @@ class WoodenHive(pos: BlockPos, state: BlockState) : StationInventory(Preparatio
                 retry--
                 return
             }
-            retry = 200 + (blockPos.asLong() and 63).toInt()
+            retry = 199
             val (id, duration) = HoneyVariety.survey(level, blockPos) ?: return
             variety = id
             total = duration

@@ -3,6 +3,9 @@ package com.bareminimumstudios.rootandremedy.apothecary
 import kotlin.math.sqrt
 
 object Pollination {
+    // Spread a level 8 by 8 apiary over 64 ticks, even after a chunk reload.
+    fun surveyDelay(x: Int, y: Int, z: Int) = (17 * x + y + 8 * z) and 63
+
     fun weight(distanceSquared: Int) = 1.0 / (1 + sqrt(distanceSquared.toDouble()))
 
     fun qualifies(score: Double, total: Double, threshold: Int): Boolean =
