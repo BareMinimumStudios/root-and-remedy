@@ -6,12 +6,8 @@ import com.bareminimumstudios.rootandremedy.station.Alembic
 import com.mojang.blaze3d.vertex.PoseStack
 import com.mojang.math.Axis
 import kotlin.math.sin
-import net.minecraft.client.Minecraft
 import net.minecraft.client.renderer.MultiBufferSource
-import net.minecraft.client.renderer.Sheets
 import net.minecraft.client.renderer.blockentity.BlockEntityRenderer
-import net.minecraft.resources.ResourceLocation
-import net.minecraft.world.inventory.InventoryMenu
 
 class AlembicRenderer : BlockEntityRenderer<Alembic> {
     override fun render(
@@ -73,24 +69,4 @@ class AlembicRenderer : BlockEntityRenderer<Alembic> {
         tap.stopcock(if (pouring) StationMotion.ease(age / 5.0) - StationMotion.ease((age - 19) / 5.0) else 0.0)
         pose.popPose()
     }
-}
-
-internal fun liquidSurface(
-    pose: PoseStack, buffers: MultiBufferSource, light: Int, overlay: Int, color: Int,
-    height: Float, west: Float, north: Float, east: Float, south: Float,
-    slopeX: Float = 0f, slopeZ: Float = 0f
-) {
-    val sprite = Minecraft.getInstance().getTextureAtlas(InventoryMenu.BLOCK_ATLAS)
-        .apply(ResourceLocation.withDefaultNamespace("block/water_still"))
-    val vertices = buffers.getBuffer(Sheets.cutoutBlockSheet())
-    fun corner(x: Float, z: Float, u: Float, v: Float) {
-        val rise = if (x == west) -slopeX else slopeX
-        val tilt = if (z == north) -slopeZ else slopeZ
-        vertices.addVertex(pose.last(), x, height + rise + tilt, z).setColor(color or -0x1000000)
-            .setUv(u, v).setOverlay(overlay).setLight(light).setNormal(pose.last(), 0f, 1f, 0f)
-    }
-    corner(west, north, sprite.u0, sprite.v0)
-    corner(west, south, sprite.u0, sprite.v1)
-    corner(east, south, sprite.u1, sprite.v1)
-    corner(east, north, sprite.u1, sprite.v0)
 }

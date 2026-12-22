@@ -5,6 +5,22 @@ import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
 class BrewingTest {
+    @Test
+    fun `bellows and damper stop at the extremes and spent fuel cools even at full blast`() {
+        val pot = Brewing(1)
+        pot.add(gentle, 100)
+        repeat(7) { pot.adjustFire() }
+        assertEquals(4, pot.fire)
+        repeat(200) { pot.tick(gentle) }
+        assertEquals(950, pot.heat)
+        repeat(260) { pot.tick(gentle, false) }
+        assertEquals(200, pot.heat)
+        repeat(7) { pot.adjustFire(false) }
+        assertEquals(0, pot.fire)
+        repeat(40) { pot.tick(gentle) }
+        assertEquals(200, pot.heat)
+    }
+
     private val gentle = BrewStep(50, 240, 16, 30, 0)
     private val thick = BrewStep(65, 200, 10, 22, -4)
 
@@ -90,7 +106,7 @@ class BrewingTest {
         batch.fire = 4
         repeat(145) { batch.tick(gentle) }
         val before = batch.heat
-        batch.adjustFire()
+        batch.adjustFire(false)
         batch.tick(gentle)
         assertTrue(batch.heat > before)
         repeat(94) { batch.tick(gentle) }
@@ -119,7 +135,7 @@ class BrewingTest {
                 repeat(step.ticks) {
                     batch.tick(step)
                     val cooling = step == spirit || batch.elapsed > step.ticks - coolingLead
-                    if (cooling && batch.fire != 1 && batch.elapsed % 4 == 0) batch.adjustFire()
+                    if (cooling && batch.fire != 1 && batch.elapsed % 4 == 0) batch.adjustFire(false)
                     if (batch.sinceStir == step.interval) batch.stir(step)
                 }
             }
@@ -145,7 +161,7 @@ class BrewingTest {
             fun stage(step: BrewStep, coolingAt: Int) {
                 repeat(step.ticks) {
                     batch.tick(step)
-                    if (it >= coolingAt && it % 3 == 2 && batch.fire != 1) batch.adjustFire()
+                    if (it >= coolingAt && it % 3 == 2 && batch.fire != 1) batch.adjustFire(false)
                     if (batch.sinceStir == step.interval) batch.stir(step)
                 }
             }

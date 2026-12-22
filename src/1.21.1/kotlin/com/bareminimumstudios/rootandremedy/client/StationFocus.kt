@@ -30,6 +30,7 @@ import net.minecraft.world.level.ClipContext
 import net.minecraft.world.phys.BlockHitResult
 import net.minecraft.world.phys.HitResult
 import net.minecraft.world.phys.Vec3
+import org.lwjgl.glfw.GLFW
 
 /** The camera moves independently. The player stays at the workstation and retains normal reach. */
 class StationFocus(val station: StationInventory) : Screen(station.blockState.block.name) {
@@ -52,14 +53,14 @@ class StationFocus(val station: StationInventory) : Screen(station.blockState.bl
         is DryingRack -> 0.62
         is Alembic -> 0.38
         is Mortar -> 0.30
-        else -> 0.56
+        else -> 0.46 + 0.1 * pouring
     }
     private val framing get() = when (station) {
         is WoodenHive -> 2.93
         is DryingRack -> 1.95
         is Mortar -> 1.62
         is Alembic -> 2.08
-        else -> 2.29 + 0.36 * pouring
+        else -> 2.62 + 0.03 * pouring
     }
     private val front get() = if (station is WoodenHive) 0.32 else pouring * 0.35
     private val focus get() = station.blockPos.center.add(0.0, elevation - 0.5, front)
@@ -138,6 +139,10 @@ class StationFocus(val station: StationInventory) : Screen(station.blockState.bl
     }
 
     override fun keyPressed(key: Int, scan: Int, modifiers: Int): Boolean {
+        if (station is BrewingCauldron && station.active && (key == GLFW.GLFW_KEY_UP || key == GLFW.GLFW_KEY_DOWN)) {
+            send(if (key == GLFW.GLFW_KEY_UP) ToolPayload.PUMP else ToolPayload.DAMP)
+            return true
+        }
         if (game.options.keyJump.matches(key, scan)) {
             if (!keyHeld && station.cue >= 0) send(ToolPayload.PRESS)
             keyHeld = true
@@ -189,6 +194,10 @@ class StationFocus(val station: StationInventory) : Screen(station.blockState.bl
         if (closing || button !in 0..1) return false
         if (x >= barX && x < barX + 180 && y >= barY && y < barY + 20) {
             game.player?.inventory?.selected = ((x - barX) / 20).toInt()
+            return true
+        }
+        heatAction(x, y)?.let { action ->
+            send(action)
             return true
         }
         val dx = (x - centerX) * distance / focalLength
@@ -257,12 +266,16 @@ class StationFocus(val station: StationInventory) : Screen(station.blockState.bl
                     pouringDose -> null
                     station.bottles > 0 -> "bottle"
                     !station.filled -> "water"
+                    station.fuel == 0 -> "need_fuel"
                     station.active -> "brew"
                     else -> "ingredient"
                 }
                 else -> null
             }
             if (help != null) caption(graphics, Component.translatable("work.rootandremedy.$help"), 21, 0xfff5ebd8.toInt())
+        }
+        if (station is BrewingCauldron && station.filled && station.bottles == 0) {
+            hearth(graphics, station, mouseX, mouseY)
         }
         if (station.actor == player.id) timing(graphics, partial)
         if (station is DryingRack) {
@@ -309,6 +322,8 @@ class StationFocus(val station: StationInventory) : Screen(station.blockState.bl
                     else -> Component.literal("${(ticks / 2).roundToInt() / 10f}s")
                 }
             }
+            station is BrewingCauldron && station.active && station.fuel == 0 ->
+                Component.translatable("work.rootandremedy.need_fuel")
             nowShowingResult() -> null
             hintTicks > 0 -> hint
             else -> null
@@ -335,6 +350,58 @@ class StationFocus(val station: StationInventory) : Screen(station.blockState.bl
         }
         graphics.drawString(font, Component.translatable("work.rootandremedy.exit"), 6, height - 17, 0xffe0cfaf.toInt())
         graphics.pose().popPose()
+    }
+
+    private val fireX get() = 11
+    private val fireY get() = centerY - 42
+
+    private fun heatAction(x: Double, y: Double): Int? {
+        if (station !is BrewingCauldron || !station.filled || station.bottles > 0) return null
+        if (x < fireX || x >= fireX + 58) return null
+        val dy = y - fireY
+        return when {
+            dy >= 59 && dy < 83 -> ToolPayload.FUEL
+            !station.active -> null
+            dy >= 0 && dy < 19 -> ToolPayload.PUMP
+            dy >= 35 && dy < 54 -> ToolPayload.DAMP
+            else -> null
+        }
+    }
+
+    private fun hearth(graphics: GuiGraphics, pot: BrewingCauldron, mouseX: Int, mouseY: Int) {
+        val x = fireX
+        val y = fireY
+        val hover = heatAction(mouseX.toDouble(), mouseY.toDouble())
+        val remaining = pot.fuelLeft(pot.level?.gameTime ?: 0L)
+        fun control(action: Int, dy: Int, key: String, enabled: Boolean) {
+            val top = y + dy
+            val selected = hover == action && enabled
+            val rim = if (selected) 0xffffdc92.toInt() else 0xff9c724b.toInt()
+            graphics.fill(x, top, x + 58, top + 18, rim)
+            graphics.fill(x + 1, top + 1, x + 57, top + 17, if (selected) 0xff704229.toInt() else 0xff36221b.toInt())
+            graphics.fill(x + 2, top + 1, x + 56, top + 2, 0xff795237.toInt())
+            graphics.drawCenteredString(font, Component.translatable("work.rootandremedy.$key"), x + 29, top + 5,
+                if (enabled) 0xffffeed5.toInt() else 0xffa7907a.toInt())
+        }
+        if (pot.active) {
+            control(ToolPayload.PUMP, 0, "pump", remaining > 0 && pot.fire < 4)
+            graphics.fill(x, y + 18, x + 58, y + 35, 0xd3221611.toInt())
+            for (i in 0..3) {
+                val left = x + 5 + i * 13
+                val lit = remaining > 0 && i < pot.fire
+                graphics.fill(left, y + 24 - i, left + 9, y + 31, if (lit) 0xffc45a28.toInt() else 0xff604438.toInt())
+                if (lit) graphics.fill(left, y + 24 - i, left + 9, y + 27 - i, 0xffffc264.toInt())
+            }
+            control(ToolPayload.DAMP, 35, "damp", remaining > 0 && pot.fire > 0)
+        }
+        val spare = remaining <= BrewingCauldron.CAPACITY - BrewingCauldron.COAL_TICKS
+        control(ToolPayload.FUEL, 59, "fuel", spare)
+        graphics.fill(x, y + 77, x + 58, y + 83, 0xff261913.toInt())
+        graphics.fill(x + 1, y + 78, x + 1 + remaining * 56 / BrewingCauldron.CAPACITY, y + 82, 0xfff6a74d.toInt())
+        if (hover == ToolPayload.FUEL) {
+            graphics.renderTooltip(font, Component.translatable("work.rootandremedy.fuel_tip", (remaining + 19) / 20),
+                mouseX, mouseY)
+        }
     }
 
     private fun nowShowingResult(): Boolean =
@@ -391,11 +458,28 @@ class StationFocus(val station: StationInventory) : Screen(station.blockState.bl
         val half = minOf(width / 4, 76)
         fun x(value: Float) = centerX - half + (value.coerceIn(0f, 1f) * half * 2).roundToInt()
         val marker = x(progress)
-        graphics.fill(centerX - half - 3, 46, centerX + half + 3, 57, 0xec20140f.toInt())
-        graphics.fill(centerX - half, 49, centerX + half, 54, 0xff78503b.toInt())
-        graphics.fill(x(start), 48, x(end), 55, color)
+        val left = centerX - half
+        val right = centerX + half
+        graphics.fill(left - 4, 46, right + 4, 57, 0xff39221a.toInt())
+        graphics.fill(left - 2, 47, right + 2, 56, 0xffab7447.toInt())
+        graphics.fill(left, 48, right, 55, 0xff4e3224.toInt())
+        graphics.fill(left, 50, right, 54, 0xff76503b.toInt())
+        graphics.fill(x(start), 48, x(end), 55, 0xff296654.toInt())
+        graphics.fill(x(start), 49, x(end), 53, color)
+        for (i in 1..9) {
+            val tick = left + half * i / 5
+            graphics.fill(tick, 54, tick + 1, 56, 0xffffca82.toInt())
+        }
+        for (cap in listOf(left - 4, right)) {
+            graphics.fill(cap, 48, cap + 4, 55, 0xffce9458.toInt())
+            graphics.fill(cap + 1, 50, cap + 3, 52, 0xff754734.toInt())
+        }
+        val inside = progress >= start && progress < end
         graphics.fill(marker - 2, 45, marker + 3, 58, 0xff241508.toInt())
-        graphics.fill(marker - 1, 46, marker + 2, 57, 0xfffff3d7.toInt())
+        graphics.fill(marker - 1, 46, marker + 2, 57, if (inside) color else 0xfffff3d7.toInt())
+        for (i in 0..3) {
+            graphics.fill(marker - i, 46 - i, marker + i + 1, 47 - i, 0xfff8bf63.toInt())
+        }
     }
 
     private fun caption(graphics: GuiGraphics, text: Component, y: Int, color: Int) {

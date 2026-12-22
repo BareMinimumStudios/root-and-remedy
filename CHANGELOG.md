@@ -4,13 +4,15 @@
 
 ### Added
 
-- Time your pressure and distillation cuts with a moving marker. The pestle follows your hand continuously and presses down on a successful cue.
-- Each preparation fills its own glass shape. Watch the distillate pass through the alembic into the receiver, or draw honey into an open jar beneath the thatched hive.
+- Feed the cauldron’s built-in campfire with coal or charcoal. Pump the bellows or close the damper while stirring. Fuel carries over to your next batch.
+- The paddle leaves a wake, and each bundle of herbs settles on its own hook. Watch colored streams taper into a final drop as bottles fill.
+- Time your pressure and distillation cuts with a moving marker. The pestle leans as you change direction and presses down on a successful cue.
+- Thin glass and shaded liquids make fill levels easier to see. Watch the distillate pass through the alembic into the receiver, or draw honey into an open jar beneath the thatched hive.
 - Honey jars have tied cloth covers. Other preparations have fitted corks. All eight have flat inventory icons. Temperatures display in °C. Moving dots under rack hooks turn into checkmarks as herbs dry.
 - The camera moves over each placed station, keeping the surrounding workshop in view. Select hotbar items directly and press Esc to leave. FOV Effects adjusts the zoom.
 - The enlarged mortar holds ingredients inside a recessed bowl. Drag the pestle in a continuous arc to grind herbs.
 - Watch herbs drop into the cauldron, follow the stirrer and sink. A stage indicator shows when to stir. Drag the paddle in full circles. Press Jump on cue while grinding or stirring to protect your score.
-- The wooden hive has a thatched roof, a honey gauge and a tap that fills a jar over 4½ seconds. The cauldron and alembic pour into bottles, and herbs swing into place on the drying rack.
+- The wooden hive has a thatched roof, a honey gauge and a tap that fills a jar over 4½ seconds. Copper fittings and weathered handles mark the valves.
 - Brew Clear Sight at level 20 and Wayfarer’s Tonic at 25. Later unlocks include Miner’s Remedy, Highstep, Cavern Sight and Undertow.
 - Check the next unlock with `/rootandremedy mastery`. Recipe guides flag delicate stages and lower scorch limits.
 - Strict mode can optionally prevent players from drinking or throwing restricted potions and using selected modded consumables.

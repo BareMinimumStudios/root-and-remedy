@@ -31,6 +31,9 @@ class ToolPayload(val pos: BlockPos, val x: Int, val z: Int, val action: Int) : 
         const val START = 0
         const val MOVE = 1
         const val PRESS = 2
+        const val PUMP = 3
+        const val DAMP = 4
+        const val FUEL = 5
         val TYPE = CustomPacketPayload.Type<ToolPayload>(remedyId("hand_tool"))
         val CODEC: StreamCodec<RegistryFriendlyByteBuf, ToolPayload> = CustomPacketPayload.codec(
             ToolPayload::write, ::read

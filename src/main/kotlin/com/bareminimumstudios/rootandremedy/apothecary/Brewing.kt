@@ -34,16 +34,19 @@ class Brewing(val size: Int) {
 
     fun interval(step: BrewStep) = (step.interval - 2 * (size - 1)).coerceAtLeast(12)
     fun tolerance(step: BrewStep) = (step.window - 2 * (size - 1)).coerceAtLeast(6)
-    fun scorched(step: BrewStep) = heat > (step.temperature + step.scorchMargin) * 10
+    fun scorched(step: BrewStep) = heat >= (step.temperature + step.scorchMargin) * 10
     fun expired(step: BrewStep) = elapsed > step.ticks + step.spoilTicks
-    fun adjustFire() { fire = (fire + 1) % 5 }
+    fun adjustFire(increase: Boolean = true) {
+        fire = (fire + if (increase) 1 else -1).coerceIn(0, 4)
+    }
 
-    fun tick(step: BrewStep) {
+    fun tick(step: BrewStep, burning: Boolean = true) {
         elapsed++
         sinceStir++
         if (sinceStir > step.missedStirs * interval(step) + 10) cap(Quality.CRUDE)
-        val target = if (fire == 0) 200 else 350 + 150 * fire
-        flame += (target - flame).coerceIn(-7, 7)
+        val target = if (!burning || fire == 0) 200 else 350 + 150 * fire
+        // Embers lose heat more slowly than a fresh blast builds it.
+        flame += (target - flame).coerceIn(-3, 7)
         heat += (flame - heat).coerceIn(-4, 5 - size)
         if (scorched(step)) cap(Quality.CRUDE)
         if (elapsed > step.ticks + 4 * tolerance(step)) cap(Quality.POOR)
@@ -88,6 +91,7 @@ class Brewing(val size: Int) {
         preparation += accuracy.coerceIn(0, 100)
         val shock = (abs(next.reaction) * (100 - stability) + 5) / 10
         heat = (heat + if (next.reaction < 0) -shock else shock).coerceIn(100, 1050)
+        if (scorched(next)) cap(Quality.CRUDE)
         peakHeat = 0
         rushed = 0
         stage++

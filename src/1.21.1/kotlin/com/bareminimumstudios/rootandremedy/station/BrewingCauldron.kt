@@ -30,7 +30,23 @@ import net.minecraft.world.phys.BlockHitResult
 class BrewingCauldron(pos: BlockPos, state: BlockState) : StationInventory(PreparationStations.cauldron, pos, state, 1) {
     private var owner: UUID? = null
     private var lastUse = 0L
-    private var lastFireChange = -3L
+    var lastFireChange = -4L
+        private set
+    var pumped = false
+        private set
+    var fuel = 0
+        private set
+    val fire get() = brew.fire
+    val burning get() = active && fire > 0 && fuel > 0
+
+    companion object {
+        const val COAL_TICKS = 1600
+        const val CAPACITY = 2 * COAL_TICKS
+    }
+    private var fuelSync = 0L
+
+    fun fuelLeft(now: Long) = if (burning) (fuel - (now - fuelSync)).coerceIn(0L, CAPACITY.toLong()).toInt() else fuel
+
     private var selection: ResourceLocation? = null
     private var revision = 0
     var revolutions = 0
@@ -95,7 +111,35 @@ class BrewingCauldron(pos: BlockPos, state: BlockState) : StationInventory(Prepa
 
     override fun moveTool(player: ServerPlayer, x: Double, z: Double, action: Int) {
         val level = player.serverLevel()
-        if (owner != player.uuid || !active || !player.mainHandItem.isEmpty) return
+        if (owner != player.uuid || !filled || bottles > 0) return
+        val now = level.gameTime
+        // Feeding the fire is separate from adding an ingredient. Incendiary Oil uses coal.
+        if (action == ToolPayload.FUEL) {
+            val held = player.mainHandItem
+            if (!held.`is`(Items.COAL) && !held.`is`(Items.CHARCOAL)) return hint(player, "fuel")
+            if (fuel > CAPACITY - COAL_TICKS) return hint(player, "full")
+            if (!player.isCreative) held.shrink(1)
+            fuel += COAL_TICKS
+            lastUse = now
+            level.playSound(null, blockPos, SoundEvents.FLINTANDSTEEL_USE, SoundSource.BLOCKS, 0.4f, 0.85f)
+            hint(player, "fueled", fuel / 20)
+            publish(level, player)
+            return
+        }
+        if (!active) return
+        if (action == ToolPayload.PUMP || action == ToolPayload.DAMP) {
+            if (now - lastFireChange < 4 || fuel == 0) return
+            val up = action == ToolPayload.PUMP
+            if (up && fire == 4 || !up && fire == 0) return
+            pumped = up
+            lastFireChange = now
+            brew.adjustFire(up)
+            level.playSound(null, blockPos, if (up) SoundEvents.FIRE_EXTINGUISH else SoundEvents.LEVER_CLICK,
+                SoundSource.BLOCKS, 0.24f, if (up) 1.65f else 0.8f)
+            publish(level, player)
+            return
+        }
+        if (!player.mainHandItem.isEmpty) return
         if (action == ToolPayload.PRESS) {
             resolveCue(level, player, true, ::miss)
             return
@@ -191,13 +235,8 @@ class BrewingCauldron(pos: BlockPos, state: BlockState) : StationInventory(Prepa
         val next = recipe.additions.getOrNull(brew.stage)
         when {
             previous != null && held.isEmpty -> return hint(player, "drag")
-            previous != null && held.`is`(Items.STICK) -> {
-                if (now - lastFireChange in 0..2) return
-                lastFireChange = now
-                brew.adjustFire()
-                level.playSound(null, blockPos, SoundEvents.FLINTANDSTEEL_USE, SoundSource.BLOCKS, 0.35f, 1f)
-            }
             next != null -> {
+                if (previous == null && fuel == 0) return hint(player, "fuel")
                 val matches = next.matches(held)
                 if (!matches || held.count < brew.size) {
                     if (active && !matches && recipe.additions.drop(brew.stage + 1).any { it.matches(held) }) {
@@ -288,7 +327,7 @@ class BrewingCauldron(pos: BlockPos, state: BlockState) : StationInventory(Prepa
             else -> Component.literal("${remaining / 2 / 10f}s")
         }
         val stir = (brew.interval(step) - brew.sinceStir).coerceAtLeast(0)
-        hint(player, "status", brew.fire, brew.heat / 10, step.temperature, stir / 2 / 10f, next, timing)
+        hint(player, "status", if (burning) fire else 0, brew.heat / 10, step.temperature, stir / 2 / 10f, next, timing)
     }
 
     override fun tick(level: ServerLevel) {
@@ -296,7 +335,14 @@ class BrewingCauldron(pos: BlockPos, state: BlockState) : StationInventory(Prepa
         val recipe = BrewRecipe.recipes[selection]
         val step = recipe?.additions?.getOrNull(brew.stage - 1)?.step
         val previousLimit = brew.ceiling
-        if (step != null && recipe.revision == revision) brew.tick(step)
+        if (step != null && recipe.revision == revision) {
+            val hot = burning
+            brew.tick(step, hot)
+            if (hot) {
+                fuel--
+                if (fuel == 0) publish(level)
+            }
+        }
         if (step == null || recipe.revision != revision || brew.expired(step)) {
             level.getPlayerByUUID(owner!!)?.displayClientMessage(Component.translatable("brew.rootandremedy.spoiled"), false)
             reset()
@@ -328,6 +374,11 @@ class BrewingCauldron(pos: BlockPos, state: BlockState) : StationInventory(Prepa
 
     // Only the item type is needed for the animation. Never send the dose template or scoring history.
     override fun renderTag(registries: HolderLookup.Provider) = CompoundTag().apply {
+        putInt("fuel", fuel)
+        putInt("fire", fire)
+        putLong("lastFireChange", lastFireChange)
+        putBoolean("pumped", pumped)
+        putLong("fuelSync", level?.gameTime ?: 0L)
         putBoolean("filled", filled)
         putInt("bottles", bottles)
         putInt("size", fill)
@@ -361,6 +412,7 @@ class BrewingCauldron(pos: BlockPos, state: BlockState) : StationInventory(Prepa
         tag.putInt("revolutions", revolutions)
         tag.putInt("revision", revision)
         tag.putInt("color", color)
+        tag.putInt("fuel", fuel)
         tag.putInt("bottles", bottles)
         tag.putInt("size", brew.size)
         tag.putInt("ceiling", brew.ceiling.ordinal)
@@ -381,6 +433,7 @@ class BrewingCauldron(pos: BlockPos, state: BlockState) : StationInventory(Prepa
 
     override fun loadAdditional(tag: CompoundTag, registries: HolderLookup.Provider) {
         super.loadAdditional(tag, registries)
+        fuel = tag.getInt("fuel").coerceIn(0, CAPACITY)
         if (tag.contains("filled") && level?.isClientSide != false) {
             reset()
             revolutions = tag.getInt("revolutions")
@@ -388,6 +441,10 @@ class BrewingCauldron(pos: BlockPos, state: BlockState) : StationInventory(Prepa
             bottles = tag.getInt("bottles").coerceIn(0, 16)
             color = tag.getInt("color")
             brew = Brewing(tag.getInt("size").coerceIn(1, 4))
+            brew.fire = tag.getInt("fire").coerceIn(0, 4)
+            lastFireChange = tag.getLong("lastFireChange")
+            pumped = tag.getBoolean("pumped")
+            fuelSync = tag.getLong("fuelSync")
             if (tag.getBoolean("active")) {
                 brew.stage = tag.getInt("stage").coerceIn(1, 12)
                 stirInterval = tag.getInt("interval")
