@@ -1,0 +1,28 @@
+{
+  "ingredient": [
+    {
+      "tag": "minecraft:small_flowers"
+    },
+    {
+      "tag": "c:herbs/chamomile"
+    },
+    {
+      "tag": "c:herbs/echinacea"
+    },
+    {
+      "tag": "c:herbs/calendula"
+    },
+    {
+      "tag": "c:herbs/lavender"
+    },
+    {
+      "tag": "c:herbs/yarrow"
+    },
+    {
+      "tag": "c:herbs/foxglove"
+    }
+  ],
+  "dry_ticks": 800,
+  "strokes_per_stage": 2,
+  "priority": 5
+}

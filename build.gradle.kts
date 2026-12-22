@@ -137,4 +137,5 @@ tasks.withType<JavaExec>().matching { it.name.startsWith("run") }.configureEach 
 }
 tasks.withType<Jar>().matching { it.name in setOf("fabric${targetSuffix}Jar", "neoforge${targetSuffix}Jar") }.configureEach {
     from("LICENSE") { into("META-INF/licenses"); rename { "rootandremedy-LICENSE" } }
+    from("THIRD_PARTY_NOTICES.txt") { into("META-INF/licenses") }
 }

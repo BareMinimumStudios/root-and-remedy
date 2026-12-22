@@ -1,0 +1,33 @@
+package com.bareminimumstudios.rootandremedy.platform
+
+import com.bareminimumstudios.rootandremedy.MOD_ID
+import com.bareminimumstudios.rootandremedy.client.MortarRenderer
+import com.bareminimumstudios.rootandremedy.client.PreparationRendering
+import com.bareminimumstudios.rootandremedy.client.RackRenderer
+import com.bareminimumstudios.rootandremedy.station.PreparationStations
+import net.minecraft.client.Minecraft
+import net.minecraft.client.resources.model.ModelResourceLocation
+import net.neoforged.api.distmarker.Dist
+import net.neoforged.bus.api.IEventBus
+import net.neoforged.fml.common.Mod
+import net.neoforged.neoforge.client.event.EntityRenderersEvent
+import net.neoforged.neoforge.client.event.ModelEvent
+import net.neoforged.neoforge.common.NeoForge
+import net.neoforged.neoforge.event.entity.player.ItemTooltipEvent
+
+@Mod(value = MOD_ID, dist = [Dist.CLIENT])
+class RootAndRemedyNeoForgeClient(bus: IEventBus) {
+    init {
+        val pestle = ModelResourceLocation(PreparationRendering.pestle, "standalone")
+        bus.addListener { event: ModelEvent.RegisterAdditional -> event.register(pestle) }
+        bus.addListener { event: EntityRenderersEvent.RegisterRenderers ->
+            event.registerBlockEntityRenderer(PreparationStations.mortar) {
+                MortarRenderer { Minecraft.getInstance().modelManager.getModel(pestle) }
+            }
+            event.registerBlockEntityRenderer(PreparationStations.rack) { RackRenderer() }
+        }
+        NeoForge.EVENT_BUS.addListener { event: ItemTooltipEvent ->
+            PreparationRendering.tooltip(event.itemStack, event.toolTip)
+        }
+    }
+}

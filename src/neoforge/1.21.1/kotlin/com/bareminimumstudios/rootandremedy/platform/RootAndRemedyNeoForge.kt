@@ -7,6 +7,8 @@ import com.bareminimumstudios.rootandremedy.apothecary.RemedyComponents
 import com.bareminimumstudios.rootandremedy.herb.HerbPatchFilter
 import com.bareminimumstudios.rootandremedy.herb.Herbs
 import com.bareminimumstudios.rootandremedy.remedyId
+import com.bareminimumstudios.rootandremedy.station.IngredientProperties
+import com.bareminimumstudios.rootandremedy.station.PreparationStations
 import java.util.function.Supplier
 import net.minecraft.core.registries.Registries
 import net.minecraft.world.item.BlockItem
@@ -19,6 +21,7 @@ import net.neoforged.fml.ModContainer
 import net.neoforged.fml.common.Mod
 import net.neoforged.fml.event.lifecycle.FMLCommonSetupEvent
 import net.neoforged.neoforge.common.NeoForge
+import net.neoforged.neoforge.event.AddReloadListenerEvent
 import net.neoforged.neoforge.event.BuildCreativeModeTabContentsEvent
 import net.neoforged.neoforge.event.RegisterCommandsEvent
 import net.neoforged.neoforge.registries.DeferredRegister
@@ -31,6 +34,14 @@ class RootAndRemedyNeoForge(bus: IEventBus, container: ModContainer) {
         placements.register(bus)
         val blocks = DeferredRegister.create(Registries.BLOCK, MOD_ID)
         val items = DeferredRegister.create(Registries.ITEM, MOD_ID)
+        PreparationStations.blocks.forEach { (name, create) ->
+            val block = blocks.register(name, Supplier { create() })
+            items.register(name, Supplier { BlockItem(block.get(), Item.Properties()) })
+        }
+        val entities = DeferredRegister.create(Registries.BLOCK_ENTITY_TYPE, MOD_ID)
+        PreparationStations.entities.forEach { (name, create) -> entities.register(name, Supplier { create() }) }
+        entities.register(bus)
+        NeoForge.EVENT_BUS.addListener { event: AddReloadListenerEvent -> event.addListener(IngredientProperties.Loader()) }
         val emptyPot = Supplier { Blocks.FLOWER_POT as FlowerPotBlock }
         for (name in Herbs.species) {
             val herb = blocks.register(name, Supplier { Herbs.crop() })
@@ -40,6 +51,9 @@ class RootAndRemedyNeoForge(bus: IEventBus, container: ModContainer) {
         blocks.register(bus)
         items.register(bus)
         bus.addListener { event: BuildCreativeModeTabContentsEvent ->
+            if (event.tabKey == CreativeModeTabs.FUNCTIONAL_BLOCKS) {
+                PreparationStations.blocks.keys.forEach { event.accept(PreparationStations.block(it)) }
+            }
             if (event.tabKey == CreativeModeTabs.NATURAL_BLOCKS) {
                 Herbs.species.forEach { event.accept(Herbs.block(it)) }
             }

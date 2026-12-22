@@ -1,0 +1,13 @@
+{
+  "ingredient": [
+    {
+      "tag": "c:herbs/ginseng"
+    },
+    {
+      "item": "minecraft:beetroot"
+    }
+  ],
+  "dry_ticks": 2400,
+  "strokes_per_stage": 5,
+  "priority": 10
+}

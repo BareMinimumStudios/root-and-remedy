@@ -60,6 +60,7 @@ class ApothecaryProgress : SavedData() {
             return data
         }
 
+        @Suppress("NULLABILITY_MISMATCH_BASED_ON_JAVA_ANNOTATIONS") // No vanilla data fixer exists for mod data.
         fun get(server: MinecraftServer): ApothecaryProgress = server.overworld().dataStorage.computeIfAbsent(
             Factory(::ApothecaryProgress, { tag, _ -> load(tag) }, null), "rootandremedy_mastery"
         )

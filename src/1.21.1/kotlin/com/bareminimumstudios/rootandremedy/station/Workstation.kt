@@ -1,0 +1,110 @@
+package com.bareminimumstudios.rootandremedy.station
+
+import net.minecraft.core.BlockPos
+import net.minecraft.core.HolderLookup
+import net.minecraft.core.NonNullList
+import net.minecraft.nbt.CompoundTag
+import net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket
+import net.minecraft.server.level.ServerLevel
+import net.minecraft.world.ContainerHelper
+import net.minecraft.world.Containers
+import net.minecraft.world.InteractionHand
+import net.minecraft.world.InteractionResult
+import net.minecraft.world.ItemInteractionResult
+import net.minecraft.world.entity.player.Player
+import net.minecraft.world.item.ItemStack
+import net.minecraft.world.level.BlockGetter
+import net.minecraft.world.level.Level
+import net.minecraft.world.level.block.Block
+import net.minecraft.world.level.block.EntityBlock
+import net.minecraft.world.level.block.entity.BlockEntity
+import net.minecraft.world.level.block.entity.BlockEntityTicker
+import net.minecraft.world.level.block.entity.BlockEntityType
+import net.minecraft.world.level.block.state.BlockState
+import net.minecraft.world.phys.BlockHitResult
+import net.minecraft.world.phys.shapes.CollisionContext
+import net.minecraft.world.phys.shapes.VoxelShape
+
+class Workstation(
+    properties: Properties,
+    private val bounds: VoxelShape,
+    private val factory: (BlockPos, BlockState) -> StationInventory,
+    private val ticks: Boolean = false
+) : Block(properties.noOcclusion()), EntityBlock {
+    override fun newBlockEntity(pos: BlockPos, state: BlockState) = factory(pos, state)
+    override fun getShape(state: BlockState, level: BlockGetter, pos: BlockPos, context: CollisionContext) = bounds
+
+    override fun <T : BlockEntity> getTicker(level: Level, state: BlockState, type: BlockEntityType<T>): BlockEntityTicker<T>? {
+        if (!ticks || level !is ServerLevel) return null
+        return BlockEntityTicker { _, _, _, entity -> (entity as? StationInventory)?.tick(level) }
+    }
+
+    override fun useItemOn(
+        stack: ItemStack, state: BlockState, level: Level, pos: BlockPos, player: Player,
+        hand: InteractionHand, hit: BlockHitResult
+    ): ItemInteractionResult {
+        if (hand != InteractionHand.MAIN_HAND) return ItemInteractionResult.SKIP_DEFAULT_BLOCK_INTERACTION
+        if (stack.isEmpty) return ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION
+        interact(level, pos, player, hit)
+        return ItemInteractionResult.sidedSuccess(level.isClientSide)
+    }
+
+    override fun useWithoutItem(
+        state: BlockState, level: Level, pos: BlockPos, player: Player, hit: BlockHitResult
+    ): InteractionResult {
+        interact(level, pos, player, hit)
+        return InteractionResult.sidedSuccess(level.isClientSide)
+    }
+
+    private fun interact(level: Level, pos: BlockPos, player: Player, hit: BlockHitResult) {
+        if (level !is ServerLevel || player.isSpectator || !player.mayBuild() || !level.mayInteract(player, pos)) return
+        if (hit.blockPos != pos || !player.canInteractWithBlock(pos, 0.0)) return
+        (level.getBlockEntity(pos) as? StationInventory)?.use(level, player, hit)
+    }
+
+    override fun onRemove(state: BlockState, level: Level, pos: BlockPos, next: BlockState, moving: Boolean) {
+        if (level is ServerLevel && !next.`is`(this)) (level.getBlockEntity(pos) as? StationInventory)?.drop(level)
+        super.onRemove(state, level, pos, next, moving)
+    }
+}
+
+abstract class StationInventory(
+    type: BlockEntityType<*>, pos: BlockPos, state: BlockState, size: Int
+) : BlockEntity(type, pos, state) {
+    protected val items: NonNullList<ItemStack> = NonNullList.withSize(size, ItemStack.EMPTY)
+    operator fun get(index: Int): ItemStack = items[index]
+
+    abstract fun use(level: ServerLevel, player: Player, hit: BlockHitResult)
+    open fun tick(level: ServerLevel) = Unit
+
+    protected fun publish(level: ServerLevel) {
+        setChanged()
+        level.sendBlockUpdated(blockPos, blockState, blockState, Block.UPDATE_CLIENTS)
+    }
+
+    protected fun take(index: Int, player: Player) {
+        val item = items.set(index, ItemStack.EMPTY)
+        if (!item.isEmpty) player.inventory.placeItemBackInInventory(item)
+    }
+
+    open fun drop(level: ServerLevel) {
+        for (index in items.indices) {
+            val item = items.set(index, ItemStack.EMPTY)
+            if (!item.isEmpty) Containers.dropItemStack(level, blockPos.x + 0.5, blockPos.y + 0.5, blockPos.z + 0.5, item)
+        }
+    }
+
+    override fun saveAdditional(tag: CompoundTag, registries: HolderLookup.Provider) {
+        super.saveAdditional(tag, registries)
+        ContainerHelper.saveAllItems(tag, items, registries)
+    }
+
+    override fun loadAdditional(tag: CompoundTag, registries: HolderLookup.Provider) {
+        super.loadAdditional(tag, registries)
+        items.clear()
+        ContainerHelper.loadAllItems(tag, items, registries)
+    }
+
+    override fun getUpdateTag(registries: HolderLookup.Provider): CompoundTag = saveWithoutMetadata(registries)
+    override fun getUpdatePacket(): ClientboundBlockEntityDataPacket = ClientboundBlockEntityDataPacket.create(this)
+}

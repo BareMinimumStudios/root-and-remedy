@@ -29,6 +29,7 @@ def verify_fabric(jar, entrypoint):
     require(meta["license"] == "BML-1.1", "Fabric license mismatch")
     main = {"adapter": "kotlin", "value": entrypoint.replace("/", ".")}
     require(meta["entrypoints"]["main"] == [main], "Invalid Fabric entrypoint")
+    require(meta["entrypoints"]["client"] == [dict(main, value=main["value"] + "Client")], "Invalid Fabric client")
     expected = {
         "java": ">=21",
         "minecraft": f">={MC} <1.21.2",
@@ -89,12 +90,23 @@ def verify(loader):
     with ZipFile(path) as jar:
         require(jar.testzip() is None, f"Damaged jar: {path.name}")
         verify_herbs(jar)
+        jar.getinfo("META-INF/licenses/THIRD_PARTY_NOTICES.txt")
+        assets = f"assets/{MOD_ID}/"
+        for asset in jar.namelist():
+            if asset.startswith(assets + "models/") and asset.endswith(".json"):
+                model = json.loads(jar.read(asset))
+                for texture in model.get("textures", {}).values():
+                    if texture.startswith(MOD_ID + ":"):
+                        jar.getinfo(assets + "textures/" + texture.split(":")[1] + ".png")
+                parent = model.get("parent", "")
+                if parent.startswith(MOD_ID + ":"):
+                    jar.getinfo(assets + "models/" + parent.split(":")[1] + ".json")
         entrypoint = f"{PACKAGE}/platform/RootAndRemedy{loader}"
         if loader == "Fabric":
             verify_fabric(jar, entrypoint)
         else:
             verify_neoforge(jar)
-        for name in [entrypoint, f"{PACKAGE}/RemedyConfig", f"{PACKAGE}/RootAndRemedy"]:
+        for name in [entrypoint, entrypoint + "Client", f"{PACKAGE}/RemedyConfig", f"{PACKAGE}/RootAndRemedy"]:
             bytecode = jar.read(name + ".class")
             require(int.from_bytes(bytecode[6:8], "big") == 65, f"Expected Java 21 for {name}")
         license_text = jar.read(f"META-INF/licenses/{MOD_ID}-LICENSE").decode().replace("\r\n", "\n")

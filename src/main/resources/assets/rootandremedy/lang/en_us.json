@@ -23,5 +23,19 @@
   "block.rootandremedy.aloe_vera": "Aloe Vera",
   "block.rootandremedy.potted_aloe_vera": "Potted Aloe Vera",
   "block.rootandremedy.foxglove": "Foxglove",
-  "block.rootandremedy.potted_foxglove": "Potted Foxglove"
+  "block.rootandremedy.potted_foxglove": "Potted Foxglove",
+  "block.rootandremedy.mortar_and_pestle": "Mortar and Pestle",
+  "block.rootandremedy.drying_rack": "Drying Rack",
+  "mortar.rootandremedy.input": "Place a grindable ingredient in the bowl.",
+  "mortar.rootandremedy.begin": "Move around the rim in quarter turns. %s strokes per grade.",
+  "station.rootandremedy.busy": "Another apothecary is working here.",
+  "mortar.rootandremedy.move": "Aim a quarter turn farther along the rim.",
+  "mortar.rootandremedy.progress": "%1$s · %2$s%% accuracy · Sneak and use an empty hand to collect",
+  "grind.rootandremedy.0": "Coarse",
+  "grind.rootandremedy.1": "Medium",
+  "grind.rootandremedy.2": "Fine",
+  "rack.rootandremedy.remaining": "%1$s · %2$s s left · Sneak with an empty hand to take it early",
+  "rack.rootandremedy.input": "Hang an ingredient in one of four spaces.",
+  "tooltip.rootandremedy.dried": "Dried",
+  "tooltip.rootandremedy.ground": "%1$s grind · %2$s%% accuracy"
 }

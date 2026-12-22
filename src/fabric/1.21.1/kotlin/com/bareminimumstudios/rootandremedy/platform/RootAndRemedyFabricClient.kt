@@ -1,12 +1,33 @@
 package com.bareminimumstudios.rootandremedy.platform
 
+import com.bareminimumstudios.rootandremedy.client.MortarRenderer
+import com.bareminimumstudios.rootandremedy.client.PreparationRendering
+import com.bareminimumstudios.rootandremedy.client.RackRenderer
 import com.bareminimumstudios.rootandremedy.herb.Herbs
+import com.bareminimumstudios.rootandremedy.station.PreparationStations
 import net.fabricmc.api.ClientModInitializer
 import net.fabricmc.fabric.api.blockrenderlayer.v1.BlockRenderLayerMap
+import net.fabricmc.fabric.api.client.model.loading.v1.FabricBakedModelManager
+import net.fabricmc.fabric.api.client.model.loading.v1.ModelLoadingPlugin
+import net.fabricmc.fabric.api.client.item.v1.ItemTooltipCallback
+import net.minecraft.client.Minecraft
 import net.minecraft.client.renderer.RenderType
+import net.minecraft.client.renderer.blockentity.BlockEntityRenderers
 
 object RootAndRemedyFabricClient : ClientModInitializer {
     override fun onInitializeClient() {
+        ModelLoadingPlugin.register { it.addModels(PreparationRendering.pestle) }
+        BlockEntityRenderers.register(PreparationStations.mortar) {
+            MortarRenderer {
+                val models = Minecraft.getInstance().modelManager as FabricBakedModelManager
+                models.getModel(PreparationRendering.pestle)
+            }
+        }
+        BlockEntityRenderers.register(PreparationStations.rack) { RackRenderer() }
+        ItemTooltipCallback.EVENT.register { stack, _, _, lines -> PreparationRendering.tooltip(stack, lines) }
+        PreparationStations.blocks.keys.forEach {
+            BlockRenderLayerMap.INSTANCE.putBlock(PreparationStations.block(it), RenderType.cutout())
+        }
         for (name in Herbs.species) {
             BlockRenderLayerMap.INSTANCE.putBlocks(RenderType.cutout(), Herbs.block(name), Herbs.block("potted_$name"))
         }

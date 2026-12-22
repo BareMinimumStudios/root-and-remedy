@@ -1,0 +1,66 @@
+package com.bareminimumstudios.rootandremedy.station
+
+import com.bareminimumstudios.rootandremedy.apothecary.RemedyComponents
+import net.minecraft.core.BlockPos
+import net.minecraft.core.HolderLookup
+import net.minecraft.nbt.CompoundTag
+import net.minecraft.network.chat.Component
+import net.minecraft.server.level.ServerLevel
+import net.minecraft.sounds.SoundEvents
+import net.minecraft.sounds.SoundSource
+import net.minecraft.world.entity.player.Player
+import net.minecraft.world.level.block.state.BlockState
+import net.minecraft.world.phys.BlockHitResult
+
+class DryingRack(pos: BlockPos, state: BlockState) : StationInventory(PreparationStations.rack, pos, state, 4) {
+    private val remaining = IntArray(4)
+
+    override fun use(level: ServerLevel, player: Player, hit: BlockHitResult) {
+        val held = player.mainHandItem
+        val index = ((hit.location.x - blockPos.x) * 4).toInt().coerceIn(0, 3)
+        if (!items[index].isEmpty) {
+            if (!held.isEmpty || (remaining[index] > 0 && !player.isShiftKeyDown)) {
+                player.displayClientMessage(Component.translatable(
+                    "rack.rootandremedy.remaining", items[index].hoverName, (remaining[index] + 19) / 20
+                ), true)
+                return
+            }
+            take(index, player)
+            remaining[index] = 0
+        } else {
+            val ticks = IngredientProperties.find(held)?.dryTicks ?: 0
+            if (ticks == 0 || held.get(RemedyComponents.dried) == true) {
+                player.displayClientMessage(Component.translatable("rack.rootandremedy.input"), true)
+                return
+            }
+            items[index] = held.split(1)
+            remaining[index] = ticks
+        }
+        level.playSound(null, blockPos, SoundEvents.GRASS_PLACE, SoundSource.BLOCKS, 0.6f, 0.9f)
+        publish(level)
+    }
+
+    override fun tick(level: ServerLevel) {
+        var finished = false
+        for (i in remaining.indices) {
+            if (remaining[i] <= 0 || items[i].isEmpty) continue
+            remaining[i]--
+            if (remaining[i] == 0) {
+                items[i].set(RemedyComponents.dried, true)
+                finished = true
+            } else if (remaining[i] % 20 == 0) setChanged()
+        }
+        if (finished) publish(level)
+    }
+
+    override fun saveAdditional(tag: CompoundTag, registries: HolderLookup.Provider) {
+        super.saveAdditional(tag, registries)
+        tag.putIntArray("remaining", remaining)
+    }
+
+    override fun loadAdditional(tag: CompoundTag, registries: HolderLookup.Provider) {
+        super.loadAdditional(tag, registries)
+        val saved = tag.getIntArray("remaining")
+        for (i in remaining.indices) remaining[i] = (saved.getOrNull(i) ?: 0).coerceIn(0, 72000)
+    }
+}

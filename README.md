@@ -10,6 +10,14 @@ Look for wild herbs in newly generated terrain. Meadows have chamomile, lavender
 
 The twelve species use vanilla plant textures. Check the item name to distinguish them from ordinary flowers. Set `wildHerbs` to `false` to turn off natural patches in new chunks.
 
+## Preparing ingredients
+
+Right-click one of four positions along a drying rack to hang an herb. Use an empty hand to take it down when dry. Sneak to take it early. The timers advance while the rack is loaded.
+
+Place one ingredient in a mortar. Right-click around the bowl in quarter turns. Each grade takes two strokes for flowers, three for leaves, four for reagents and five for roots. Stop at coarse, medium or fine and sneak with an empty hand to collect it. Extra strokes past fine permanently reduce accuracy. Dry first when a recipe needs both steps.
+
+Datapacks can change these rules in `data/<namespace>/rootandremedy/ingredient/`. Higher priority wins when ingredients overlap.
+
 ## Minecraft 1.21.1
 
 Use Java 21 and install the matching jar and its dependencies on both client and server.

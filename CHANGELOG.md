@@ -4,6 +4,8 @@
 
 ### Added
 
+- Prepare ingredients on a four-slot drying rack and grind them by hand in an animated mortar. Datapacks control drying times and strokes per grade.
+
 - Twelve herbs grow in regional patches, on farmland and in flower pots. Pick mature herbs to let them regrow, or dig up ginseng for its roots.
 - The server keeps one apothecary mastery record per player. Use `/rootandremedy mastery` to check your progress.
 - Recipes can score preparation, heat, stirring, timing and finishing separately. A serious mistake can cap the final quality.
