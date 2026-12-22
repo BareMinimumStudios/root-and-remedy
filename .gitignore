@@ -1,0 +1,12 @@
+.gradle/
+.kotlin/
+build/
+run/
+run-*/
+.idea/
+*.iml
+*.log
+.DS_Store
+
+__pycache__/
+*.py[cod]

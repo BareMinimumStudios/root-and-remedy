@@ -1,0 +1,94 @@
+"""Check both distributable jars before staging them for local testing or CI."""
+import hashlib
+import json
+from pathlib import Path
+import re
+import shutil
+import tomllib
+from zipfile import ZipFile
+
+ROOT = Path(__file__).resolve().parents[1]
+VERSIONS = tomllib.loads((ROOT / "libraries.toml").read_text(encoding="utf-8"))["versions"]
+MC = VERSIONS["minecraft"]
+VERSION = re.search(r"^mod_version=(\S+)$", (ROOT / "gradle.properties").read_text(), re.M)[1]
+MOD_ID = "rootandremedy"
+PACKAGE = "com/bareminimumstudios/rootandremedy"
+FABRIC = "fabric.mod.json"
+NEOFORGE = "META-INF/neoforge.mods.toml"
+
+
+def require(condition, message):
+    if not condition:
+        raise ValueError(message)
+
+
+def verify_fabric(jar, entrypoint):
+    meta = json.loads(jar.read(FABRIC))
+    require(NEOFORGE not in jar.namelist(), "NeoForge metadata in Fabric jar")
+    require(meta["id"] == MOD_ID and meta["version"] == VERSION, "Fabric identity mismatch")
+    require(meta["license"] == "BML-1.1", "Fabric license mismatch")
+    main = {"adapter": "kotlin", "value": entrypoint.replace("/", ".")}
+    require(meta["entrypoints"]["main"] == [main], "Invalid Fabric entrypoint")
+    expected = {
+        "java": ">=21",
+        "minecraft": f">={MC} <1.21.2",
+        "fabric-api": ">=" + VERSIONS["fabric-api"],
+        "fabric-language-kotlin": ">=" + VERSIONS["fabric-language-kotlin"],
+        "fzzy_config": ">=" + VERSIONS["fzzy-fabric"],
+    }
+    require("fabricloader" in meta["depends"], "Missing Fabric Loader")
+    for mod, version in expected.items():
+        require(meta["depends"].get(mod) == version, f"Incorrect Fabric requirement for {mod}")
+
+
+def verify_neoforge(jar):
+    meta = tomllib.loads(jar.read(NEOFORGE).decode())
+    require(FABRIC not in jar.namelist(), "Fabric metadata in NeoForge jar")
+    mod, = meta["mods"]
+    require(mod["modId"] == MOD_ID and mod["version"] == VERSION, "NeoForge identity mismatch")
+    require(meta["license"] == "BML-1.1", "NeoForge license mismatch")
+    require(meta["modLoader"] == "kotlinforforge", "Incorrect language loader")
+    required = {d["modId"]: d["versionRange"] for d in meta["dependencies"][MOD_ID]
+                if d["type"] == "required" and d["side"] == "BOTH"}
+    expected = {
+        "minecraft": f"[{MC},1.21.2)",
+        "neoforge": f"[{VERSIONS['neoforge-loader']},)",
+        "kotlinforforge": f"[{VERSIONS['neoforge-language-kotlin']},)",
+        "fzzy_config": f"[{VERSIONS['fzzy-neoforge']},)",
+    }
+    for name, version in expected.items():
+        require(required.get(name) == version, f"Incorrect NeoForge requirement for {name}")
+
+
+def verify(loader):
+    path = ROOT / "build/libs" / f"RootAndRemedy-{VERSION}-{loader.lower()}-{MC}.jar"
+    with ZipFile(path) as jar:
+        require(jar.testzip() is None, f"Damaged jar: {path.name}")
+        entrypoint = f"{PACKAGE}/platform/RootAndRemedy{loader}"
+        if loader == "Fabric":
+            verify_fabric(jar, entrypoint)
+        else:
+            verify_neoforge(jar)
+        for name in [entrypoint, f"{PACKAGE}/RemedyConfig", f"{PACKAGE}/RootAndRemedy"]:
+            bytecode = jar.read(name + ".class")
+            require(int.from_bytes(bytecode[6:8], "big") == 65, f"Expected Java 21 for {name}")
+        license_text = jar.read(f"META-INF/licenses/{MOD_ID}-LICENSE").decode().replace("\r\n", "\n")
+        require(license_text == (ROOT / "LICENSE").read_text(encoding="utf-8"), "Incorrect license")
+        for name in jar.namelist():
+            if name.endswith(".class"):
+                require(name.startswith(PACKAGE + "/"), f"Unexpected bundled class: {name}")
+            require(not name.endswith(".jar"), f"Unexpected nested jar: {name}")
+    print(f"Verified {path.name}")
+    return path
+
+
+if __name__ == "__main__":
+    jars = [verify("Fabric"), verify("NeoForge")]
+    destination = ROOT / "build/release" / MC
+    destination.mkdir(parents=True, exist_ok=True)
+    checksums = []
+    for path in jars:
+        target = shutil.copyfile(path, destination / path.name)
+        checksums.append(f"{hashlib.sha256(target.read_bytes()).hexdigest()}  {target.name}\n")
+    (destination / "SHA256SUMS.txt").write_text("".join(checksums), encoding="ascii", newline="\n")
+    print(f"Staged both jars in {destination}")

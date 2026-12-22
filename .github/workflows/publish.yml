@@ -1,0 +1,117 @@
+name: Prepare or publish
+on:
+  workflow_dispatch:
+    inputs:
+      target:
+        description: Destination (prepare only builds and verifies)
+        type: choice
+        options: [prepare, github, modrinth, curseforge, all]
+        default: prepare
+        required: true
+      channel:
+        description: Release channel
+        type: choice
+        options: [alpha, beta, release]
+        default: alpha
+        required: true
+
+permissions:
+  contents: read
+
+concurrency:
+  group: root-and-remedy-publish
+  cancel-in-progress: false
+
+jobs:
+  build:
+    uses: ./.github/workflows/build.yml
+
+  publish:
+    needs: build
+    if: inputs.target != 'prepare'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    env:
+      VERSION: ${{ needs.build.outputs.version }}
+      TARGET: ${{ inputs.target }}
+      MODRINTH_ID: ${{ vars.MODRINTH_ID }}
+      CURSEFORGE_ID: ${{ vars.CURSEFORGE_ID }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c
+        with:
+          name: root-and-remedy-1.21.1
+          path: release
+      - name: Check both files, release notes and selected destinations
+        env:
+          MODRINTH_TOKEN: ${{ secrets.MODRINTH_TOKEN }}
+          CURSEFORGE_TOKEN: ${{ secrets.CURSEFORGE_TOKEN }}
+        run: |
+          (cd release && sha256sum --check SHA256SUMS.txt)
+          for loader in fabric neoforge; do
+            test -s "release/RootAndRemedy-$VERSION-$loader-1.21.1.jar"
+          done
+          awk -v version="$VERSION" '/^## / { if (found) exit; found = ($2 == "[" version "]"); next } found { print }' CHANGELOG.md > notes.md
+          grep -q '[^[:space:]]' notes.md
+          if [[ "$TARGET" == modrinth || "$TARGET" == all ]]; then
+            test -n "$MODRINTH_ID" && test -n "$MODRINTH_TOKEN" || { echo "Missing Modrinth ID or token"; exit 1; }
+          fi
+          if [[ "$TARGET" == curseforge || "$TARGET" == all ]]; then
+            test -n "$CURSEFORGE_ID" && test -n "$CURSEFORGE_TOKEN" || { echo "Missing CurseForge ID or token"; exit 1; }
+          fi
+      - name: Upload Fabric to selected storefronts
+        if: inputs.target != 'github'
+        uses: Kira-NT/mc-publish@52307b03863581dec6b652b83e597aec02ebb075
+        with:
+          modrinth-id: ${{ inputs.target != 'curseforge' && env.MODRINTH_ID || '' }}
+          modrinth-token: ${{ inputs.target != 'curseforge' && secrets.MODRINTH_TOKEN || '' }}
+          curseforge-id: ${{ inputs.target != 'modrinth' && env.CURSEFORGE_ID || '' }}
+          curseforge-token: ${{ inputs.target != 'modrinth' && secrets.CURSEFORGE_TOKEN || '' }}
+          version: ${{ env.VERSION }}+1.21.1-fabric
+          version-type: ${{ inputs.channel }}
+          files: release/RootAndRemedy-${{ env.VERSION }}-fabric-1.21.1.jar
+          changelog-file: notes.md
+          loaders: fabric
+          game-versions: '1.21.1'
+          java: '21'
+          dependencies: |
+            fzzy-config(required){modrinth:fzzy-config}{curseforge:fzzy-config}
+            fabric-api(required){modrinth:fabric-api}{curseforge:fabric-api}
+            fabric-language-kotlin(required){modrinth:fabric-language-kotlin}{curseforge:fabric-language-kotlin}
+          fail-mode: fail
+      - name: Upload NeoForge to selected storefronts
+        if: inputs.target != 'github'
+        uses: Kira-NT/mc-publish@52307b03863581dec6b652b83e597aec02ebb075
+        with:
+          modrinth-id: ${{ inputs.target != 'curseforge' && env.MODRINTH_ID || '' }}
+          modrinth-token: ${{ inputs.target != 'curseforge' && secrets.MODRINTH_TOKEN || '' }}
+          curseforge-id: ${{ inputs.target != 'modrinth' && env.CURSEFORGE_ID || '' }}
+          curseforge-token: ${{ inputs.target != 'modrinth' && secrets.CURSEFORGE_TOKEN || '' }}
+          version: ${{ env.VERSION }}+1.21.1-neoforge
+          version-type: ${{ inputs.channel }}
+          files: release/RootAndRemedy-${{ env.VERSION }}-neoforge-1.21.1.jar
+          changelog-file: notes.md
+          loaders: neoforge
+          game-versions: '1.21.1'
+          java: '21'
+          dependencies: |
+            fzzy-config(required){modrinth:fzzy-config}{curseforge:fzzy-config}
+            kotlin-for-forge(required){modrinth:kotlin-for-forge}{curseforge:kotlin-for-forge}
+          fail-mode: fail
+      - name: Publish both jars to GitHub Releases
+        if: inputs.target == 'github' || inputs.target == 'all'
+        uses: Kira-NT/mc-publish@52307b03863581dec6b652b83e597aec02ebb075
+        with:
+          github-token: ${{ github.token }}
+          github-tag: v${{ env.VERSION }}+1.21.1
+          github-commitish: ${{ github.sha }}
+          github-prerelease: ${{ inputs.channel != 'release' }}
+          name: Root & Remedy ${{ env.VERSION }}
+          version: ${{ env.VERSION }}
+          version-type: ${{ inputs.channel }}
+          files: release/RootAndRemedy-${{ env.VERSION }}-*-1.21.1.jar
+          changelog-file: notes.md
+          fail-mode: fail
