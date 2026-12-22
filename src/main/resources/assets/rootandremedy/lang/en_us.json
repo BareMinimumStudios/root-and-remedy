@@ -172,5 +172,6 @@
   "brew.rootandremedy.any_honey": "Honey bottle or honey jar",
   "brew.rootandremedy.unavailable": "Ingredient unavailable",
   "alembic.rootandremedy.spoiled": "Distillation failed. The collection window expired or the recipe changed.",
-  "tooltip.rootandremedy.instant": "%1$s %2$s · Instant"
+  "tooltip.rootandremedy.instant": "%1$s %2$s · Instant",
+  "use.rootandremedy.restricted": "This server restricts direct use of that preparation."
 }

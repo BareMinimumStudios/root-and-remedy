@@ -78,9 +78,11 @@ Choose `brewingMode` in the server config and restart.
 | `STANDALONE` | The mortar, rack and cauldron accept Minecraft and Root & Remedy ingredients. |
 | `COEXISTENCE` | The default. Shared herb and weapon tags work alongside other mods. |
 | `INTEGRATED` | Also enables recipes for installed partners. Dry Herbal Brews green tea on the rack or brew Root & Remedy lavender in their kettle. |
-| `STRICT` | Also blocks brewing stand outputs in `rootandremedy:restricted_potions`. Existing potions, loot, trades, beacons, conduits and other mods' own machines remain available. |
+| `STRICT` | Also blocks brewing stand outputs in `rootandremedy:restricted_potions`. By default existing potions, loot, trades, beacons, conduits and other mods’ own machines remain available. |
 
 Integrated recipes include Greenleaf Tonic with Herbal Brews, Garden Antidote with Farmer's Delight, Ginger Antidote with Mama's Herbs and Harvest and Heather Antidote with Floral Tonics and Tinctures. Each recipe declares a `requires_item` so missing partners are skipped.
+
+For a stricter server, also enable `restrictConsumption`. In Strict mode this prevents players from drinking or throwing restricted potions, including those acquired through trades and loot. Pack authors can list additional items in `rootandremedy:restricted_consumables`. This tag starts empty. The setting leaves inventories, dispensers, tipped arrows, beacon effects and other delivery methods intact.
 
 Enable `restrictEnchantments` separately to remove Smite, Bane of Arthropods, Fire Aspect and Flame from random enchantment rolls. Edit `rootandremedy:restricted_enchantments` to change the list. Existing gear keeps its enchantments.
 

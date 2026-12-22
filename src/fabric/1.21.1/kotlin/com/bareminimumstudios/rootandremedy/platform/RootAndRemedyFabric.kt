@@ -6,6 +6,7 @@ import com.bareminimumstudios.rootandremedy.RootAndRemedy
 import com.bareminimumstudios.rootandremedy.apothecary.BrewRecipe
 import com.bareminimumstudios.rootandremedy.apothecary.Medicine
 import com.bareminimumstudios.rootandremedy.apothecary.RemedyComponents
+import com.bareminimumstudios.rootandremedy.compat.BrewingRestrictions
 import com.bareminimumstudios.rootandremedy.compat.viewer.GuidePayload
 import com.bareminimumstudios.rootandremedy.herb.HerbPatchFilter
 import com.bareminimumstudios.rootandremedy.herb.Herbs
@@ -18,6 +19,7 @@ import net.fabricmc.fabric.api.biome.v1.BiomeModifications
 import net.fabricmc.fabric.api.biome.v1.BiomeSelectors
 import net.fabricmc.fabric.api.command.v2.CommandRegistrationCallback
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents
+import net.fabricmc.fabric.api.event.player.UseItemCallback
 import net.fabricmc.fabric.api.itemgroup.v1.ItemGroupEvents
 import net.fabricmc.fabric.api.networking.v1.PayloadTypeRegistry
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking
@@ -30,6 +32,7 @@ import net.minecraft.core.registries.Registries
 import net.minecraft.resources.ResourceKey
 import net.minecraft.server.packs.PackType
 import net.minecraft.tags.TagKey
+import net.minecraft.world.InteractionResultHolder
 import net.minecraft.world.item.BlockItem
 import net.minecraft.world.item.CreativeModeTabs
 import net.minecraft.world.item.Item
@@ -39,6 +42,11 @@ import net.minecraft.world.level.levelgen.GenerationStep
 
 object RootAndRemedyFabric : ModInitializer {
     override fun onInitialize() {
+        UseItemCallback.EVENT.register { player, _, hand ->
+            val stack = player.getItemInHand(hand)
+            if (BrewingRestrictions.blockUse(player, stack)) InteractionResultHolder.fail(stack)
+            else InteractionResultHolder.pass(stack)
+        }
         PayloadTypeRegistry.playS2C().register(GuidePayload.TYPE, GuidePayload.CODEC)
         ServerLifecycleEvents.SYNC_DATA_PACK_CONTENTS.register { player, _ ->
             GuidePayload.create().forEach { ServerPlayNetworking.send(player, it) }

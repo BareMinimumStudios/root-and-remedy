@@ -16,12 +16,16 @@ enum class BrewingMode {
 }
 
 @RootConfig
-@Version(6)
+@Version(7)
 @Translatable.Name("Root & Remedy")
 class RemedyConfig : Config(remedyId("config")) {
     @Translatable.Name("Brewing mode")
     @Translatable.Desc("Coexistence shares common tags. Integrated adds partner recipes. Strict also limits brewing stand outputs. Restart after changing.")
     var brewingMode = ValidatedEnum(BrewingMode.COEXISTENCE)
+
+    @Translatable.Name("Restrict consumable use")
+    @Translatable.Desc("In Strict mode, block direct use of restricted potions and items in the restricted_consumables tag.")
+    var restrictConsumption = ValidatedBoolean(false)
 
     @Translatable.Name("Restrict enchantment rolls")
     @Translatable.Desc("Exclude enchantments in the restricted_enchantments tag from random enchantment rolls.")

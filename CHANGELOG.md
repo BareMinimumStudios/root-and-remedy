@@ -4,6 +4,7 @@
 
 ### Added
 
+- Strict mode can optionally prevent players from drinking or throwing restricted potions and using selected modded consumables.
 - Pick up common ingredients to unlock the five workstation recipes in the vanilla recipe book.
 - Root & Remedy runs on Minecraft 1.21.1 with Fabric or NeoForge.
 - Gather twelve regional herbs, grow them on farmland or keep them in pots. Most regrow after picking. Dig up ginseng to harvest its roots.
@@ -18,6 +19,7 @@
 
 ### Fixed
 
+- Strict brewing now covers the three Turtle Master potions that grant Resistance.
 - A player taking over an idle cauldron now uses their own batch limit. Choosing a recipe or collecting a dose renews the reservation.
 - Wildflower and Meadow Honey now work in general honey recipes and the alembic. Honey stability rounds temperature changes to the nearest tenth of a degree.
 - Reconnecting no longer clears the shared medicine cooldown. Custom instant effects apply once. Incompatible dose fields now report the recipe ID on reload.

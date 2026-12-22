@@ -6,6 +6,7 @@ import com.bareminimumstudios.rootandremedy.RootAndRemedy
 import com.bareminimumstudios.rootandremedy.apothecary.BrewRecipe
 import com.bareminimumstudios.rootandremedy.apothecary.Medicine
 import com.bareminimumstudios.rootandremedy.apothecary.RemedyComponents
+import com.bareminimumstudios.rootandremedy.compat.BrewingRestrictions
 import com.bareminimumstudios.rootandremedy.compat.viewer.GuidePayload
 import com.bareminimumstudios.rootandremedy.herb.HerbPatchFilter
 import com.bareminimumstudios.rootandremedy.herb.Herbs
@@ -15,6 +16,7 @@ import com.bareminimumstudios.rootandremedy.station.IngredientProperties
 import com.bareminimumstudios.rootandremedy.station.PreparationStations
 import java.util.function.Supplier
 import net.minecraft.core.registries.Registries
+import net.minecraft.world.InteractionResult
 import net.minecraft.world.item.BlockItem
 import net.minecraft.world.item.CreativeModeTabs
 import net.minecraft.world.item.Item
@@ -29,6 +31,7 @@ import net.neoforged.neoforge.event.AddReloadListenerEvent
 import net.neoforged.neoforge.event.BuildCreativeModeTabContentsEvent
 import net.neoforged.neoforge.event.OnDatapackSyncEvent
 import net.neoforged.neoforge.event.RegisterCommandsEvent
+import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent
 import net.neoforged.neoforge.network.PacketDistributor
 import net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent
 import net.neoforged.neoforge.registries.DeferredRegister
@@ -46,6 +49,12 @@ class RootAndRemedyNeoForge(bus: IEventBus, container: ModContainer) {
             }
         }
         PreparationStations.remainder = { it.craftingRemainingItem }
+        NeoForge.EVENT_BUS.addListener { event: PlayerInteractEvent.RightClickItem ->
+            if (BrewingRestrictions.blockUse(event.entity, event.itemStack)) {
+                event.cancellationResult = InteractionResult.FAIL
+                event.isCanceled = true
+            }
+        }
         val placements = DeferredRegister.create(Registries.PLACEMENT_MODIFIER_TYPE, MOD_ID)
         placements.register("wild_herbs", Supplier { HerbPatchFilter.TYPE })
         placements.register(bus)

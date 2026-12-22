@@ -61,3 +61,20 @@ Supported oil effect IDs are `minecraft:poison`, `minecraft:weakness`, `minecraf
 A [honey definition](../src/main/resources/data/rootandremedy/rootandremedy/honey) needs a base time in `ticks` and decimal RGB `color`. Set `flowers` to a block tag ID and optionally `biome` to a biome tag ID, without a leading #. Use a biome by itself for a regional fallback. Keep the `rootandremedy:wildflower` definition as the final fallback. Localize `village:heather` as `honey.village.heather`.
 
 The default `dominance` is 60 percent of the distance-weighted total. The strongest qualifying flower variety wins. The optional `stability` field reduces the temperature shock when the honey enters the cauldron, from 0 to 15 percent. Existing cycles keep their identity, color and timer.
+
+## Strict mode
+
+Edit the potion tag at `data/rootandremedy/tags/potion/restricted_potions.json` to control blocked brewing stand outputs. The same list covers direct use of drinkable, splash and lingering potions if `restrictConsumption` is enabled. The check uses the registered potion ID. A custom effect attached to a different base potion does not match by effect alone.
+
+For other consumables, add an item tag at `data/rootandremedy/tags/item/restricted_consumables.json`. This example blocks direct use of Herbal Brews coffee if installed. It applies to every stack of that item, so avoid listing shared containers unless every variant should be restricted.
+
+```json
+{
+  "replace": false,
+  "values": [
+    { "id": "herbalbrews:coffee", "required": false }
+  ]
+}
+```
+
+These checks leave loot tables, trades, crafting, blocks, arrows and automation unchanged. They only run for ordinary item use in Strict mode with the separate option enabled.

@@ -2,10 +2,7 @@ package com.bareminimumstudios.rootandremedy.mixin
 
 import com.bareminimumstudios.rootandremedy.BrewingMode
 import com.bareminimumstudios.rootandremedy.RootAndRemedy
-import com.bareminimumstudios.rootandremedy.remedyId
-import net.minecraft.core.component.DataComponents
-import net.minecraft.core.registries.Registries
-import net.minecraft.tags.TagKey
+import com.bareminimumstudios.rootandremedy.compat.BrewingRestrictions
 import net.minecraft.world.item.ItemStack
 import net.minecraft.world.item.PotionItem
 import net.minecraft.world.item.alchemy.PotionBrewing
@@ -19,9 +16,9 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable
 abstract class PotionBrewingMixin {
     @Inject(method = ["mix"], at = [At("RETURN")], cancellable = true)
     private fun remedyFilter(reagent: ItemStack, input: ItemStack, result: CallbackInfoReturnable<ItemStack>) {
-        if (RootAndRemedy.mode != BrewingMode.STRICT || result.returnValue.item !is PotionItem) return
-        val potion = result.returnValue.get(DataComponents.POTION_CONTENTS)?.potion()?.orElse(null) ?: return
-        if (potion.`is`(TagKey.create(Registries.POTION, remedyId("restricted_potions")))) result.returnValue = input
+        if (RootAndRemedy.mode == BrewingMode.STRICT && BrewingRestrictions.restrictedPotion(result.returnValue)) {
+            result.returnValue = input
+        }
     }
 
     @Inject(method = ["hasMix"], at = [At("RETURN")], cancellable = true)

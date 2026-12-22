@@ -24,6 +24,9 @@
     "minecraft:water_breathing",
     "minecraft:long_water_breathing",
     "minecraft:slow_falling",
-    "minecraft:long_slow_falling"
+    "minecraft:long_slow_falling",
+    "minecraft:turtle_master",
+    "minecraft:long_turtle_master",
+    "minecraft:strong_turtle_master"
   ]
 }
