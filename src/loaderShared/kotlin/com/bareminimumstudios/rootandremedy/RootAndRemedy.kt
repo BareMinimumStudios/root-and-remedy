@@ -1,13 +1,18 @@
 package com.bareminimumstudios.rootandremedy
 
 import me.fzzyhmstrs.fzzy_config.api.ConfigApi
+import net.minecraft.resources.ResourceLocation
 import org.slf4j.LoggerFactory
+
+fun remedyId(path: String): ResourceLocation = ResourceLocation.fromNamespaceAndPath(MOD_ID, path)
 
 object RootAndRemedy {
     private val logger = LoggerFactory.getLogger(MOD_ID)
+    lateinit var config: RemedyConfig
+        private set
 
     fun initialize(loader: String, version: String) {
-        val config = ConfigApi.registerAndLoadConfig(::RemedyConfig)
+        config = ConfigApi.registerAndLoadConfig(::RemedyConfig)
         if (config.logStartupDetails.get()) {
             logger.info("Root & Remedy {} loaded on {} with Kotlin {}", version, loader, KotlinVersion.CURRENT)
         }

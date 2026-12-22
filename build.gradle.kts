@@ -106,6 +106,13 @@ tasks.withType<GenerateStubApi>().configureEach {
     outputDirectory.set(layout.buildDirectory.dir("generated/$name"))
 }
 
+dependencies {
+    testImplementation(kotlin("test-junit5", libs.versions.compiler.get()))
+    testRuntimeOnly(libs.junit.launcher)
+}
+
+tasks.withType<Test>().configureEach { useJUnitPlatform() }
+
 kotlin {
     jvmToolchain(targetJava)
     for (loader in listOf("fabric", "neoforge")) {

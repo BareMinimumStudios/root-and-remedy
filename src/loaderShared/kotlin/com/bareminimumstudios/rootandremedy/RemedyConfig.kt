@@ -6,12 +6,16 @@ import me.fzzyhmstrs.fzzy_config.api.FileType
 import me.fzzyhmstrs.fzzy_config.config.Config
 import me.fzzyhmstrs.fzzy_config.util.Translatable
 import me.fzzyhmstrs.fzzy_config.validation.misc.ValidatedBoolean
-import net.minecraft.resources.ResourceLocation
+import me.fzzyhmstrs.fzzy_config.validation.number.ValidatedInt
 
 @RootConfig
-@Version(1)
+@Version(2)
 @Translatable.Name("Root & Remedy")
-class RemedyConfig : Config(ResourceLocation.fromNamespaceAndPath(MOD_ID, "config")) {
+class RemedyConfig : Config(remedyId("config")) {
+    @Translatable.Name("Mastery experience scale")
+    @Translatable.Desc("Experience needed for level two. Later levels follow a quadratic curve. Changing this preserves earned XP.")
+    var masteryStep = ValidatedInt(25, 10000, 1)
+
     @Translatable.Name("Log startup details")
     @Translatable.Desc("Write the mod version, loader and Kotlin version to the log at startup.")
     var logStartupDetails = ValidatedBoolean(true)

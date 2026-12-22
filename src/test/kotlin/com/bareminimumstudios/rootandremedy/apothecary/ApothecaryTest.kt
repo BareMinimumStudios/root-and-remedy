@@ -1,0 +1,58 @@
+package com.bareminimumstudios.rootandremedy.apothecary
+
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
+import kotlin.test.assertTrue
+
+class ApothecaryTest {
+    private fun uniform(score: Int) = Performance(score, score, score, score, score)
+
+    @Test
+    fun `default boundaries and ceilings are deterministic`() {
+        val rules = Scoring()
+        listOf(0, 25, 45, 60, 80, 92, 99).forEachIndexed { index, start ->
+            assertEquals(Quality.entries[index], rules.evaluate(uniform(start)).quality)
+            if (start > 0) assertEquals(Quality.entries[index - 1], rules.evaluate(uniform(start - 1)).quality)
+        }
+        assertEquals(Result(100, Quality.CRUDE), rules.evaluate(uniform(100), Quality.CRUDE))
+        assertEquals(75, rules.evaluate(Performance(100, 0, 100, 100, 100)).accuracy)
+    }
+
+    @Test
+    fun `per recipe weights normalize safely`() {
+        val rules = Scoring(weights = listOf(1, 1, 0, 0, 0))
+        assertEquals(50, rules.evaluate(Performance(-10, 200, 1, 99, 1)).accuracy)
+        assertFailsWith<IllegalArgumentException> { Scoring(weights = List(5) { 0 }) }
+        assertFailsWith<IllegalArgumentException> { Scoring(thresholds = listOf(5, 6, 7, 7, 80, 99)) }
+    }
+
+    @Test
+    fun `instant effects have a separate upper bound`() {
+        assertEquals(0, Quality.RUINED.scale(20))
+        assertEquals(35, Quality.MASTERWORK.scale(20))
+        assertEquals(1, Quality.POOR.scale(1))
+        assertTrue(Quality.entries.all { it.instantPotency in 0.0..1.0 })
+    }
+
+    @Test
+    fun `all mastery breakpoints round trip without overflow`() {
+        for (level in 1..100) {
+            val xp = Mastery.minimumXp(level, 25)
+            assertEquals(level, Mastery.level(xp, 25))
+            if (level > 1) assertEquals(level - 1, Mastery.level(xp - 1, 25))
+        }
+        assertEquals(1, Mastery.level(-1, 25))
+        assertEquals(100, Mastery.level(Long.MAX_VALUE, 25))
+    }
+
+    @Test
+    fun `failed locked and trivial recipes give no experience`() {
+        fun award(level: Int, quality: Quality, repeats: Int = 0) = Mastery.reward(level, 15, 30, quality, repeats)
+        assertEquals(0, award(14, Quality.MASTERWORK))
+        assertEquals(0, award(15, Quality.RUINED))
+        assertEquals(0, award(40, Quality.MASTERWORK))
+        assertTrue(award(15, Quality.SUPERIOR) > award(15, Quality.STANDARD))
+        assertTrue(award(15, Quality.STANDARD) > award(15, Quality.STANDARD, 10))
+    }
+}

@@ -1,0 +1,67 @@
+package com.bareminimumstudios.rootandremedy.apothecary
+
+import com.bareminimumstudios.rootandremedy.RootAndRemedy
+import java.util.UUID
+import net.minecraft.core.HolderLookup
+import net.minecraft.nbt.CompoundTag
+import net.minecraft.resources.ResourceLocation
+import net.minecraft.server.MinecraftServer
+import net.minecraft.world.level.saveddata.SavedData
+
+class ApothecaryProgress : SavedData() {
+    private data class Record(val xp: Long, val recipe: ResourceLocation?, val repeats: Int)
+
+    private val records = mutableMapOf<UUID, Record>()
+    private val step get() = RootAndRemedy.config.masteryStep.get()
+
+    fun experience(id: UUID) = records[id]?.xp ?: 0L
+    fun level(id: UUID) = Mastery.level(experience(id), step)
+    fun remaining(id: UUID): Long {
+        val level = level(id)
+        return if (level == Mastery.MAX_LEVEL) 0 else Mastery.minimumXp(level + 1, step) - experience(id)
+    }
+
+    fun finish(id: UUID, recipe: ResourceLocation, required: Int, difficulty: Int, quality: Quality): Int {
+        val previous = records[id]
+        val repeats = if (previous?.recipe == recipe) previous.repeats else 0
+        val reward = Mastery.reward(level(id), required, difficulty, quality, repeats)
+        if (reward == 0) return 0
+        val xp = minOf(experience(id) + reward, Mastery.minimumXp(Mastery.MAX_LEVEL, step))
+        val earned = (xp - experience(id)).toInt()
+        records[id] = Record(xp, recipe, (repeats + 1).coerceAtMost(12))
+        setDirty()
+        return earned
+    }
+
+    override fun save(tag: CompoundTag, registries: HolderLookup.Provider): CompoundTag {
+        val players = CompoundTag()
+        for ((id, record) in records) {
+            val entry = CompoundTag()
+            entry.putLong("xp", record.xp)
+            record.recipe?.let { entry.putString("recipe", it.toString()) }
+            entry.putInt("repeats", record.repeats)
+            players.put(id.toString(), entry)
+        }
+        tag.put("players", players)
+        return tag
+    }
+
+    companion object {
+        private fun load(tag: CompoundTag): ApothecaryProgress {
+            val data = ApothecaryProgress()
+            val players = tag.getCompound("players")
+            for (key in players.allKeys) {
+                val id = runCatching { UUID.fromString(key) }.getOrNull() ?: continue
+                val entry = players.getCompound(key)
+                val xp = entry.getLong("xp").coerceIn(0, 100_000_000L)
+                val recipe = ResourceLocation.tryParse(entry.getString("recipe"))
+                data.records[id] = Record(xp, recipe, entry.getInt("repeats").coerceIn(0, 12))
+            }
+            return data
+        }
+
+        fun get(server: MinecraftServer): ApothecaryProgress = server.overworld().dataStorage.computeIfAbsent(
+            Factory(::ApothecaryProgress, { tag, _ -> load(tag) }, null), "rootandremedy_mastery"
+        )
+    }
+}
