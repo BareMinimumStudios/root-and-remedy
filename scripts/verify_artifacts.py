@@ -60,10 +60,35 @@ def verify_neoforge(jar):
         require(required.get(name) == version, f"Incorrect NeoForge requirement for {name}")
 
 
+def verify_herbs(jar):
+    assets = f"assets/{MOD_ID}/"
+    data = f"data/{MOD_ID}/"
+    names = json.loads(jar.read(assets + "lang/en_us.json"))
+    crops = json.loads(jar.read("data/minecraft/tags/block/crops.json"))
+    require(not crops["replace"], "Crop tags must preserve other mods")
+    for crop in crops["values"]:
+        name = crop.split(":")[1]
+        for variant in (name, "potted_" + name):
+            require(f"block.{MOD_ID}.{variant}" in names, f"Missing translation for {variant}")
+            states = json.loads(jar.read(assets + f"blockstates/{variant}.json"))["variants"]
+            if variant == name:
+                require(set(states) == {f"age={i}" for i in range(4)}, f"Missing stage for {name}")
+            for state in states.values():
+                model = state["model"].removeprefix(MOD_ID + ":")
+                jar.getinfo(assets + f"models/{model}.json")
+            jar.getinfo(data + f"loot_table/blocks/{variant}.json")
+        jar.getinfo(assets + f"models/item/{name}.json")
+        for kind in ("placed_feature", "configured_feature"):
+            jar.getinfo(data + f"worldgen/{kind}/patch_{name}.json")
+        jar.getinfo(data + f"tags/worldgen/biome/has_herb/{name}.json")
+        jar.getinfo(data + f"neoforge/biome_modifier/patch_{name}.json")
+
+
 def verify(loader):
     path = ROOT / "build/libs" / f"RootAndRemedy-{VERSION}-{loader.lower()}-{MC}.jar"
     with ZipFile(path) as jar:
         require(jar.testzip() is None, f"Damaged jar: {path.name}")
+        verify_herbs(jar)
         entrypoint = f"{PACKAGE}/platform/RootAndRemedy{loader}"
         if loader == "Fabric":
             verify_fabric(jar, entrypoint)
@@ -75,6 +100,8 @@ def verify(loader):
         license_text = jar.read(f"META-INF/licenses/{MOD_ID}-LICENSE").decode().replace("\r\n", "\n")
         require(license_text == (ROOT / "LICENSE").read_text(encoding="utf-8"), "Incorrect license")
         for name in jar.namelist():
+            if name.endswith(".json"):
+                json.loads(jar.read(name))
             if name.endswith(".class"):
                 require(name.startswith(PACKAGE + "/"), f"Unexpected bundled class: {name}")
             require(not name.endswith(".jar"), f"Unexpected nested jar: {name}")

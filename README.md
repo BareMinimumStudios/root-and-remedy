@@ -2,7 +2,13 @@
 
 *The art of the apothecary.*
 
-Root & Remedy is a companion to Temper & Tang about gathering herbs, preparing ingredients and brewing medicines by hand. This first development build loads the mod and its configuration. It doesn't add playable content yet.
+Root & Remedy is a companion to Temper & Tang about gathering herbs, preparing ingredients and brewing medicines by hand.
+
+## Growing herbs
+
+Look for wild herbs in newly generated terrain. Meadows have chamomile, lavender, yarrow and thyme. Try riverbanks for mint and forests for ginseng. Replant the herb itself on farmland or place it in a flower pot. Right-click a mature plant to pick it and let it grow back. Dig up ginseng to collect the root and save one to replant.
+
+The twelve species use vanilla plant textures. Check the item name to distinguish them from ordinary flowers. Set `wildHerbs` to `false` to turn off natural patches in new chunks.
 
 ## Minecraft 1.21.1
 

@@ -1,0 +1,6 @@
+{
+  "type": "neoforge:add_features",
+  "biomes": "#rootandremedy:has_herb/echinacea",
+  "features": "rootandremedy:patch_echinacea",
+  "step": "vegetal_decoration"
+}

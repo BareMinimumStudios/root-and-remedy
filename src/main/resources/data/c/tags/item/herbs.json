@@ -1,0 +1,17 @@
+{
+  "replace": false,
+  "values": [
+    "#c:herbs/chamomile",
+    "#c:herbs/calendula",
+    "#c:herbs/lavender",
+    "#c:herbs/echinacea",
+    "#c:herbs/yarrow",
+    "#c:herbs/mint",
+    "#c:herbs/sage",
+    "#c:herbs/thyme",
+    "#c:herbs/rosemary",
+    "#c:herbs/ginseng",
+    "#c:herbs/aloe_vera",
+    "#c:herbs/foxglove"
+  ]
+}

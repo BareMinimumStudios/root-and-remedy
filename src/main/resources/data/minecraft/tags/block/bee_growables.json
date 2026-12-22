@@ -1,0 +1,17 @@
+{
+  "replace": false,
+  "values": [
+    "rootandremedy:chamomile",
+    "rootandremedy:calendula",
+    "rootandremedy:lavender",
+    "rootandremedy:echinacea",
+    "rootandremedy:yarrow",
+    "rootandremedy:mint",
+    "rootandremedy:sage",
+    "rootandremedy:thyme",
+    "rootandremedy:rosemary",
+    "rootandremedy:ginseng",
+    "rootandremedy:aloe_vera",
+    "rootandremedy:foxglove"
+  ]
+}

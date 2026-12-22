@@ -4,15 +4,43 @@ import com.bareminimumstudios.rootandremedy.MOD_ID
 import com.bareminimumstudios.rootandremedy.RemedyCommands
 import com.bareminimumstudios.rootandremedy.RootAndRemedy
 import com.bareminimumstudios.rootandremedy.apothecary.RemedyComponents
+import com.bareminimumstudios.rootandremedy.herb.HerbPatchFilter
+import com.bareminimumstudios.rootandremedy.herb.Herbs
 import com.bareminimumstudios.rootandremedy.remedyId
 import net.fabricmc.api.ModInitializer
+import net.fabricmc.fabric.api.biome.v1.BiomeModifications
+import net.fabricmc.fabric.api.biome.v1.BiomeSelectors
 import net.fabricmc.fabric.api.command.v2.CommandRegistrationCallback
+import net.fabricmc.fabric.api.itemgroup.v1.ItemGroupEvents
 import net.fabricmc.loader.api.FabricLoader
 import net.minecraft.core.Registry
 import net.minecraft.core.registries.BuiltInRegistries
+import net.minecraft.core.registries.Registries
+import net.minecraft.resources.ResourceKey
+import net.minecraft.tags.TagKey
+import net.minecraft.world.item.BlockItem
+import net.minecraft.world.item.CreativeModeTabs
+import net.minecraft.world.item.Item
+import net.minecraft.world.level.block.FlowerPotBlock
+import net.minecraft.world.level.levelgen.GenerationStep
 
 object RootAndRemedyFabric : ModInitializer {
     override fun onInitialize() {
+        Registry.register(BuiltInRegistries.PLACEMENT_MODIFIER_TYPE, remedyId("wild_herbs"), HerbPatchFilter.TYPE)
+        for (name in Herbs.species) {
+            val id = remedyId(name)
+            val herb = Registry.register(BuiltInRegistries.BLOCK, id, Herbs.crop())
+            Registry.register(BuiltInRegistries.ITEM, id, BlockItem(herb, Item.Properties()))
+            Registry.register(BuiltInRegistries.BLOCK, remedyId("potted_$name"), FlowerPotBlock(herb, Herbs.potProperties()))
+            BiomeModifications.addFeature(
+                BiomeSelectors.tag(TagKey.create(Registries.BIOME, remedyId("has_herb/$name"))),
+                GenerationStep.Decoration.VEGETAL_DECORATION,
+                ResourceKey.create(Registries.PLACED_FEATURE, remedyId("patch_$name"))
+            )
+        }
+        ItemGroupEvents.modifyEntriesEvent(CreativeModeTabs.NATURAL_BLOCKS).register { entries ->
+            Herbs.species.forEach { entries.accept(Herbs.block(it)) }
+        }
         RemedyComponents.types.forEach { (path, type) ->
             Registry.register(BuiltInRegistries.DATA_COMPONENT_TYPE, remedyId(path), type)
         }

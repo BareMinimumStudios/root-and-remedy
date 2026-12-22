@@ -1,0 +1,6 @@
+{
+  "type": "neoforge:add_features",
+  "biomes": "#rootandremedy:has_herb/lavender",
+  "features": "rootandremedy:patch_lavender",
+  "step": "vegetal_decoration"
+}

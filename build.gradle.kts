@@ -73,6 +73,10 @@ cloche {
                 adapter.set("kotlin")
                 value.set("com.bareminimumstudios.rootandremedy.platform.RootAndRemedyFabric")
             }
+            entrypoint("client") {
+                adapter.set("kotlin")
+                value.set("com.bareminimumstudios.rootandremedy.platform.RootAndRemedyFabricClient")
+            }
         }
     }
     neoforge("neoforge:$minecraftTarget") {

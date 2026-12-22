@@ -1,0 +1,6 @@
+{
+  "type": "neoforge:add_features",
+  "biomes": "#rootandremedy:has_herb/calendula",
+  "features": "rootandremedy:patch_calendula",
+  "step": "vegetal_decoration"
+}

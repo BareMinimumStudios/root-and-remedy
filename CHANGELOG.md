@@ -4,6 +4,7 @@
 
 ### Added
 
+- Twelve herbs grow in regional patches, on farmland and in flower pots. Pick mature herbs to let them regrow, or dig up ginseng for its roots.
 - The server keeps one apothecary mastery record per player. Use `/rootandremedy mastery` to check your progress.
 - Recipes can score preparation, heat, stirring, timing and finishing separately. A serious mistake can cap the final quality.
 - Item components store drying, grinding, batch quality, honey variety and coating charges.

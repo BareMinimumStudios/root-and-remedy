@@ -9,12 +9,16 @@ import me.fzzyhmstrs.fzzy_config.validation.misc.ValidatedBoolean
 import me.fzzyhmstrs.fzzy_config.validation.number.ValidatedInt
 
 @RootConfig
-@Version(2)
+@Version(3)
 @Translatable.Name("Root & Remedy")
 class RemedyConfig : Config(remedyId("config")) {
     @Translatable.Name("Mastery experience scale")
     @Translatable.Desc("Experience needed for level two. Later levels follow a quadratic curve. Changing this preserves earned XP.")
     var masteryStep = ValidatedInt(25, 10000, 1)
+
+    @Translatable.Name("Natural herb patches")
+    @Translatable.Desc("Generate wild herbs in new chunks. Disable when a pack supplies its own herb patches.")
+    var wildHerbs = ValidatedBoolean(true)
 
     @Translatable.Name("Log startup details")
     @Translatable.Desc("Write the mod version, loader and Kotlin version to the log at startup.")

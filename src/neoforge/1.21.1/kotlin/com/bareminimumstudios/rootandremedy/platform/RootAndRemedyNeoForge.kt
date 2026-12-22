@@ -4,19 +4,46 @@ import com.bareminimumstudios.rootandremedy.MOD_ID
 import com.bareminimumstudios.rootandremedy.RemedyCommands
 import com.bareminimumstudios.rootandremedy.RootAndRemedy
 import com.bareminimumstudios.rootandremedy.apothecary.RemedyComponents
+import com.bareminimumstudios.rootandremedy.herb.HerbPatchFilter
+import com.bareminimumstudios.rootandremedy.herb.Herbs
+import com.bareminimumstudios.rootandremedy.remedyId
 import java.util.function.Supplier
 import net.minecraft.core.registries.Registries
+import net.minecraft.world.item.BlockItem
+import net.minecraft.world.item.CreativeModeTabs
+import net.minecraft.world.item.Item
+import net.minecraft.world.level.block.Blocks
+import net.minecraft.world.level.block.FlowerPotBlock
 import net.neoforged.bus.api.IEventBus
 import net.neoforged.fml.ModContainer
 import net.neoforged.fml.common.Mod
 import net.neoforged.fml.event.lifecycle.FMLCommonSetupEvent
 import net.neoforged.neoforge.common.NeoForge
+import net.neoforged.neoforge.event.BuildCreativeModeTabContentsEvent
 import net.neoforged.neoforge.event.RegisterCommandsEvent
 import net.neoforged.neoforge.registries.DeferredRegister
 
 @Mod(MOD_ID)
 class RootAndRemedyNeoForge(bus: IEventBus, container: ModContainer) {
     init {
+        val placements = DeferredRegister.create(Registries.PLACEMENT_MODIFIER_TYPE, MOD_ID)
+        placements.register("wild_herbs", Supplier { HerbPatchFilter.TYPE })
+        placements.register(bus)
+        val blocks = DeferredRegister.create(Registries.BLOCK, MOD_ID)
+        val items = DeferredRegister.create(Registries.ITEM, MOD_ID)
+        val emptyPot = Supplier { Blocks.FLOWER_POT as FlowerPotBlock }
+        for (name in Herbs.species) {
+            val herb = blocks.register(name, Supplier { Herbs.crop() })
+            items.register(name, Supplier { BlockItem(herb.get(), Item.Properties()) })
+            blocks.register("potted_$name", Supplier { FlowerPotBlock(emptyPot, herb, Herbs.potProperties()) })
+        }
+        blocks.register(bus)
+        items.register(bus)
+        bus.addListener { event: BuildCreativeModeTabContentsEvent ->
+            if (event.tabKey == CreativeModeTabs.NATURAL_BLOCKS) {
+                Herbs.species.forEach { event.accept(Herbs.block(it)) }
+            }
+        }
         val components = DeferredRegister.create(Registries.DATA_COMPONENT_TYPE, MOD_ID)
         RemedyComponents.types.forEach { (path, type) -> components.register(path, Supplier { type }) }
         components.register(bus)
@@ -24,6 +51,9 @@ class RootAndRemedyNeoForge(bus: IEventBus, container: ModContainer) {
         bus.addListener { event: FMLCommonSetupEvent ->
             event.enqueueWork {
                 RootAndRemedy.initialize("NeoForge", container.modInfo.version.toString())
+                for (name in Herbs.species) {
+                    emptyPot.get().addPlant(remedyId(name)) { Herbs.block("potted_$name") }
+                }
             }
         }
     }

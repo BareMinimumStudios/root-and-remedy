@@ -1,0 +1,6 @@
+{
+  "type": "neoforge:add_features",
+  "biomes": "#rootandremedy:has_herb/aloe_vera",
+  "features": "rootandremedy:patch_aloe_vera",
+  "step": "vegetal_decoration"
+}

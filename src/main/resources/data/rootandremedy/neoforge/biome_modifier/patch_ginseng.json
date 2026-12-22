@@ -1,0 +1,6 @@
+{
+  "type": "neoforge:add_features",
+  "biomes": "#rootandremedy:has_herb/ginseng",
+  "features": "rootandremedy:patch_ginseng",
+  "step": "vegetal_decoration"
+}

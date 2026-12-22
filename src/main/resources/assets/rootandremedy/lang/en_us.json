@@ -1,3 +1,27 @@
 {
-  "command.rootandremedy.mastery": "Apothecary level %1$s · %2$s XP · %3$s XP to next level"
+  "command.rootandremedy.mastery": "Apothecary level %1$s · %2$s XP · %3$s XP to next level",
+  "block.rootandremedy.chamomile": "Chamomile",
+  "block.rootandremedy.potted_chamomile": "Potted Chamomile",
+  "block.rootandremedy.calendula": "Calendula",
+  "block.rootandremedy.potted_calendula": "Potted Calendula",
+  "block.rootandremedy.lavender": "Lavender",
+  "block.rootandremedy.potted_lavender": "Potted Lavender",
+  "block.rootandremedy.echinacea": "Echinacea",
+  "block.rootandremedy.potted_echinacea": "Potted Echinacea",
+  "block.rootandremedy.yarrow": "Yarrow",
+  "block.rootandremedy.potted_yarrow": "Potted Yarrow",
+  "block.rootandremedy.mint": "Mint",
+  "block.rootandremedy.potted_mint": "Potted Mint",
+  "block.rootandremedy.sage": "Sage",
+  "block.rootandremedy.potted_sage": "Potted Sage",
+  "block.rootandremedy.thyme": "Thyme",
+  "block.rootandremedy.potted_thyme": "Potted Thyme",
+  "block.rootandremedy.rosemary": "Rosemary",
+  "block.rootandremedy.potted_rosemary": "Potted Rosemary",
+  "block.rootandremedy.ginseng": "Ginseng",
+  "block.rootandremedy.potted_ginseng": "Potted Ginseng",
+  "block.rootandremedy.aloe_vera": "Aloe Vera",
+  "block.rootandremedy.potted_aloe_vera": "Potted Aloe Vera",
+  "block.rootandremedy.foxglove": "Foxglove",
+  "block.rootandremedy.potted_foxglove": "Potted Foxglove"
 }
