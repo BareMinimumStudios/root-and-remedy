@@ -92,8 +92,8 @@ class WoodenHive(pos: BlockPos, state: BlockState) : StationInventory(Preparatio
                 total = 0
                 variety = null
                 sound(level, SoundEvents.AMETHYST_BLOCK_CHIME, 0.47f, 1.62f)
-                level.sendParticles(ParticleTypes.WAX_ON, blockPos.x + 0.5, blockPos.y + 0.4, blockPos.z + 1.12,
-                    4, 0.11, 0.09, 0.12, 0.015)
+                level.sendParticles(ParticleTypes.WAX_ON, blockPos.x + 0.25, blockPos.y + 0.38, blockPos.z + 1.22,
+                    1, 0.0, 0.0, 0.0, 0.004)
                 publish(level)
             } else saveProgress(level)
             return

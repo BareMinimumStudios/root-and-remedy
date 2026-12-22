@@ -44,11 +44,6 @@ internal object JarMaterial {
         return strips
     }
 
-    fun tone(color: Int, value: Int): Int {
-        fun channel(n: Int) = if (value <= 207) n * value / 207 else n + (255 - n) * (value - 207) / 62
-        return (channel(color shr 16 and 255) shl 16) or (channel(color shr 8 and 255) shl 8) or channel(color and 255)
-    }
-
     fun tint(shape: Vessel) = when (shape) {
         Vessel.HONEY -> 0xfff2f8fa.toInt()
         Vessel.TINCTURE, Vessel.TONIC -> 0xffd5eaff.toInt()

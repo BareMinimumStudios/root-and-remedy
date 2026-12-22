@@ -94,8 +94,6 @@ EMI, JEI and REI are optional. Open an item's information page for the server's 
 
 ## Compatibility
 
-The cauldron and alembic valve handles use Create’s `create:block/pipes_connected` texture when the client has it in the block atlas. Otherwise they use vanilla copper. Create is optional and its textures stay in the player’s resource packs.
-
 Choose `brewingMode` in the server config and restart.
 
 | Mode | Behavior |

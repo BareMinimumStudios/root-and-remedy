@@ -1,6 +1,7 @@
 package com.bareminimumstudios.rootandremedy.client
 
 import com.bareminimumstudios.rootandremedy.apothecary.StationMotion
+import com.bareminimumstudios.rootandremedy.apothecary.Vessel
 import com.bareminimumstudios.rootandremedy.remedyId
 import com.bareminimumstudios.rootandremedy.station.BrewingCauldron
 import com.mojang.blaze3d.vertex.PoseStack
@@ -46,7 +47,7 @@ class CauldronRenderer(private val model: (ResourceLocation) -> BakedModel) : Bl
             surface(pose, buffers, light, overlay, color, height, force, turn, time, splash)
             if (pot.active && (time > 25 || force > 0.0)) {
                 // Foam travels with the paddle, then drifts as its wake settles.
-                val foam = JarMaterial.tone(pot.color, 221)
+                val foam = Vessel.tone(pot.color, 221)
                 for (i in 0..8) {
                     val phase = (time + i * 11) % 33 / 33
                     val orbit = 0.10 + (i * 7 % 9) * 0.021
@@ -127,7 +128,7 @@ class CauldronRenderer(private val model: (ResourceLocation) -> BakedModel) : Bl
             val edge = minOf(i, j, 8 - i, 8 - j)
             val shade = 199 + ((y - height) * 165).toInt() - (2 - edge).coerceAtLeast(0) * 8
             vertices.addVertex(pose.last(), 0.125f + i * 0.09375f, y, 0.125f + j * 0.09375f)
-                .setColor(JarMaterial.tone(color, shade) or -0x1000000)
+                .setColor(Vessel.tone(color, shade) or -0x1000000)
                 .setUv(sprite.getU(0.13f + i * 0.09f), sprite.getV(0.13f + j * 0.09f))
                 .setOverlay(overlay).setLight(light).setNormal(pose.last(), 0f, 1f, 0f)
         }

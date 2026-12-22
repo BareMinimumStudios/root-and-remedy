@@ -32,6 +32,24 @@ enum class Vessel(val capacity: Float, vararg val profile: Float) {
     }
 
     companion object {
+        /** Inventory models index these tones from the same batch colour as the station. */
+        fun liquidTint(color: Int, layer: Int): Int {
+            val strength = when (layer) {
+                0 -> 207 // body
+                1 -> 154 // shaded edge
+                2 -> 106 // foot
+                3 -> 226 // surface
+                4 -> 242 // reflected light
+                else -> return -1
+            }
+            return tone(color, strength) or -0x1000000
+        }
+
+        fun tone(color: Int, value: Int): Int {
+            fun channel(n: Int) = if (value <= 207) n * value / 207 else n + (255 - n) * (value - 207) / 62
+            return (channel(color shr 16 and 255) shl 16) or (channel(color shr 8 and 255) shl 8) or channel(color and 255)
+        }
+
         fun forProduct(kind: String) = when (kind) {
             "honey_jar" -> HONEY
             "antidote" -> ANTIDOTE

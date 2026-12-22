@@ -34,17 +34,13 @@ class HiveRenderer : BlockEntityRenderer<WoodenHive> {
         if (hive.blockState.`is`(PreparationStations.block("wooden_hive"))) hood(pose, buffers, light, overlay)
         val tap = PourRendering(pose, buffers, light, overlay)
         val drained = ((progress - 0.06f) / 0.81f).coerceIn(0f, 1f)
-        val height = hive.fullness * 0.9f * (1 - drained)
-        tap.box(3.25f, 11.25f, 14.13f, 9.5f, height, 0.81f, hive.color, true)
+        val fill = hive.fullness * 0.2f * (1 - drained)
+        tap.glass.honeyWindow(fill, hive.color)
         tap.hiveHandle(valve)
-        if (height > 0.2f) {
-            val glint = JarMaterial.tone(hive.color, 221)
+        if (fill > 0.4f) {
             val gleam = ((now + (hive.blockPos.asLong() and 127L)) % 89 + partial) / 89.0
             val shine = (1.0 - abs(gleam - 0.5) * 12).coerceAtLeast(0.0).toFloat()
-            tap.box(5.15f, 11.25f + height * 0.58f, 14.95f, 0.84f, minOf(0.56f, height * 0.31f), 0.02f, glint)
-            if (height > 1f && shine > 0f) {
-                tap.box(10.5f, 11.25f + height * 0.4f, 14.95f, 0.52f, 0.52f * shine, 0.02f, 0xffefaf)
-            }
+            if (shine > 0f) tap.box(10.35f, 12.42f, 15.12f, 0.45f, 0.45f * shine, 0.02f, 0xffefaf)
         }
         pose.pushPose()
         if (!hive[0].isEmpty) {
@@ -121,11 +117,14 @@ class HiveRenderer : BlockEntityRenderer<WoodenHive> {
     // The four hips share exact corners. Crop the UVs toward the ridge instead of
     // squeezing a whole strip of straw into the narrow end of each trapezoid.
     private fun hood(pose: PoseStack, buffers: MultiBufferSource, light: Int, overlay: Int) {
-        val sprite = Minecraft.getInstance().getTextureAtlas(InventoryMenu.BLOCK_ATLAS).apply(straw)
+        val atlas = Minecraft.getInstance().getTextureAtlas(InventoryMenu.BLOCK_ATLAS)
+        val binding = atlas.apply(straw)
+        val onTop = atlas.apply(thatch)
         val vertices = buffers.getBuffer(Sheets.cutoutBlockSheet())
         pose.pushPose()
         pose.translate(8f, 0f, 8f)
         for (side in 0..3) {
+            var sprite = binding
             fun point(x: Float, y: Float, z: Float, u: Float, v: Float, color: Int, ny: Float = 0.79f, nz: Float = 0.61f) {
                 vertices.addVertex(pose.last(), x, y, z).setColor(color or -0x1000000)
                     .setUv(sprite.getU(u / 16), sprite.getV(v / 16)).setOverlay(overlay).setLight(light)
@@ -133,13 +132,13 @@ class HiveRenderer : BlockEntityRenderer<WoodenHive> {
             }
             // Wrap a continuous layer over the four hips. The ridge fits under the tie.
             val color = if (side % 2 == 0) 0xe6e4be else 0xd4ccac
-            val eave = 8.85f
+            val eave = 8.48f
             val ridge = 1.48f
-            fun slope(z: Float) = 24f - (z - ridge) * (5.65f / (eave - ridge))
+            fun slope(z: Float) = 23.32f - (z - ridge) * (4.97f / (eave - ridge))
             point(-eave, 18.35f, eave, 0.04f, 13.9f, color)
             point(eave, 18.35f, eave, 15.96f, 13.9f, color)
-            point(ridge, 24f, ridge, 9.33f, 4.1f, color)
-            point(-ridge, 24f, ridge, 6.67f, 4.1f, color)
+            point(ridge, 23.32f, ridge, 9.33f, 4.1f, color)
+            point(-ridge, 23.32f, ridge, 6.67f, 4.1f, color)
             point(-eave, 17.98f, eave, 0.04f, 14f, 0x927452, 0f, 1f)
             point(eave, 17.98f, eave, 15.96f, 14f, 0x927452, 0f, 1f)
             point(eave, 18.35f, eave, 15.96f, 13.4f, 0xc8aa77, 0f, 1f)
@@ -151,27 +150,30 @@ class HiveRenderer : BlockEntityRenderer<WoodenHive> {
 
             // Short overlapping sheaves, with a few fine ends below the bottom course.
             for (course in 0..2) {
-                val half = 8 - 2 * course
+                val half = 7 - 2 * course
                 for (i in -half..half) {
-                    val seed = (i + 8) * 37 + course * 11 + side * 17
+                    val seed = (i + 8) * 37 + abs(i * 3 + course) * 7 + course * 11 + side * 17
                     val strand = course == 0 && seed % 5 <= 1
-                    val x = i * 0.97f + (seed % 3 - 1) * 0.07f
-                    val edge = eave + 0.27f - course * 2.36f - seed % 7 * 0.085f + if (strand) 0.48f else 0f
-                    val width = if (strand) 0.21f else 0.39f + seed % 3 * 0.04f
+                    val x = i * 1.04f + (seed % 3 - 1) * 0.07f
+                    val edge = eave + 0.27f - course * 2.36f - seed % 7 * 0.085f + if (strand) 0.37f else 0f
+                    val width = if (strand) 0.215f else 0.405f + seed % 3 * 0.04f
                     val start = maxOf(ridge + 0.04f, edge - 3.36f, abs(x) + width)
                     if (start > edge - 0.25f) continue
                     val u = seed % 13 + 0.04f
-                    val v = seed % 9 + 0.06f
-                    val tint = when (seed % 5) {
-                        0 -> 0xc5b68b
-                        1 -> 0xf9f4c9
-                        2 -> 0xffedb3
-                        else -> color
+                    // Keep the short hay fibres between longer strips of oak grain.
+                    val hay = strand || (seed + i * i) % 4 == 1
+                    sprite = if (hay) onTop else binding
+                    val v = if (hay) 4.06f + (seed % 4) * 0.34f else seed % 10 + 0.06f
+                    val tint = if (hay) 0xd9babc else when (seed % 5) {
+                        0 -> 0xb8ab8d
+                        1 -> 0xf3edcc
+                        2 -> 0xfce6af
+                        else -> 0xe1d5a7
                     }
                     val raised = (course + 1) * 0.073f
                     val tip = slope(edge) + raised - if (strand) 0.045f else 0f
                     val root = slope(start) + raised
-                    val bottom = v + (edge - start) * 1.45f
+                    val bottom = v + (edge - start) * 1.48f
                     point(x - width, tip, edge, u, bottom, tint)
                     point(x + width, tip, edge, u + 1.3f, bottom, tint)
                     point(x + width, root, start, u + 1.3f, v, tint)
@@ -193,14 +195,15 @@ class HiveRenderer : BlockEntityRenderer<WoodenHive> {
                 vertices.addVertex(pose.last(), x, y, z).setColor(tint).setUv(u, v)
                     .setOverlay(overlay).setLight(light).setNormal(pose.last(), 0f, 0f, 1f)
             }
-            corner(2.75f, 10.75f, sprite.u0, sprite.v1)
-            corner(13.25f, 10.75f, sprite.u1, sprite.v1)
-            corner(13.25f, 16.25f, sprite.u1, sprite.v0)
-            corner(2.75f, 16.25f, sprite.u0, sprite.v0)
+            corner(3.5f, 10.95f, sprite.u0, sprite.v1)
+            corner(12.5f, 10.95f, sprite.u1, sprite.v1)
+            corner(12.5f, 16.05f, sprite.u1, sprite.v0)
+            corner(3.5f, 16.05f, sprite.u0, sprite.v0)
         }
-        pane(tinted, 15.38f, 0xabffffff.toInt())
+        pane(tinted, 15.38f, 0x40ffffff)
     }
 
+    private val thatch = ResourceLocation.withDefaultNamespace("block/hay_block_side")
     private val straw = ResourceLocation.withDefaultNamespace("block/stripped_oak_log")
     private val tinted = ResourceLocation.withDefaultNamespace("block/light_blue_stained_glass")
 }

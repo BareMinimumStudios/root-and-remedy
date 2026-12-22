@@ -92,7 +92,8 @@ internal class Glassware(
 
     // Each side is split into two opaque textured rails and a transparent centre.
     private fun panel(shape: Vessel, radius: Float, low: Float, high: Float, lip: Boolean) {
-        val edge = minOf(0.31f, radius * 0.35f)
+        val bottle = shape != Vessel.BOILER && shape != Vessel.RECEIVER
+        val edge = minOf(if (bottle) 0.29f else 0.31f, radius * 0.35f)
         val inner = radius - edge
         val tint = JarMaterial.tint(shape)
         val sprite = atlas.apply(JarMaterial.bottle)
@@ -103,7 +104,7 @@ internal class Glassware(
             fun strip(a: Float, b: Float, bottom: Float, top: Float, color: Int, column: Int = -1) {
                 if (bottom >= top || a >= b) return
                 val rail = column >= 0
-                val vertices = buffers.getBuffer(if (rail) solid else translucent)
+                val vertices = buffers.getBuffer(if (rail || color ushr 24 == 255) solid else translucent)
                 val texture = if (rail) sprite else plain
                 val u = if (rail) (column + 0.5f) / 16 else 0.5f
                 val start = if (!rail) 0.5f else 0.02f / 16
@@ -122,7 +123,19 @@ internal class Glassware(
             strip(-radius, -inner, low, high, tint, 0)
             strip(inner, radius, low, high, tint, 5)
             val pane = if (lip) 0x96c8dce9.toInt() else 0x1bafdeff
-            if (height >= 1.5f && inner >= 1f) {
+            if (bottle && height >= 4 * edge && inner >= 2 * edge) {
+                // Break the reflection at the shoulder and catch one opposing glint at the heel.
+                val cut = high - if (shape == Vessel.HONEY) 3 * edge else edge
+                strip(-inner, edge - inner, cut, high, 0x86d9f4ff.toInt())
+                strip(-inner, edge - inner, cut - 2 * edge, cut, 0xffecfcff.toInt())
+                strip(-inner, edge - inner, low, cut - 2 * edge, 0x49a6d5ed)
+                strip(edge - inner, 2 * edge - inner, cut, cut + edge, 0xffcee6ef.toInt())
+                strip(edge - inner, 2 * edge - inner, cut + edge, high, pane)
+                strip(edge - inner, 2 * edge - inner, low, cut, 0x18b5ebff)
+                strip(2 * edge - inner, inner - edge, low, high, 0x0ed0f1ff)
+                strip(inner - edge, inner, low, low + edge, 0xffaccadd.toInt())
+                strip(inner - edge, inner, low + edge, high, 0x37283b5e)
+            } else if (height >= 1.5f && inner >= 1f) {
                 strip(-inner, -inner + edge, low, high - 3 * edge, 0x36c4eaff)
                 strip(-inner, -inner + edge, high - 3 * edge, high - edge, 0x74d4f3ff)
                 strip(-inner, -inner + edge, high - edge, high, 0xe5f5ffff.toInt())
@@ -136,21 +149,34 @@ internal class Glassware(
         }
     }
 
-    private fun honeyBody(radius: Float, floor: Float, top: Float, color: Int) {
+    // The hive window and jar share one licensed honey pattern. Clip at the current
+    // fill height so the highlights stay anchored while the level changes.
+    fun honeyWindow(fraction: Float, color: Int) {
+        if (fraction <= 0f) return
+        pose.pushPose()
+        pose.translate(8f, 11.36f, 15.22f)
+        honeyBody(4.1f, 0f, fraction * 4.28f, color, window = true)
+        pose.popPose()
+    }
+
+    private fun honeyBody(radius: Float, floor: Float, top: Float, color: Int, window: Boolean = false) {
         val pattern = JarMaterial.shading(atlas.apply(JarMaterial.honey))
         val vertices = buffers.getBuffer(solid)
-        val step = (Vessel.HONEY.capacity - floor) / 9
-        for (side in 0..3) {
+        val step = (if (window) 4.28f else Vessel.HONEY.capacity - floor) / 9
+        val sides = if (window) 1 else 4
+        for (side in 0 until sides) {
             val nx = (squareX[side] + squareX[(side + 1) % 4]) / 2
             val nz = (squareZ[side] + squareZ[(side + 1) % 4]) / 2
             for (strip in pattern) {
                 val y = floor + strip.row * step
                 if (y >= top) break
                 val upper = minOf(top, floor + (strip.row + 1) * step)
-                val tint = JarMaterial.tone(color, strip.value) or -0x1000000
+                val shade = if (window) strip.value.coerceIn(160, 225) else strip.value
+                val tint = Vessel.tone(color, shade) or -0x1000000
                 fun point(column: Int, h: Float) {
                     val u = radius * (2 * column / 9f - 1)
-                    vertices.addVertex(pose.last(), u * nz + radius * nx, h, radius * nz - u * nx)
+                    val z = if (window) 0f else radius * nz - u * nx
+                    vertices.addVertex(pose.last(), u * nz + radius * nx, h, z)
                         .setColor(tint).setUv(plain.getU(0.5f), plain.getV(0.5f))
                         .setOverlay(overlay).setLight(light).setNormal(pose.last(), nx, 0f, nz)
                 }
@@ -166,15 +192,15 @@ internal class Glassware(
         // A dark foot, a broken highlight at the shoulder and a bright moving meniscus.
         // UVs stay fixed to the vessel as the fill line passes through successive steps.
         val vertices = buffers.getBuffer(solid)
-        val foot = 0.78f.coerceIn(bottom, top)
-        val line = (surface - 0.29f).coerceIn(foot, top)
-        val edge = minOf(width * 0.38f, 0.43f)
+        val foot = 0.65f.coerceIn(bottom, top)
+        val line = (surface - 0.23f).coerceIn(foot, top)
+        val edge = minOf(width * 0.36f, 0.38f)
         for (side in 0..3) {
             val nx = (squareX[side] + squareX[(side + 1) % 4]) / 2
             val nz = (squareZ[side] + squareZ[(side + 1) % 4]) / 2
             fun patch(left: Float, right: Float, low: Float, high: Float, strength: Int) {
                 if (high <= low || right <= left) return
-                val tint = JarMaterial.tone(color, strength) or -0x1000000
+                val tint = Vessel.tone(color, strength) or -0x1000000
                 fun vertex(offset: Float, h: Float) {
                     vertices.addVertex(pose.last(), offset * nz + width * nx, h, width * nz - offset * nx)
                         .setColor(tint).setUv(froth.getU((8 + offset * 2.5f) / 16), froth.getV((15 - h * 2.5f) / 16))
@@ -185,14 +211,14 @@ internal class Glassware(
                 vertex(right, high)
                 vertex(left, high)
             }
-            patch(-width, width, bottom, foot, 147)
-            patch(-width, -width + edge, foot, line, 179)
+            patch(-width, width, bottom, foot, 112)
+            patch(-width, -width + edge, foot, line, 151)
             val glint = maxOf(foot, line - edge)
-            patch(-width + edge, -width + 2 * edge, foot, glint, 209)
-            patch(-width + edge, -width + 2 * edge, glint, line, 235)
+            patch(-width + edge, -width + 2 * edge, foot, glint, 215)
+            patch(-width + edge, -width + 2 * edge, glint, line, 241)
             patch(-width + 2 * edge, width - edge, foot, line, 207)
-            patch(width - edge, width, foot, line, 164)
-            patch(-width, width, line, top, 226)
+            patch(width - edge, width, foot, line, 133)
+            patch(-width, width, line, top, 230)
         }
     }
 
@@ -201,7 +227,7 @@ internal class Glassware(
         val floor = 0.28f
         val surface = floor + fraction.coerceIn(0f, 1f) * (shape.capacity - floor)
         val honey = shape == Vessel.HONEY
-        val wall = 0.22f
+        val wall = if (shape == Vessel.BOILER || shape == Vessel.RECEIVER) 0.22f else 0.3f
         for (i in 0 until p.size - 2 step 2) {
             val bottom = maxOf(floor, p[i])
             val top = minOf(surface, p[i + 2])
@@ -209,9 +235,9 @@ internal class Glassware(
             val width = p[i + 1] - wall
             if (honey) honeyBody(width, bottom, top, color) else liquid(bottom, top, width, surface, color)
             val next = if (surface <= top) 0f else p[i + 3] - wall
-            if (next != width) band(top, width, top, next, JarMaterial.tone(color, 224))
+            if (next != width) band(top, width, top, next, Vessel.tone(color, 224))
         }
-        band(0f, p[1], floor, p[1], JarMaterial.tone(JarMaterial.tint(shape), 149))
+        band(0f, p[1], floor, p[1], Vessel.tone(JarMaterial.tint(shape), 149))
         band(floor, p[1], floor, 0f, 0x6fbcd9e9, true)
         for (i in 0 until p.size - 2 step 2) {
             val rim = i == p.size - 4
