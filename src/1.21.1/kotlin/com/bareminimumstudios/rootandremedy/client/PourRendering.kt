@@ -26,10 +26,14 @@ internal class PourRendering(
         private val pores = ResourceLocation.withDefaultNamespace("block/granite")
         private val grain = ResourceLocation.withDefaultNamespace("block/stripped_oak_log_top")
         private val stone = ResourceLocation.withDefaultNamespace("block/calcite")
-        private val metal = ResourceLocation.withDefaultNamespace("block/exposed_copper")
+        private val metal = ResourceLocation.withDefaultNamespace("block/copper_door_bottom")
+        private val pipes = ResourceLocation.fromNamespaceAndPath("create", "block/pipes_connected")
         private val handle = ResourceLocation.withDefaultNamespace("block/stripped_spruce_log")
         private val white = ResourceLocation.withDefaultNamespace("block/white_concrete")
     }
+
+    // Resolve the live atlas on each render so a resource reload can replace the material.
+    private fun valveMaterial() = if (atlas.apply(pipes).contents().name() == pipes) pipes else metal
 
     fun box(x: Float, y: Float, z: Float, w: Float, h: Float, d: Float, color: Int,
         honey: Boolean = false, scroll: Float = 0f, taper: Float = 0f, material: ResourceLocation? = null
@@ -41,20 +45,35 @@ internal class PourRendering(
             material != null -> atlas.apply(material)
             else -> plain
         }
+        // The pipe atlas has 8 px fittings in a 32 px sheet. Vanilla copper has a
+        // rolled edge in its bottom four rows. Map those details onto the grip.
+        val valve = material == pipes || material == metal
+        val textured = honey || material != null
+        val density = when (material) {
+            pores -> 4f
+            handle -> 2.6f
+            cork, grain -> 2.7f
+            else -> 1f
+        }
+        val u0 = if (textured && !valve) side.getU(0.19f) else side.u0
+        val v0 = when (material) {
+            pipes -> side.v0
+            metal -> side.getV(0.75f)
+            else -> if (textured) side.getV((1f + scroll) / 16) else side.v0
+        }
         fun face(i: Int, j: Int, k: Int, l: Int, nx: Float, ny: Float, nz: Float) {
-            val sprite = side
-            val textured = honey || material != null
-            val density = when (material) {
-                pores -> 4f
-                metal, handle -> 2f
-                cork, grain -> 2.7f
-                else -> 1f
+            val columns = ((if (nx == 0f) w else d) * density).coerceIn(2f, 12f)
+            val u1 = when {
+                valve -> side.getU(0.25f)
+                textured -> side.getU(0.19f + columns / 16)
+                else -> side.u1
             }
-            val u0 = if (textured) sprite.getU(0.19f) else sprite.u0
-            val u1 = if (textured) sprite.getU(0.19f + maxOf(2f, (if (nx == 0f) w else d) * density).coerceAtMost(12f) / 16) else sprite.u1
-            val v0 = if (textured) sprite.getV((1f + scroll) / 16) else sprite.v0
             val rows = if (material == pores && ny == 0f) 3f else (if (ny == 0f) h else d) * density
-            val v1 = if (textured) sprite.getV((1f + scroll + rows).coerceAtMost(15.99f) / 16) else sprite.v1
+            val v1 = when (material) {
+                pipes -> side.getV(0.25f)
+                metal -> side.v1
+                else -> if (textured) side.getV((1f + scroll + rows).coerceAtMost(15.99f) / 16) else side.v1
+            }
             fun point(index: Int, u: Float, v: Float) {
                 val inset = if (index and 2 == 0) taper else 0f
                 val px = if (index and 1 == 0) x + inset else x + w - inset
@@ -82,25 +101,25 @@ internal class PourRendering(
         pose.translate(8f, 16.85f, 15.67f)
         box(-0.49f, -0.49f, 0f, 0.98f, 0.98f, 0.65f, 0xffdc9d, material = grain)
         pose.mulPose(Axis.ZP.rotationDegrees((-90 * opening).toFloat()))
-        box(-0.46f, -0.43f, 0.65f, 2.92f, 0.86f, 0.78f, 0xffdeac, material = handle)
+        box(-0.46f, -0.43f, 0.65f, 2.92f, 0.86f, 0.78f, 0xffecaf, material = handle)
         pose.popPose()
     }
 
     fun stopcock(opening: Double) {
         pose.pushPose()
         pose.translate(0f, 9.05f, 0f)
-        box(-0.24f, 0f, -0.24f, 0.48f, 0.72f, 0.48f, 0xffd8a8, material = metal)
+        box(-0.24f, 0f, -0.24f, 0.48f, 0.72f, 0.48f, 0x9c7958, material = grain)
         pose.mulPose(Axis.YP.rotationDegrees((opening * 90).toFloat()))
-        box(-1.12f, 0.72f, -0.28f, 2.24f, 0.52f, 0.56f, 0xffe5bb, material = handle)
+        box(-1.12f, 0.72f, -0.28f, 2.24f, 0.52f, 0.56f, 0xfff8e8, material = valveMaterial())
         pose.popPose()
     }
 
     fun lever(opening: Double) {
         pose.pushPose()
         pose.translate(0f, 9.99f, 0f)
-        box(-0.34f, 0.1f, -0.34f, 0.68f, 0.72f, 0.68f, 0xffcf95, material = metal)
+        box(-0.34f, 0.1f, -0.34f, 0.68f, 0.72f, 0.68f, 0x9c7958, material = grain)
         pose.mulPose(Axis.YP.rotationDegrees((opening * 90).toFloat()))
-        box(-1.16f, 0.82f, -0.36f, 2.32f, 0.64f, 0.72f, 0xffedc3, material = handle)
+        box(-1.16f, 0.82f, -0.36f, 2.32f, 0.64f, 0.72f, 0xfff8e8, material = valveMaterial())
         pose.popPose()
     }
 

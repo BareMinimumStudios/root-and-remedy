@@ -5,7 +5,10 @@
   "textures": {
     "2": "rootandremedy:block/herbalists_distillation_cube",
     "particle": "rootandremedy:block/herbalists_distillation_cube",
-    "brass": "minecraft:block/gold_block"
+    "pipe": "minecraft:block/cut_copper",
+    "elbow": "minecraft:block/copper_bulb",
+    "socket": "minecraft:block/chiseled_copper",
+    "lip": "minecraft:block/copper_door_bottom"
   },
   "elements": [
     {
@@ -13,12 +16,12 @@
       "from": [12.85,7,9],
       "to": [14.05,7.95,13],
       "faces": {
-        "north": {"uv":[4,9,5.200000000000001,9.95],"texture":"#brass"},
-        "east": {"uv":[6,9,10,9.95],"texture":"#brass"},
-        "south": {"uv":[4,9,5.200000000000001,9.95],"texture":"#brass"},
-        "west": {"uv":[6,9,10,9.95],"texture":"#brass"},
-        "up": {"uv":[4,9,5.200000000000001,13],"texture":"#brass"},
-        "down": {"uv":[4,9,5.200000000000001,13],"texture":"#brass"}
+        "north": {"uv":[0,0,4,4],"texture":"#pipe"},
+        "east": {"uv":[2,12,13,16],"texture":"#lip"},
+        "south": {"uv":[0,0,4,4],"texture":"#pipe"},
+        "west": {"uv":[2,12,13,16],"texture":"#lip"},
+        "up": {"uv":[0,1,4,12],"texture":"#lip"},
+        "down": {"uv":[4,3,7,7],"texture":"#elbow"}
       }
     },
     {
@@ -26,12 +29,12 @@
       "from": [12.75,6.4,12.3],
       "to": [14.15,8,13.7],
       "faces": {
-        "north": {"uv":[4,12,5.4,13.6],"texture":"#brass"},
-        "east": {"uv":[4,12,5.399999999999999,13.6],"texture":"#brass"},
-        "south": {"uv":[4,12,5.4,13.6],"texture":"#brass"},
-        "west": {"uv":[4,12,5.399999999999999,13.6],"texture":"#brass"},
-        "up": {"uv":[4,12,5.4,13.399999999999999],"texture":"#brass"},
-        "down": {"uv":[4,12,5.4,13.399999999999999],"texture":"#brass"}
+        "north": {"uv":[0,10,5,16],"texture":"#lip"},
+        "east": {"uv":[10,10,16,16],"texture":"#socket"},
+        "south": {"uv":[0,10,5,16],"texture":"#lip"},
+        "west": {"uv":[10,10,16,16],"texture":"#socket"},
+        "up": {"uv":[0,0,4,4],"texture":"#pipe"},
+        "down": {"uv":[4,3,7,7],"texture":"#elbow"}
       }
     },
     {

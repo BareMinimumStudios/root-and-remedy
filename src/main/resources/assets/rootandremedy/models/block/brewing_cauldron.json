@@ -8,10 +8,13 @@
     "trim": "minecraft:block/dark_oak_planks",
     "brass": "minecraft:block/gold_block",
     "black": "minecraft:block/polished_blackstone",
-    "copper": "minecraft:block/copper_block",
     "bronze": "minecraft:block/exposed_copper",
     "iron": "minecraft:block/iron_block",
-    "steel": "minecraft:block/netherite_block"
+    "steel": "minecraft:block/netherite_block",
+    "pipe": "minecraft:block/cut_copper",
+    "elbow": "minecraft:block/copper_bulb",
+    "socket": "minecraft:block/chiseled_copper",
+    "lip": "minecraft:block/copper_door_bottom"
   },
   "elements": [
     {
@@ -19,12 +22,12 @@
       "from": [3,9.96,16],
       "to": [5,12.24,16.5],
       "faces": {
-        "north": {"uv":[2,4,5.2,7.648],"texture":"#bronze"},
-        "east": {"uv":[2,4,2.8,7.648],"texture":"#bronze"},
-        "south": {"uv":[2,4,5.2,7.648],"texture":"#bronze"},
-        "west": {"uv":[2,4,2.8,7.648],"texture":"#bronze"},
-        "up": {"uv":[2,4,5.2,4.8],"texture":"#bronze"},
-        "down": {"uv":[2,4,5.2,4.8],"texture":"#bronze"}
+        "north": {"uv":[0,10,5,16],"texture":"#socket"},
+        "east": {"uv":[0,10,5,16],"texture":"#lip"},
+        "south": {"uv":[0,0,8,8],"texture":"#socket"},
+        "west": {"uv":[0,10,5,16],"texture":"#lip"},
+        "up": {"uv":[0,0,8,8],"texture":"#pipe"},
+        "down": {"uv":[4,3,7,7],"texture":"#elbow"}
       }
     },
     {
@@ -32,12 +35,12 @@
       "from": [3.4,10.6,16.5],
       "to": [4.6,11.6,18.8],
       "faces": {
-        "north": {"uv":[4,3,5.92,4.6],"texture":"#copper"},
-        "east": {"uv":[4,3,7.68,4.6],"texture":"#copper"},
-        "south": {"uv":[4,3,5.92,4.6],"texture":"#copper"},
-        "west": {"uv":[4,3,7.68,4.6],"texture":"#copper"},
-        "up": {"uv":[4,3,5.92,6.68],"texture":"#copper"},
-        "down": {"uv":[4,3,5.92,6.68],"texture":"#copper"}
+        "north": {"uv":[0,0,4,4],"texture":"#pipe"},
+        "east": {"uv":[2,12,8,16],"texture":"#lip"},
+        "south": {"uv":[0,0,4,4],"texture":"#pipe"},
+        "west": {"uv":[2,12,8,16],"texture":"#lip"},
+        "up": {"uv":[0,1,4,7],"texture":"#lip"},
+        "down": {"uv":[4,3,7,7],"texture":"#elbow"}
       }
     },
     {
@@ -45,12 +48,12 @@
       "from": [3.3,10.0,18.8],
       "to": [4.7,11.7,20.2],
       "faces": {
-        "north": {"uv":[4,3,6.24,5.72],"texture":"#bronze"},
-        "east": {"uv":[4,3,6.24,5.72],"texture":"#bronze"},
-        "south": {"uv":[4,3,6.24,5.72],"texture":"#bronze"},
-        "west": {"uv":[4,3,6.24,5.72],"texture":"#bronze"},
-        "up": {"uv":[4,3,6.24,5.24],"texture":"#bronze"},
-        "down": {"uv":[4,3,6.24,5.24],"texture":"#bronze"}
+        "north": {"uv":[0,10,5,16],"texture":"#lip"},
+        "east": {"uv":[10,10,16,16],"texture":"#socket"},
+        "south": {"uv":[0,10,5,16],"texture":"#lip"},
+        "west": {"uv":[10,10,16,16],"texture":"#socket"},
+        "up": {"uv":[0,0,4,4],"texture":"#pipe"},
+        "down": {"uv":[4,3,7,7],"texture":"#elbow"}
       }
     },
     {
