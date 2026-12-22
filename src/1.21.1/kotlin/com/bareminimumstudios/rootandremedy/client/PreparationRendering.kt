@@ -7,13 +7,18 @@ import com.bareminimumstudios.rootandremedy.station.DryingRack
 import com.bareminimumstudios.rootandremedy.station.Mortar
 import com.mojang.blaze3d.vertex.PoseStack
 import com.mojang.math.Axis
+import java.util.WeakHashMap
 import kotlin.math.PI
+import kotlin.math.abs
 import kotlin.math.cos
 import kotlin.math.sin
+import kotlin.math.sqrt
 import net.minecraft.ChatFormatting
 import net.minecraft.client.Minecraft
 import net.minecraft.client.renderer.MultiBufferSource
+import net.minecraft.client.renderer.Sheets
 import net.minecraft.client.renderer.blockentity.BlockEntityRenderer
+import net.minecraft.client.renderer.texture.TextureAtlasSprite
 import net.minecraft.client.resources.model.BakedModel
 import net.minecraft.network.chat.Component
 import net.minecraft.world.item.ItemDisplayContext
@@ -42,37 +47,86 @@ object PreparationRendering {
 
 class MortarRenderer(private val pestle: () -> BakedModel) : BlockEntityRenderer<Mortar> {
     private var tool = ItemStack.EMPTY
+    private val samples = WeakHashMap<TextureAtlasSprite, List<Pair<Float, Float>>>()
+
+    // Keep only opaque texels from this ingredient, including resource pack replacements.
+    private fun samples(sprite: TextureAtlasSprite) = samples.getOrPut(sprite) {
+        val image = sprite.contents()
+        buildList {
+            for (y in 0..15) for (x in 0..15) {
+                val u = (x + 0.5f) / 16
+                val v = (y + 0.5f) / 16
+                if (!image.isTransparent(0, (u * image.width()).toInt(), (v * image.height()).toInt())) {
+                    add(sprite.getU(u) to sprite.getV(v))
+                }
+            }
+            if (isEmpty()) add(sprite.getU(0.5f) to sprite.getV(0.5f))
+        }
+    }
 
     override fun render(
         mortar: Mortar, partial: Float, pose: PoseStack, buffers: MultiBufferSource, light: Int, overlay: Int
     ) {
         val game = Minecraft.getInstance()
         val level = mortar.level ?: return
-        val progress = ((level.gameTime - mortar.lastStroke + partial) / 3.0).coerceIn(0.0, 1.0)
-        val angle = StationMotion.sweep(mortar.previousSector, mortar.grind.sector, progress)
-        val press = if (mortar.grind.turns == 0) 0.0 else sin(progress * PI)
-        if (!mortar[0].isEmpty) {
-            pose.pushPose()
-            pose.translate(0.5, 0.33, 0.5)
-            pose.mulPose(Axis.XP.rotationDegrees(86f))
-            pose.mulPose(Axis.ZP.rotation((angle * 0.5).toFloat()))
-            val size = (0.26f - 0.009f * mortar.grind.turns).coerceAtLeast(0.14f)
-            pose.scale(size, size, size)
-            game.itemRenderer.renderStatic(mortar[0], ItemDisplayContext.FIXED, light, overlay, pose, buffers, level, 0)
-            pose.popPose()
+        val age = level.gameTime - mortar.lastStroke + partial.toDouble()
+        val loaded = !mortar[0].isEmpty
+        val strokes = mortar.grind.turns
+        val dropping = loaded && strokes == 0
+        val travel = StationMotion.ease(age / 4.0)
+        val angle = if (strokes == 0) -0.75 else
+            StationMotion.sweep(mortar.previousSector, mortar.grind.sector, age / 4.0)
+        val press = if (strokes == 0) 0.0 else sin(PI * (age / 6.0).coerceIn(0.0, 1.0))
+        val drop = if (dropping) 1 - StationMotion.ease(age / 11.0) else 0.0
+        val contact = strokes > 0 && age >= 2.5
+        if (loaded) {
+            val hits = if (contact) strokes else (strokes - 1).coerceAtLeast(0)
+            val fineness = (hits.toDouble() / (3 * mortar.strokesPerStage)).coerceAtMost(1.0)
+            if (hits == 0) {
+                pose.pushPose()
+                pose.translate(0.5 - drop * 0.31, 0.274 + drop * 0.67, 0.5 + drop * 0.45)
+                pose.mulPose(Axis.XP.rotationDegrees((90 - 25 * drop).toFloat()))
+                pose.mulPose(Axis.ZP.rotation((drop * 1.7).toFloat()))
+                pose.scale(0.49f, 0.49f, 0.49f)
+                game.itemRenderer.renderStatic(mortar[0], ItemDisplayContext.FIXED, light, overlay, pose, buffers, level, 0)
+                pose.popPose()
+            } else {
+                val sprite = game.itemRenderer.getModel(mortar[0], level, null, 0).particleIcon
+                val colors = samples(sprite)
+                val vertices = buffers.getBuffer(Sheets.cutoutBlockSheet())
+                val hop = if (contact) sin(PI * ((age - 2.5) / 4).coerceIn(0.0, 1.0)) else 0.0
+                val bits = 12 + (106 * fineness).toInt()
+                val radius = (0.039 - 0.024 * fineness).toFloat()
+                for (i in 0 until bits) {
+                    val spin = i * 2.4 + sin(i * 7.1) * 0.19 + (strokes - 1 + travel) * 0.36 * mortar.grind.direction
+                    val spread = (0.195 + hop * 0.04) * sqrt((i + 0.3) / bits)
+                    val x = (0.5 + spread * cos(spin)).toFloat()
+                    val z = (0.5 + spread * sin(spin)).toFloat()
+                    val y = (0.256 + i * 0.0002 + hop * (0.025 + i % 3 * 0.021)).toFloat()
+                    val (u, v) = colors[(i * 17 + i / 3) % colors.size]
+                    val a = radius * cos(spin).toFloat()
+                    val b = radius * sin(spin).toFloat()
+                    fun corner(dx: Float, dz: Float) {
+                        vertices.addVertex(pose.last(), x + dx, y, z + dz).setColor(-1).setUv(u, v)
+                            .setOverlay(overlay).setLight(light).setNormal(pose.last(), 0f, 1f, 0f)
+                    }
+                    corner(-a + b, -b - a)
+                    corner(-a - b, -b + a)
+                    corner(a - b, b + a)
+                    corner(a + b, b - a)
+                }
+            }
         }
         if (tool.isEmpty) tool = ItemStack(mortar.blockState.block)
+        val radius = if (strokes == 0) 0.21 else 0.185 - press * 0.115
         pose.pushPose()
-        pose.translate(0.5625 + cos(angle) * 0.091, -press * 0.034, 0.4375 + sin(angle) * 0.091)
-        pose.translate(0.4375, 0.31, 0.5625)
-        pose.mulPose(Axis.ZP.rotationDegrees((press * 16 * cos(angle)).toFloat()))
-        pose.mulPose(Axis.XP.rotationDegrees((press * 16 * sin(angle)).toFloat()))
-        pose.translate(-0.4375, -0.31, -0.5625)
+        pose.translate(0.5 + cos(angle) * radius, 0.30 + (if (strokes == 0) 0.0 else 0.17 * (1 - press)) - press * 0.04,
+            0.5 + sin(angle) * radius)
+        pose.mulPose(Axis.YP.rotation(-angle.toFloat()))
+        val lean = 26 - 13 * abs(sin(angle))
+        pose.mulPose(Axis.ZP.rotationDegrees((press * (lean - 5) - lean).toFloat()))
         pose.translate(0.0, 0.5, 0.0)
-        game.itemRenderer.render(
-            tool, ItemDisplayContext.NONE, false,
-            pose, buffers, light, overlay, pestle()
-        )
+        game.itemRenderer.render(tool, ItemDisplayContext.NONE, false, pose, buffers, light, overlay, pestle())
         pose.popPose()
     }
 }
@@ -85,7 +139,7 @@ class RackRenderer : BlockEntityRenderer<DryingRack> {
             val stack = rack[i]
             if (stack.isEmpty) continue
             pose.pushPose()
-            pose.translate(0.125 + i * 0.25, 0.52, 0.5)
+            pose.translate(0.125 + i * 0.25, 0.635, 0.5)
             val time = ((rack.level?.gameTime ?: 0) % 120 + partial) * PI / 60
             val sway = (sin(time + i * 0.9) * 2.5).toFloat()
             pose.translate(0.0, 0.15, 0.0)

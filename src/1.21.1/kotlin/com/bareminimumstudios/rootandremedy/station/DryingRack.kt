@@ -16,6 +16,8 @@ import net.minecraft.world.phys.BlockHitResult
 class DryingRack(pos: BlockPos, state: BlockState) : StationInventory(PreparationStations.rack, pos, state, 4) {
     private val remaining = IntArray(4)
 
+    fun ready(index: Int) = !items[index].isEmpty && remaining[index] == 0
+
     override fun use(level: ServerLevel, player: Player, hit: BlockHitResult) {
         val held = player.mainHandItem
         val index = ((hit.location.x - blockPos.x) * 4).toInt().coerceIn(0, 3)

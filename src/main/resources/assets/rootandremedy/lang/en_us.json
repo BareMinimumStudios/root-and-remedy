@@ -189,5 +189,16 @@
   "brew.rootandremedy.limit.rushed": "Stirring too quickly damaged the mixture. Quality is capped at %s.",
   "brew.rootandremedy.limit.cold": "The mixture stayed too cold. Quality is capped at %s.",
   "brew.rootandremedy.stage": "%1$s · %2$s/%3$s",
-  "brew.rootandremedy.stir_now": "Stir now"
+  "brew.rootandremedy.stir_now": "Stir now",
+  "work.rootandremedy.load": "Select an herb and click the bowl",
+  "work.rootandremedy.grind": "Drag in circles or click quarter turns · Shift-click empty-handed to collect",
+  "work.rootandremedy.brew": "Water bucket · Book to choose · Empty hand to stir · Stick for heat",
+  "work.rootandremedy.rack": "Choose a slot to hang herbs · Collect dry herbs with an empty hand",
+  "work.rootandremedy.hive": "Place a bottle · Open the tap with an empty hand · Take the jar",
+  "work.rootandremedy.still": "Add honey or infusion · Open the valve · Bottle the middle cut",
+  "work.rootandremedy.exit": "Esc · Leave",
+  "work.rootandremedy.dry": "Dry",
+  "work.rootandremedy.drying": "Drying",
+  "work.rootandremedy.pouring": "Filling the jar…",
+  "work.rootandremedy.jar": "Click with an empty hand to take the honey jar"
 }

@@ -8,7 +8,7 @@ Root & Remedy is a companion to Temper & Tang about gathering herbs, preparing i
 
 Pick up stone to learn the mortar and pestle recipe, string for the drying rack, a cauldron for the brewing cauldron, a copper ingot for the alembic and honeycomb for the wooden hive. All five appear in the vanilla crafting book.
 
-When you use a station in first person, the view eases closer while you aim at your work. Look away to pull back. Minecraft’s **FOV Effects** slider controls the strength. Set it to zero to disable the zoom. Other players can watch the tools and ingredients move from their own viewpoint.
+Right-click a station to open its overhead view. A valid item in your hand goes in immediately. Select a hotbar slot by clicking it, scrolling or pressing a number key. Click the station to use that item. Press **Esc** to leave. The world keeps running while you work. Minecraft’s **FOV Effects** slider controls the entry and exit zoom.
 
 ## Growing herbs
 
@@ -18,9 +18,9 @@ The twelve species use vanilla plant textures. Check the item name to distinguis
 
 ## Preparing ingredients
 
-Right-click one of four positions along a drying rack to hang an herb. Use an empty hand to take it down when dry. Sneak to take it early. The timers advance while the rack is loaded.
+Right-click one of four positions along a drying rack to hang an herb. Use an empty hand to take it down when dry. Shift-click to take it early. The timers advance while the rack is loaded.
 
-Place one ingredient in a mortar. Right-click around the bowl in quarter turns. Pick either direction and keep it steady. Reversing costs accuracy. Each grade takes two strokes for flowers, three for leaves, four for reagents and five for roots. Stop at coarse, medium or fine and sneak with an empty hand to collect it. Extra strokes past fine permanently reduce accuracy. Dry first when a recipe needs both steps.
+Place one ingredient in a mortar. Hold and drag the pestle around the bowl or click in quarter turns. Pick either direction and keep it steady. Reversing costs accuracy. Each grade takes two strokes for flowers, three for leaves, four for reagents and five for roots. Stop at coarse, medium or fine and Shift-click the bowl with an empty hand to collect it. Extra strokes past fine permanently reduce accuracy. Dry first when a recipe needs both steps.
 
 Datapacks can change these rules in `data/<namespace>/rootandremedy/ingredient/`. Higher priority wins when ingredients overlap.
 
@@ -35,7 +35,7 @@ Run `/rootandremedy recipes` and click a name for its ingredients and timing. Tr
 
 A stick cycles the burner through 50, 65, 80, 95 and off. Heat takes time to rise or fall. The recipe lists the temperature change when each ingredient goes in. Start cooling early if the next stage needs lower heat, especially before adding honey.
 
-The technique score measures the whole batch. A serious mistake can cap its grade even with a high score. Three stirs at half the target interval or faster in a single stage cap the batch at Crude. The same cap applies if the mixture stays more than 10 degrees below target throughout the scored part of a stage. Watch chat for warnings about temperature, stirring and ingredient order. Sneak with an empty hand to discard a batch.
+The technique score measures the whole batch. A serious mistake can cap its grade even with a high score. Three stirs at half the target interval or faster in a single stage cap the batch at Crude. The same cap applies if the mixture stays more than 10 degrees below target throughout the scored part of a stage. Watch chat for warnings about temperature, stirring and ingredient order. Shift-click with an empty hand to discard a batch.
 
 Before adding the first ingredient, use a book to cycle unlocked recipes. An empty hand cycles available batch sizes. Levels 25, 50 and 75 unlock doubles, triples and quadruples when a loaded recipe supports them. A double batch needs two of every ingredient and more frequent stirring.
 

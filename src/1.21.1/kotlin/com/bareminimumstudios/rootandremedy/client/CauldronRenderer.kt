@@ -34,6 +34,20 @@ class CauldronRenderer(private val stirrer: () -> BakedModel) : BlockEntityRende
             val wave = (force * 0.02 + splash * 0.014)
             liquidSurface(pose, buffers, light, overlay, pot.color, height, 0.125f, 0.125f, 0.875f, 0.875f,
                 (wave * cos(turn)).toFloat(), (wave * sin(turn)).toFloat())
+            if (pot.active && (time > 25 || force > 0.0)) {
+                // Foam travels with the paddle, then drifts as its wake settles.
+                val foam = (pot.color and 0xfefefe) / 2 + 0x7f7f7f
+                for (i in 0..8) {
+                    val phase = (time + i * 11) % 33 / 33
+                    val orbit = 0.10 + (i * 7 % 9) * 0.021
+                    val angle = i * 2.4 - turn + time * 0.026
+                    val x = (0.5 + orbit * cos(angle)).toFloat()
+                    val z = (0.5 + orbit * sin(angle)).toFloat()
+                    val y = height + 0.002f + (wave * orbit * cos(angle - turn) / 0.375).toFloat()
+                    val r = (sin(phase * PI) * (0.009 + force * 0.009)).toFloat()
+                    liquidSurface(pose, buffers, light, overlay, foam, y, x - r, z - r, x + r, z + r)
+                }
+            }
             if (pot.active && !pot.ingredient.isEmpty && time < 72) {
                 val flight = (time / 8).coerceAtMost(1.0)
                 val sink = StationMotion.ease((time - 30) / 42)

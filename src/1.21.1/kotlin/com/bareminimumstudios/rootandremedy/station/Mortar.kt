@@ -24,7 +24,8 @@ class Mortar(pos: BlockPos, state: BlockState) : StationInventory(PreparationSta
     var lastStroke = -1L
         private set
     private var owner: UUID? = null
-    private var strokesPerStage = 3
+    var strokesPerStage = 3
+        private set
 
     private fun preserveGrind() {
         if (grind.turns == 0 || items[0].isEmpty) return

@@ -13,7 +13,7 @@ object PreparationStations {
 
     val blocks = linkedMapOf(
         "mortar_and_pestle" to {
-            Workstation(BlockBehaviour.Properties.ofFullCopy(Blocks.STONE), Block.box(5.0, 0.0, 5.0, 11.0, 7.0, 11.0), ::Mortar)
+            Workstation(BlockBehaviour.Properties.ofFullCopy(Blocks.STONE), Block.box(1.0, 0.0, 1.0, 15.0, 9.0, 15.0), ::Mortar)
         },
         "brewing_cauldron" to {
             Workstation(BlockBehaviour.Properties.ofFullCopy(Blocks.CAULDRON),

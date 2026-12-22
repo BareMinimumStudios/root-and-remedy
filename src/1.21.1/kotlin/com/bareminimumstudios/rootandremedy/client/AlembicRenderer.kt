@@ -14,9 +14,16 @@ class AlembicRenderer : BlockEntityRenderer<Alembic> {
     override fun render(
         still: Alembic, partial: Float, pose: PoseStack, buffers: MultiBufferSource, light: Int, overlay: Int
     ) {
-        if (!still.collecting) return
+        if (!still.active) return
         val level = still.level ?: return
         val cycle = (level.gameTime % 12 + partial) / 12f
+        val pulse = 0.014f * sin(cycle * 3.141593f)
+        liquidSurface(pose, buffers, light, overlay, still.color, 0.598f,
+            0.18f - pulse, 0.39f - pulse, 0.395f + pulse, 0.61f + pulse)
+        if (!still.collecting) return
+        val front = 0.46f + cycle * 0.29f
+        liquidSurface(pose, buffers, light, overlay, still.color, 0.515f, front, 0.465f, front + 0.035f, 0.49f)
+        liquidSurface(pose, buffers, light, overlay, still.color, 0.535f, 0.81f, 0.47f, 0.87f, 0.53f)
         val height = 0.39f - cycle * cycle * 0.18f
         val spread = 0.012f * sin(cycle * 3.141593f)
         liquidSurface(pose, buffers, light, overlay, still.color, height, 0.825f, 0.485f, 0.855f, 0.515f)

@@ -111,6 +111,18 @@ def verify_apothecary(jar):
     data = f"data/{MOD_ID}/"
     assets = f"assets/{MOD_ID}/"
     names = json.loads(jar.read(assets + "lang/en_us.json"))
+    for tool in ("pestle", "stirrer"):
+        jar.getinfo(assets + f"models/block/{tool}.json")
+
+    # A solid block across the opening would hide the ingredient and the moving pestle.
+    mortar = json.loads(jar.read(assets + "models/block/mortar_and_pestle.json"))["elements"]
+    rim = max(part["to"][1] for part in mortar)
+    for x, z in ((8, 8), (5, 8), (11, 8), (8, 5), (8, 11)):
+        floor = max((part["to"][1] for part in mortar
+                     if part["from"][0] <= x <= part["to"][0] and part["from"][2] <= z <= part["to"][2]),
+                    default=0)
+        require(0 < floor <= 4 and floor < rim, f"Mortar floor missing or obstructed at {x}, {z}")
+
     stations = ("mortar_and_pestle", "drying_rack", "brewing_cauldron", "alembic", "wooden_hive")
     for station in stations:
         for path in (f"recipe/{station}", f"loot_table/blocks/{station}"):
@@ -155,7 +167,7 @@ def verify(loader):
     with ZipFile(path) as jar:
         require(jar.testzip() is None, f"Damaged jar: {path.name}")
         mixins = json.loads(jar.read(f"{MOD_ID}.mixins.json"))
-        for mixin in mixins["mixins"]:
+        for mixin in mixins["mixins"] + mixins["client"]:
             jar.getinfo(f"{PACKAGE}/mixin/{mixin}.class")
         verify_herbs(jar)
         verify_apothecary(jar)

@@ -4,7 +4,8 @@
 
 ### Added
 
-- Workstations ease into a closer first-person view. Adjust the strength with FOV Effects.
+- All five stations open in a straight overhead view. Select hotbar items directly and press Esc to leave. FOV Effects adjusts the zoom.
+- The enlarged mortar holds ingredients inside a recessed bowl. Drag the pestle around the rim or click in quarter turns to grind the herb into smaller pieces.
 - Watch herbs drop into the cauldron, follow the stirrer and sink. A stage indicator shows when to stir. The pestle follows the arc of each stroke.
 - Brew Clear Sight at level 20 and Wayfarer’s Tonic at 25. Later unlocks include Miner’s Remedy, Highstep, Cavern Sight and Undertow.
 - Check the next unlock with `/rootandremedy mastery`. Recipe guides flag delicate stages and lower scorch limits.
