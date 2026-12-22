@@ -1,0 +1,78 @@
+{
+  "kind": "tonic",
+  "mastery": 65,
+  "difficulty": 65,
+  "effect": "minecraft:jump_boost",
+  "duration": 900,
+  "amplifier": 1,
+  "color": 8567113,
+  "yield": 1,
+  "max_batch": 1,
+  "additions": [
+    {
+      "ingredient": {
+        "tag": "c:herbs/yarrow"
+      },
+      "dried": true,
+      "grind": 1,
+      "step": {
+        "temperature": 50,
+        "ticks": 240,
+        "window": 12,
+        "stir_interval": 27,
+        "reaction": 0
+      }
+    },
+    {
+      "ingredient": {
+        "item": "minecraft:rabbit_foot"
+      },
+      "step": {
+        "temperature": 65,
+        "ticks": 240,
+        "window": 11,
+        "stir_interval": 24,
+        "reaction": -4
+      }
+    },
+    {
+      "ingredient": {
+        "item": "minecraft:phantom_membrane"
+      },
+      "step": {
+        "temperature": 80,
+        "ticks": 220,
+        "window": 10,
+        "stir_interval": 22,
+        "reaction": 3
+      }
+    },
+    {
+      "ingredient": {
+        "item": "minecraft:glowstone_dust"
+      },
+      "step": {
+        "temperature": 95,
+        "ticks": 240,
+        "window": 10,
+        "stir_interval": 20,
+        "reaction": 7
+      }
+    },
+    {
+      "ingredient": {
+        "item": "rootandremedy:honey_jar"
+      },
+      "step": {
+        "temperature": 80,
+        "ticks": 220,
+        "window": 10,
+        "stir_interval": 19,
+        "reaction": -6,
+        "scorch_margin": 12,
+        "missed_stirs": 1
+      },
+      "honey": "rootandremedy:meadow"
+    }
+  ]
+}

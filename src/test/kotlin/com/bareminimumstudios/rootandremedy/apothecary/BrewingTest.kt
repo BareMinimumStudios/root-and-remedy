@@ -80,6 +80,33 @@ class BrewingTest {
     }
 
     @Test
+    fun `a cold addition can still scorch over a hot burner`() {
+        val forestHoney = BrewStep(65, 180, 10, 18, -4)
+        val spirit = BrewStep(50, 180, 10, 22, -8, scorchMargin = 12, missedStirs = 1)
+        fun finish(coolingLead: Int): Result {
+            val batch = Brewing(1)
+            batch.add(forestHoney, 100)
+            batch.heat = 650
+            batch.flame = 650
+            batch.fire = 2
+            fun simmer(step: BrewStep) {
+                repeat(step.ticks) {
+                    batch.tick(step)
+                    val cooling = step == spirit || batch.elapsed > step.ticks - coolingLead
+                    if (cooling && batch.fire != 1 && batch.elapsed % 4 == 0) batch.adjustFire()
+                    if (batch.sinceStir == step.interval) batch.stir(step)
+                }
+            }
+            simmer(forestHoney)
+            batch.add(spirit, 100, forestHoney)
+            simmer(spirit)
+            return batch.finish(spirit, Scoring())
+        }
+        assertEquals(Quality.CRUDE, finish(0).quality)
+        assertEquals(Quality.MASTERWORK, finish(36).quality)
+    }
+
+    @Test
     fun `the garden antidote rewards pre-cooling before honey`() {
         fun run(preCool: Boolean): Result {
             val batch = Brewing(1)

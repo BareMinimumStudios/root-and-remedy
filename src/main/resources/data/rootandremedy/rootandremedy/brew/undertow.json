@@ -1,0 +1,128 @@
+{
+  "kind": "tincture",
+  "mastery": 95,
+  "difficulty": 95,
+  "effect": "minecraft:dolphins_grace",
+  "duration": 1200,
+  "color": 2662044,
+  "yield": 1,
+  "max_batch": 1,
+  "additions": [
+    {
+      "ingredient": {
+        "tag": "c:herbs/thyme"
+      },
+      "dried": true,
+      "grind": 1,
+      "step": {
+        "temperature": 50,
+        "ticks": 280,
+        "window": 10,
+        "stir_interval": 24,
+        "reaction": 0
+      }
+    },
+    {
+      "ingredient": {
+        "item": "minecraft:kelp"
+      },
+      "dried": true,
+      "grind": 2,
+      "step": {
+        "temperature": 65,
+        "ticks": 280,
+        "window": 9,
+        "stir_interval": 21,
+        "reaction": -6
+      }
+    },
+    {
+      "ingredient": {
+        "item": "minecraft:blue_orchid"
+      },
+      "dried": true,
+      "grind": 2,
+      "step": {
+        "temperature": 80,
+        "ticks": 280,
+        "window": 9,
+        "stir_interval": 20,
+        "reaction": 3
+      }
+    },
+    {
+      "ingredient": {
+        "item": "minecraft:amethyst_shard"
+      },
+      "grind": 2,
+      "step": {
+        "temperature": 95,
+        "ticks": 280,
+        "window": 8,
+        "stir_interval": 18,
+        "reaction": 7
+      }
+    },
+    {
+      "ingredient": {
+        "item": "minecraft:nautilus_shell"
+      },
+      "step": {
+        "temperature": 80,
+        "ticks": 280,
+        "window": 8,
+        "stir_interval": 20,
+        "reaction": -7,
+        "scorch_margin": 12
+      }
+    },
+    {
+      "ingredient": {
+        "item": "minecraft:prismarine_crystals"
+      },
+      "step": {
+        "temperature": 65,
+        "ticks": 280,
+        "window": 8,
+        "stir_interval": 17,
+        "reaction": 2,
+        "scorch_margin": 16,
+        "missed_stirs": 1
+      }
+    },
+    {
+      "ingredient": {
+        "item": "rootandremedy:honey_jar"
+      },
+      "step": {
+        "temperature": 65,
+        "ticks": 280,
+        "window": 8,
+        "stir_interval": 19,
+        "reaction": -5,
+        "scorch_margin": 12,
+        "missed_stirs": 1
+      },
+      "honey": "rootandremedy:orchid"
+    },
+    {
+      "ingredient": {
+        "item": "rootandremedy:spirit"
+      },
+      "step": {
+        "temperature": 50,
+        "ticks": 280,
+        "window": 8,
+        "stir_interval": 16,
+        "reaction": -10,
+        "scorch_margin": 11,
+        "missed_stirs": 1
+      }
+    }
+  ],
+  "cuts": [
+    220,
+    480,
+    8
+  ]
+}

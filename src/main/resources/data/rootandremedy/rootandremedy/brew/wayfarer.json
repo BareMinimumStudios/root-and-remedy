@@ -1,0 +1,78 @@
+{
+  "kind": "tonic",
+  "mastery": 25,
+  "difficulty": 24,
+  "effect": "minecraft:speed",
+  "duration": 1800,
+  "color": 11848310,
+  "yield": 1,
+  "max_batch": 2,
+  "additions": [
+    {
+      "ingredient": {
+        "tag": "c:herbs/mint"
+      },
+      "dried": true,
+      "grind": 1,
+      "step": {
+        "temperature": 50,
+        "ticks": 280,
+        "window": 15,
+        "stir_interval": 30,
+        "reaction": 0
+      }
+    },
+    {
+      "ingredient": {
+        "item": "minecraft:dandelion"
+      },
+      "grind": 0,
+      "step": {
+        "temperature": 65,
+        "ticks": 260,
+        "window": 14,
+        "stir_interval": 26,
+        "reaction": -4
+      }
+    },
+    {
+      "ingredient": {
+        "item": "minecraft:sugar"
+      },
+      "step": {
+        "temperature": 80,
+        "ticks": 260,
+        "window": 13,
+        "stir_interval": 24,
+        "reaction": 6
+      }
+    },
+    {
+      "ingredient": {
+        "item": "rootandremedy:honey_jar"
+      },
+      "step": {
+        "temperature": 65,
+        "ticks": 260,
+        "window": 12,
+        "stir_interval": 22,
+        "reaction": -6
+      },
+      "honey": "rootandremedy:meadow"
+    },
+    {
+      "ingredient": {
+        "item": "minecraft:sweet_berries"
+      },
+      "step": {
+        "temperature": 50,
+        "ticks": 260,
+        "window": 12,
+        "stir_interval": 20,
+        "reaction": 3,
+        "scorch_margin": 17,
+        "missed_stirs": 1
+      }
+    }
+  ]
+}

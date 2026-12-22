@@ -74,7 +74,7 @@
   "brew.rootandremedy.finish": "%1$s · Technique %2$s%% · +%3$s XP · %4$s doses left",
   "brew.rootandremedy.now": "Now",
   "brew.rootandremedy.status": "Flame %1$s · %2$s/%3$s° · Stir in %4$ss · %5$s %6$s",
-  "brew.rootandremedy.guide": "%1$s · Level %2$s · %3$s doses · Batch up to ×%4$s",
+  "brew.rootandremedy.guide": "%1$s · Level %2$s · Base yield ×%3$s · Batch limit ×%4$s",
   "brew.rootandremedy.step": "%1$s · %2$s° · Heat change %5$s° · Stir every %3$s s for %4$s s (±%6$s s)",
   "brew.rootandremedy.missing": "Unknown preparation.",
   "block.rootandremedy.alembic": "Alembic",
@@ -173,5 +173,17 @@
   "brew.rootandremedy.unavailable": "Ingredient unavailable",
   "alembic.rootandremedy.spoiled": "Distillation failed. The collection window expired or the recipe changed.",
   "tooltip.rootandremedy.instant": "%1$s %2$s · Instant",
-  "use.rootandremedy.restricted": "This server restricts direct use of that preparation."
+  "use.rootandremedy.restricted": "This server restricts direct use of that preparation.",
+  "brew.rootandremedy.clear_sight": "Clear Sight Antidote",
+  "brew.rootandremedy.wayfarer": "Wayfarer's Tonic",
+  "brew.rootandremedy.miners_remedy": "Miner's Remedy",
+  "brew.rootandremedy.highstep": "Highstep Tonic",
+  "brew.rootandremedy.cavern_sight": "Cavern Sight Tincture",
+  "brew.rootandremedy.undertow": "Undertow Tincture",
+  "command.rootandremedy.next": "Level %1$s unlocks %2$s",
+  "command.rootandremedy.master": "Apothecary level %s · Mastery complete",
+  "brew.rootandremedy.scorch": " · Scorches above %s°",
+  "brew.rootandremedy.delicate": " · Avoid missing a stir",
+  "tag.item.rootandremedy.bases.honey": "Honey Bottles and Jars",
+  "tag.item.rootandremedy.restricted_consumables": "Restricted Consumables"
 }

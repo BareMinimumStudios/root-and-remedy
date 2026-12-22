@@ -4,6 +4,8 @@
 
 ### Added
 
+- Brew Clear Sight at level 20 and Wayfarer’s Tonic at 25. Later unlocks include Miner’s Remedy, Highstep, Cavern Sight and Undertow.
+- Check the next unlock with `/rootandremedy mastery`. Recipe guides flag delicate stages and lower scorch limits.
 - Strict mode can optionally prevent players from drinking or throwing restricted potions and using selected modded consumables.
 - Pick up common ingredients to unlock the five workstation recipes in the vanilla recipe book.
 - Root & Remedy runs on Minecraft 1.21.1 with Fabric or NeoForge.

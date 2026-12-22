@@ -1,0 +1,79 @@
+{
+  "kind": "antidote",
+  "mastery": 50,
+  "difficulty": 50,
+  "effect": "minecraft:mining_fatigue",
+  "duration": 0,
+  "color": 11379649,
+  "yield": 1,
+  "max_batch": 1,
+  "additions": [
+    {
+      "ingredient": {
+        "item": "minecraft:amethyst_shard"
+      },
+      "grind": 2,
+      "step": {
+        "temperature": 50,
+        "ticks": 260,
+        "window": 13,
+        "stir_interval": 29,
+        "reaction": 0
+      }
+    },
+    {
+      "ingredient": {
+        "tag": "c:herbs/rosemary"
+      },
+      "dried": true,
+      "grind": 1,
+      "step": {
+        "temperature": 65,
+        "ticks": 240,
+        "window": 12,
+        "stir_interval": 26,
+        "reaction": -5
+      }
+    },
+    {
+      "ingredient": {
+        "tag": "c:herbs/ginseng"
+      },
+      "dried": true,
+      "grind": 2,
+      "step": {
+        "temperature": 80,
+        "ticks": 260,
+        "window": 12,
+        "stir_interval": 23,
+        "reaction": 4
+      }
+    },
+    {
+      "ingredient": {
+        "item": "minecraft:milk_bucket"
+      },
+      "step": {
+        "temperature": 65,
+        "ticks": 240,
+        "window": 11,
+        "stir_interval": 21,
+        "reaction": -13
+      }
+    },
+    {
+      "ingredient": {
+        "item": "rootandremedy:honey_jar"
+      },
+      "step": {
+        "temperature": 50,
+        "ticks": 240,
+        "window": 11,
+        "stir_interval": 22,
+        "reaction": -5,
+        "scorch_margin": 14
+      },
+      "honey": "rootandremedy:mountain"
+    }
+  ]
+}

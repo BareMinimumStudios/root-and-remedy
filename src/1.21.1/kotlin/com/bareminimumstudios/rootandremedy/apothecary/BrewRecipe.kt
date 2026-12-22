@@ -29,8 +29,15 @@ data class Addition(
         IngredientBridge.accepts(stack) && ingredient.test(stack) && (stack.get(RemedyComponents.dried) == true) == dried &&
             (stack.get(RemedyComponents.ground)?.consistency?.ordinal ?: -1) == grind
 
-    fun instructions() = Component.translatable("brew.rootandremedy.step", description(),
-        step.temperature, step.interval / 20f, step.ticks / 20f, step.reaction, step.window / 20f)
+    fun instructions(): Component {
+        val line = Component.translatable("brew.rootandremedy.step", description(),
+            step.temperature, step.interval / 20f, step.ticks / 20f, step.reaction, step.window / 20f)
+        if (step.scorchMargin < 18) {
+            line.append(Component.translatable("brew.rootandremedy.scorch", step.temperature + step.scorchMargin))
+        }
+        if (step.missedStirs == 1) line.append(Component.translatable("brew.rootandremedy.delicate"))
+        return line
+    }
 
     fun description(): Component {
         if (variety != null) return Component.translatableWithFallback(variety.toLanguageKey("honey"), variety.path)

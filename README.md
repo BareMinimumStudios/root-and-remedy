@@ -39,6 +39,21 @@ Before adding the first ingredient, use a book to cycle unlocked recipes. An emp
 
 The cauldron reserves setup and bottling for 30 seconds after each action. Active batches continue while the chunk is ticking. By default a missed final prompt leaves a minute to salvage the mixture. Changing an active recipe during a datapack reload spoils that batch. Finished doses keep their properties. The shared medicine cooldown defaults to 12 seconds of server time and survives reconnects.
 
+## Mastery milestones
+
+Use `/rootandremedy mastery` to see the next unlock. Click a recipe name for its stages. The table shows effects at Standard quality.
+
+| Level | Preparation | Effect | Technique |
+| --- | --- | --- | --- |
+| 20 | Clear Sight Antidote | Removes Blindness | Cool the mixture before adding the blue orchid. |
+| 25 | Wayfarer's Tonic | Speed I for 90 seconds | Use Meadow Honey and keep stirring as the mixture cools. |
+| 50 | Miner's Remedy | Removes Mining Fatigue | Grind amethyst fine, then use milk and Mountain Honey to bring the heat down. |
+| 65 | Highstep Tonic | Jump Boost II for 45 seconds | Bring the mixture to 95° and start cooling before the honey goes in. |
+| 70 | Cavern Sight Tincture | Night Vision for 5 minutes | Watch the heat when adding glow ink, then make both cuts in the alembic. |
+| 95 | Undertow Tincture | Dolphin’s Grace for 60 seconds | Prepare eight additions, including a nautilus shell and Orchid Honey. Both cuts have a 0.4-second tolerance. |
+
+The first two recipes allow double batches. The later four each yield one dose. Antidotes leave other effects intact. Timing and quality still matter when you have mastered a recipe.
+
 ## Distilling tinctures
 
 At level 15, put a honey bottle or honey jar in the alembic. Open the valve with an empty hand when prompted, then collect the spirit with a glass bottle at the second prompt. Both actions affect purity. Use the spirit in a tincture recipe, then run the unfinished infusion through the alembic. Tinctures earn XP on collection. Missing either cut can spoil the dose.

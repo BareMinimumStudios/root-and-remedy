@@ -1,0 +1,64 @@
+{
+  "kind": "antidote",
+  "mastery": 20,
+  "difficulty": 18,
+  "effect": "minecraft:blindness",
+  "duration": 0,
+  "color": 9548492,
+  "yield": 2,
+  "max_batch": 2,
+  "additions": [
+    {
+      "ingredient": {
+        "tag": "c:herbs/lavender"
+      },
+      "dried": true,
+      "grind": 1,
+      "step": {
+        "temperature": 50,
+        "ticks": 280,
+        "window": 15,
+        "stir_interval": 32,
+        "reaction": 0
+      }
+    },
+    {
+      "ingredient": {
+        "item": "minecraft:cornflower"
+      },
+      "grind": 0,
+      "step": {
+        "temperature": 65,
+        "ticks": 260,
+        "window": 14,
+        "stir_interval": 28,
+        "reaction": -3
+      }
+    },
+    {
+      "ingredient": {
+        "item": "minecraft:glow_berries"
+      },
+      "step": {
+        "temperature": 65,
+        "ticks": 280,
+        "window": 14,
+        "stir_interval": 26,
+        "reaction": 5
+      }
+    },
+    {
+      "ingredient": {
+        "item": "minecraft:blue_orchid"
+      },
+      "step": {
+        "temperature": 50,
+        "ticks": 260,
+        "window": 13,
+        "stir_interval": 24,
+        "reaction": 2,
+        "scorch_margin": 16
+      }
+    }
+  ]
+}

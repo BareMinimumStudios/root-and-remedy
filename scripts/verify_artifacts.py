@@ -88,6 +88,25 @@ def verify_herbs(jar):
         jar.getinfo(data + f"neoforge/biome_modifier/patch_{name}.json")
 
 
+def verify_progression(recipes):
+    # Optional partners must never be required to bridge a gap in the base game.
+    core = {key: recipe for key, recipe in recipes.items() if "requires_item" not in recipe}
+    unlocks = {recipe["mastery"] for recipe in core.values()}
+    missing = {1, *range(15, 101, 5)} - unlocks
+    require(not missing, f"Missing standalone mastery milestones: {sorted(missing)}")
+    for name, level in {"clear_sight": 20, "wayfarer": 25, "miners_remedy": 50, "highstep": 65,
+                        "cavern_sight": 70, "undertow": 95}.items():
+        recipe = core.get(name)
+        require(recipe and recipe["mastery"] == level, f"Expected {name} at level {level}")
+    wayfarer = core["wayfarer"]
+    require(wayfarer["effect"] == "minecraft:speed" and wayfarer.get("amplifier", 0) == 0
+            and wayfarer["duration"] > core["fleetfoot"]["duration"]
+            and any(step.get("honey") == f"{MOD_ID}:meadow" for step in wayfarer["additions"]),
+            "Wayfarer's Tonic needs Meadow Honey and extended Speed I")
+    require(core["clear_sight"]["kind"] == "antidote" and core["clear_sight"]["effect"] == "minecraft:blindness",
+            "Clear Sight must remove Blindness")
+
+
 def verify_apothecary(jar):
     data = f"data/{MOD_ID}/"
     assets = f"assets/{MOD_ID}/"
@@ -107,7 +126,12 @@ def verify_apothecary(jar):
             jar.getinfo(assets + path + ".json")
         for kind in ("block", "guide"):
             require(f"{kind}.{MOD_ID}.{station}" in names, f"Missing {kind} for {station}")
+    recipes = {}
+    item_tags = data + "tags/item/"
     for path in jar.namelist():
+        if path.startswith(item_tags) and path.endswith(".json"):
+            tag = path.removeprefix(item_tags).removesuffix(".json").replace("/", ".")
+            require(f"tag.item.{MOD_ID}.{tag}" in names, f"Missing item tag translation for {tag}")
         for category in ("brew", "honey"):
             if not path.startswith(data + f"{MOD_ID}/{category}/") or not path.endswith(".json"):
                 continue
@@ -115,11 +139,13 @@ def verify_apothecary(jar):
             require(f"{category}.{MOD_ID}.{name}" in names, f"Missing translation for {name}")
             if category == "brew":
                 recipe = json.loads(jar.read(path))
+                recipes[name] = recipe
                 jar.getinfo(assets + f"models/item/{recipe['kind']}.json")
                 for step in recipe["additions"]:
                     if "honey" in step:
                         variety = step["honey"].split(":")[1]
                         jar.getinfo(data + f"{MOD_ID}/honey/{variety}.json")
+    verify_progression(recipes)
     for viewer in ("Emi", "Jei", "Rei"):
         jar.getinfo(f"{PACKAGE}/compat/viewer/Remedy{viewer}Plugin.class")
 
