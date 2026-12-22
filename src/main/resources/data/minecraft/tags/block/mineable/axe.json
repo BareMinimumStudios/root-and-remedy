@@ -2,6 +2,8 @@
   "replace": false,
   "values": [
     "rootandremedy:drying_rack",
-    "rootandremedy:wooden_hive"
+    "rootandremedy:wooden_hive",
+    "rootandremedy:mushroom_log_hive",
+    "rootandremedy:birch_hive"
   ]
 }

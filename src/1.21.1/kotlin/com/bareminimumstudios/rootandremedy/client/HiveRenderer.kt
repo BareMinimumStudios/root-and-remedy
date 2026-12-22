@@ -3,6 +3,7 @@ package com.bareminimumstudios.rootandremedy.client
 import com.bareminimumstudios.rootandremedy.apothecary.RemedyComponents
 import com.bareminimumstudios.rootandremedy.apothecary.StationMotion
 import com.bareminimumstudios.rootandremedy.apothecary.Vessel
+import com.bareminimumstudios.rootandremedy.station.PreparationStations
 import com.bareminimumstudios.rootandremedy.station.WoodenHive
 import com.mojang.blaze3d.vertex.PoseStack
 import com.mojang.math.Axis
@@ -24,20 +25,23 @@ class HiveRenderer : BlockEntityRenderer<WoodenHive> {
     override fun render(
         hive: WoodenHive, partial: Float, pose: PoseStack, buffers: MultiBufferSource, light: Int, overlay: Int
     ) {
-        val now = hive.level?.gameTime ?: return
+        val level = hive.level ?: return
+        val now = level.gameTime
         val progress = if (hive.dispensing) hive.progress(now, partial) else 0f
-        val valve = StationMotion.ease(progress * 14.0) - StationMotion.ease((progress - 0.82) * 12)
+        val valve = StationMotion.ease(progress * 14.0) - StationMotion.ease((progress - 0.91) * 12)
         pose.pushPose()
         pose.scale(0.0625f, 0.0625f, 0.0625f)
-        hood(pose, buffers, light, overlay)
+        if (hive.blockState.`is`(PreparationStations.block("wooden_hive"))) hood(pose, buffers, light, overlay)
         val tap = PourRendering(pose, buffers, light, overlay)
         val drained = ((progress - 0.06f) / 0.81f).coerceIn(0f, 1f)
         val height = hive.fullness * 0.9f * (1 - drained)
         tap.box(3.25f, 11.25f, 14.13f, 9.5f, height, 0.81f, hive.color, true)
-        pose.pushPose()
-        pose.translate(8f, 0f, 17.5f)
-        tap.lever(valve, true)
-        pose.popPose()
+        tap.hiveHandle(valve)
+        if (height > 0.2f) {
+            val glint = JarMaterial.tone(hive.color, 234)
+            tap.box(4.2f, 11.25f + height * 0.58f, 14.94f, 1.62f, height * 0.19f, 0.05f, glint)
+            tap.box(9.45f, 11.25f + height * 0.32f, 14.94f, 2.14f, height * 0.21f, 0.05f, glint)
+        }
         pose.pushPose()
         if (!hive[0].isEmpty) {
             val full = hive[0].has(RemedyComponents.honey)
@@ -49,7 +53,9 @@ class HiveRenderer : BlockEntityRenderer<WoodenHive> {
         }
         pose.popPose()
         window(pose, buffers, light, overlay)
-        if (hive.residents > 0 && hive.level?.isDay == true && hive.level?.isRaining == false) {
+        // A wall behind the entrance obstructs the flight path.
+        if (hive.residents > 0 && level.isDay && !level.isRaining &&
+            !level.getBlockState(hive.blockPos.north()).isSolidRender(level, hive.blockPos.north())) {
             for (index in 0 until hive.residents) {
                 visitor(pose, buffers, light, overlay, now, partial, hive.blockPos.asLong(), index)
             }
@@ -77,25 +83,26 @@ class HiveRenderer : BlockEntityRenderer<WoodenHive> {
         val time = clock % period + partial
         if (time >= span) return
         val side = if (noise() < 0.5) 1 else -1
-        val reach = 6.4 + noise() * 3.4
-        val spread = 1.35 + noise() * 2.5
-        val height = 1.7 + noise() * 3.3
+        val reach = 10.5 + noise() * 3.4
+        val spread = 5.1 + noise() * 4.5
+        val height = 1.4 + noise() * 4.6
         val phase = noise() * PI * 2
         val t = time / span.toDouble()
         val arc = PI * t
         val distance = sin(arc)
-        val lift = StationMotion.ease((distance - 0.47) / 0.48)
+        val lift = StationMotion.ease((distance - 0.41) / 0.55)
         val sway = sin(arc * 3 + phase)
-        val x = 8 + side * (4.15 + lift * (spread + 1.25 * sway))
-        val z = 10.38 + reach * distance + lift * sin(arc * 4 + phase)
-        val y = 5.06 + lift * (height + 0.55 * sin(time * 0.17 + phase))
+        val lane = (index - 1) * 0.97
+        val x = 8 + lane + side * lift * (spread + 1.45 * sway)
+        val z = 4.6 - reach * distance - lift * sin(arc * 4 + phase)
+        val y = 9.25 + lift * (height + 0.61 * sin(time * 0.17 + phase))
         val turn = StationMotion.ease((t - 0.32) / 0.36)
-        val yaw = (180 + side * (180 * turn - 33 * lift * cos(arc * 3 + phase)))
+        val yaw = side * (-180 * turn - 36 * lift * cos(arc * 3 + phase))
         pose.pushPose()
         pose.translate(x, y, z)
         pose.mulPose(Axis.YP.rotationDegrees(yaw.toFloat()))
         pose.mulPose(Axis.ZP.rotationDegrees((lift * 11 * sway).toFloat()))
-        val size = (2.68 * StationMotion.ease((z - 10.38) / 1.1)).toFloat()
+        val size = (1.86 * StationMotion.ease((4.6 - z) / 1.4)).toFloat()
         if (size > 0.01f) {
             pose.scale(size, -size, size)
             bee.y = 0f
@@ -120,20 +127,20 @@ class HiveRenderer : BlockEntityRenderer<WoodenHive> {
                     .setUv(sprite.getU(u / 16), sprite.getV(v / 16)).setOverlay(overlay).setLight(light)
                     .setNormal(pose.last(), 0f, ny, nz)
             }
-            // Only sample the unbound straw between the two red cords of vanilla hay.
-            val color = if (side % 2 == 0) 0xf4cbff else 0xd6adfa
+            // Use vertical oak grain for the straw and shade the courses toward the eaves.
+            val color = if (side % 2 == 0) 0xeaf4ca else 0xcbdbb7
             point(-9.25f, 18.35f, 9.25f, 0.02f, 10.82f, color)
             point(9.25f, 18.35f, 9.25f, 15.98f, 10.82f, color)
             point(2f, 24f, 2f, 9.73f, 4.16f, color)
             point(-2f, 24f, 2f, 6.27f, 4.16f, color)
-            point(-9.25f, 17.86f, 9.25f, 0.02f, 10.84f, 0xaa79ba, 0f, 1f)
-            point(9.25f, 17.86f, 9.25f, 15.98f, 10.84f, 0xaa79ba, 0f, 1f)
-            point(9.25f, 18.35f, 9.25f, 15.98f, 10.24f, 0xe5b0c8, 0f, 1f)
-            point(-9.25f, 18.35f, 9.25f, 0.02f, 10.24f, 0xe5b0c8, 0f, 1f)
-            point(-9.25f, 17.86f, 9.25f, 0.02f, 10f, 0x9964ae, -1f, 0f)
-            point(-7f, 17.86f, 7f, 2f, 7f, 0x9964ae, -1f, 0f)
-            point(7f, 17.86f, 7f, 14f, 7f, 0x9964ae, -1f, 0f)
-            point(9.25f, 17.86f, 9.25f, 15.98f, 10f, 0x9964ae, -1f, 0f)
+            point(-9.25f, 17.86f, 9.25f, 0.02f, 10.84f, 0xa59173, 0f, 1f)
+            point(9.25f, 17.86f, 9.25f, 15.98f, 10.84f, 0xa59173, 0f, 1f)
+            point(9.25f, 18.35f, 9.25f, 15.98f, 10.24f, 0xdacd94, 0f, 1f)
+            point(-9.25f, 18.35f, 9.25f, 0.02f, 10.24f, 0xdacd94, 0f, 1f)
+            point(-9.25f, 17.86f, 9.25f, 0.02f, 10f, 0x897752, -1f, 0f)
+            point(-7f, 17.86f, 7f, 2f, 7f, 0x897752, -1f, 0f)
+            point(7f, 17.86f, 7f, 14f, 7f, 0x897752, -1f, 0f)
+            point(9.25f, 17.86f, 9.25f, 15.98f, 10f, 0x897752, -1f, 0f)
 
             // Thin staggered bundles follow the same pitch, with loose tips beyond the eaves.
             for (course in 0..2) {
@@ -147,9 +154,9 @@ class HiveRenderer : BlockEntityRenderer<WoodenHive> {
                     val width = 0.29f + seed % 3 * 0.068f
                     val u = (seed % 14).toFloat() + 0.04f
                     val tint = when (seed % 4) {
-                        0 -> 0xd2a9db
-                        1 -> 0xffe9ff
-                        2 -> 0xe3b2ea
+                        0 -> 0xc5d1ae
+                        1 -> 0xf8ffd9
+                        2 -> 0xdee9bd
                         else -> color
                     }
                     fun rise(z: Float) = 24f - (z - 2f) * (5.65f / 7.25f) + (course + 1) * 0.075f
@@ -179,9 +186,9 @@ class HiveRenderer : BlockEntityRenderer<WoodenHive> {
             corner(13.25f, 16.25f, sprite.u1, sprite.v0)
             corner(2.75f, 16.25f, sprite.u0, sprite.v0)
         }
-        pane(tinted, 15.38f, 0x99ffffff.toInt())
+        pane(tinted, 15.38f, 0xabffffff.toInt())
     }
 
-    private val straw = ResourceLocation.withDefaultNamespace("block/hay_block_side")
+    private val straw = ResourceLocation.withDefaultNamespace("block/stripped_oak_log")
     private val tinted = ResourceLocation.withDefaultNamespace("block/light_blue_stained_glass")
 }

@@ -27,7 +27,7 @@ internal class PourRendering(
         private val grain = ResourceLocation.withDefaultNamespace("block/stripped_oak_log_top")
         private val stone = ResourceLocation.withDefaultNamespace("block/calcite")
         private val metal = ResourceLocation.withDefaultNamespace("block/exposed_copper")
-        private val patina = ResourceLocation.withDefaultNamespace("block/weathered_copper")
+        private val handle = ResourceLocation.withDefaultNamespace("block/stripped_spruce_log")
         private val white = ResourceLocation.withDefaultNamespace("block/white_concrete")
     }
 
@@ -46,7 +46,7 @@ internal class PourRendering(
             val textured = honey || material != null
             val density = when (material) {
                 pores -> 4f
-                metal, patina -> 2f
+                metal, handle -> 2f
                 cork, grain -> 2.7f
                 else -> 1f
             }
@@ -76,43 +76,31 @@ internal class PourRendering(
         face(0, 1, 5, 4, 0f, -1f, 0f)
     }
 
-    fun stopcock(opening: Double) {
+    // Keep the spout clear. The only moving part on the hive sits on the top rail.
+    fun hiveHandle(opening: Double) {
         pose.pushPose()
-        // Patinated compression fittings separate the copper feed pipe from the brass spindle.
-        for (joint in 0..1) {
-            val z = -5.26f + joint * 3.78f
-            box(-0.65f, 7.92f, z, 1.3f, 1.16f, 0.36f, 0xbad4c6, material = patina)
-            box(-0.61f, 7.97f, z + 0.36f, 1.22f, 1.06f, 0.16f, 0xffde86, material = grain)
-        }
-        box(-0.39f, 8.89f, -4.74f, 0.16f, 0.045f, 3.26f, 0xffcf8d, material = metal)
-        pose.translate(0f, 9.05f, 0f)
-        pose.scale(0.73f, 0.73f, 0.73f)
-        box(-0.5f, 0f, -0.5f, 1f, 0.27f, 1f, 0x684439)
-        box(-0.24f, 0.27f, -0.24f, 0.48f, 0.79f, 0.48f, 0xffde96, material = metal)
-        pose.mulPose(Axis.YP.rotationDegrees((opening * 90).toFloat()))
-        box(-1.52f, 1.06f, -0.23f, 3.04f, 0.36f, 0.46f, 0xbfedca, material = patina)
-        box(-0.32f, 1.42f, -0.32f, 0.64f, 0.18f, 0.64f, 0xffde9a, material = metal)
-        box(-0.16f, 1.6f, -0.16f, 0.32f, 0.12f, 0.32f, 0xffdc8b, material = grain)
-        for (end in 0..1) box(-1.61f + end * 2.72f, 0.97f, -0.31f, 0.43f, 0.54f, 0.62f, 0xddfff3, material = patina)
+        pose.translate(8f, 16.85f, 15.67f)
+        box(-0.49f, -0.49f, 0f, 0.98f, 0.98f, 0.65f, 0xffdc9d, material = grain)
+        pose.mulPose(Axis.ZP.rotationDegrees((-90 * opening).toFloat()))
+        box(-0.46f, -0.43f, 0.65f, 2.92f, 0.86f, 0.78f, 0xffdeac, material = handle)
         pose.popPose()
     }
 
-    fun lever(opening: Double, hive: Boolean) {
+    fun stopcock(opening: Double) {
         pose.pushPose()
-        pose.translate(0f, if (hive) 10.22f else 9.99f, 0f)
-        box(-0.43f, -0.24f, -0.42f, 0.86f, 0.7f, 0.96f, 0x845b59, material = metal)
-        box(-0.3f, -0.15f, 0.54f, 0.6f, 0.53f, 0.19f, 0xa5dbc3, material = patina)
-        box(-0.18f, -0.07f, 0.73f, 0.36f, 0.37f, 0.11f, 0xffefb3, material = metal)
-        pose.mulPose(Axis.ZP.rotationDegrees((if (hive) -75 * opening else 25 - 92 * opening).toFloat()))
-        val length = if (hive) 1.55f else 1.98f
-        box(-0.15f, 0.22f, -0.15f, 0.3f, length, 0.3f, 0xffd887, material = metal)
-        box(-0.26f, length, -0.26f, 0.52f, 0.25f, 0.52f, 0xfddb91, material = grain)
-        // A turned handle with a narrow brass ferrule and end pins.
-        val grip = if (hive) cork else patina
-        box(-0.82f, length + 0.25f, -0.28f, 1.64f, 0.55f, 0.56f, 0xffdab0, material = grip)
-        for (end in 0..1) {
-            box(-0.74f + end * 1.37f, length + 0.21f, -0.31f, 0.11f, 0.63f, 0.62f, 0xffdf9c, material = metal)
-        }
+        pose.translate(0f, 9.05f, 0f)
+        box(-0.24f, 0f, -0.24f, 0.48f, 0.72f, 0.48f, 0xffd8a8, material = metal)
+        pose.mulPose(Axis.YP.rotationDegrees((opening * 90).toFloat()))
+        box(-1.12f, 0.72f, -0.28f, 2.24f, 0.52f, 0.56f, 0xffe5bb, material = handle)
+        pose.popPose()
+    }
+
+    fun lever(opening: Double) {
+        pose.pushPose()
+        pose.translate(0f, 9.99f, 0f)
+        box(-0.34f, 0.1f, -0.34f, 0.68f, 0.72f, 0.68f, 0xffcf95, material = metal)
+        pose.mulPose(Axis.YP.rotationDegrees((opening * 90).toFloat()))
+        box(-1.16f, 0.82f, -0.36f, 2.32f, 0.64f, 0.72f, 0xffedc3, material = handle)
         pose.popPose()
     }
 
@@ -155,7 +143,7 @@ internal class PourRendering(
         val head = nozzle - (nozzle - surface) * end * end
         if (head <= base) return
         val body = when (vessel) {
-            Vessel.HONEY -> 1.06f
+            Vessel.HONEY -> 0.91f
             Vessel.SALVE -> 0.93f
             Vessel.OIL -> 0.54f
             Vessel.SPIRIT, Vessel.TINCTURE -> 0.57f

@@ -383,7 +383,7 @@ class StationFocus(val station: StationInventory) : Screen(station.blockState.bl
         return centerX + (x / 16 - 0.5) * scale to centerY + (forward * sin(tilt) - up * cos(tilt)) * scale
     }
 
-    private val handle get() = project(15.2, 4.6 - compression * 1.22, 21.15)
+    private val handle get() = BellowsMount.grip(compression, ::project)
     private val logs get() = project(8.0, 2.2, 16.0)
 
     private fun near(point: Pair<Double, Double>, x: Double, y: Double, radius: Double): Boolean =

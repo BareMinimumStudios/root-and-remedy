@@ -84,7 +84,7 @@ class CauldronRenderer(private val model: (ResourceLocation) -> BakedModel) : Bl
         pose.translate(4f, 0f, 19.5f)
         if (pour in 0f..28f) tap.bottle(pour, pot.pourColor, pot.pourKind)
         pose.translate(0f, 1.5f, 0f)
-        tap.lever(StationMotion.ease(pour / 5.0) - StationMotion.ease((pour - 19) / 5.0), false)
+        tap.lever(StationMotion.ease(pour / 5.0) - StationMotion.ease((pour - 19) / 5.0))
         pose.popPose()
         pose.pushPose()
         // Anchor the kit's angled blade at its submerged tip, in model space.
@@ -201,9 +201,9 @@ class CauldronRenderer(private val model: (ResourceLocation) -> BakedModel) : Bl
             corner(10.75f, tip, 15.8f, fire.u1, fire.v0)
             corner(5.25f, tip, 15.8f, fire.u0, fire.v0)
         }
-        pose.translate(13.4f, 2.78f, 17.45f)
-        pose.mulPose(Axis.YP.rotationDegrees(-64f))
-        pose.scale(0.32f, 0.32f, 0.32f)
+        pose.translate(BellowsMount.X, BellowsMount.Y, BellowsMount.Z)
+        pose.mulPose(Axis.YP.rotationDegrees(BellowsMount.YAW))
+        pose.scale(BellowsMount.SCALE, BellowsMount.SCALE, BellowsMount.SCALE)
         fun board(id: ResourceLocation) {
             pose.pushPose()
             pose.scale(16f, 16f, 16f)
@@ -213,11 +213,11 @@ class CauldronRenderer(private val model: (ResourceLocation) -> BakedModel) : Bl
         }
         board(PreparationRendering.bellowsBase)
         // Rotate the split Workshop Six lid around the nozzle-side hinge, keeping the bag attached at both ends.
-        val angle = 16f - travel * 12f
+        val angle = BellowsMount.angle(travel)
         pose.pushPose()
-        pose.translate(-3.8f, 0.18f, 0f)
+        pose.translate(BellowsMount.HINGE, 0.18f, 0f)
         pose.mulPose(Axis.ZP.rotationDegrees(angle))
-        pose.translate(3.8f, 0f, 0f)
+        pose.translate(-BellowsMount.HINGE, 0f, 0f)
         board(PreparationRendering.bellowsTop)
         pose.popPose()
         val vertices = buffers.getBuffer(Sheets.cutoutBlockSheet())
@@ -225,7 +225,7 @@ class CauldronRenderer(private val model: (ResourceLocation) -> BakedModel) : Bl
         val slope = tan(angle * PI / 180).toFloat()
         val back = minOf(10f, 14.8f * cos(angle * PI / 180).toFloat() - 3.8f)
         fun point(x: Float, z: Float, top: Boolean, u: Float, v: Float, nx: Float, nz: Float) {
-            val y = if (top) 0.12f + (x + 3.8f) * slope else -1.7f
+            val y = if (top) 0.12f + (x - BellowsMount.HINGE) * slope else -1.7f
             vertices.addVertex(pose.last(), x, y, z).setColor(-1)
                 .setUv(sprite.getU(u / 128f), sprite.getV(v / 128f))
                 .setOverlay(overlay).setLight(light).setNormal(pose.last(), nx, 0f, nz)

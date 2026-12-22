@@ -11,6 +11,11 @@ import net.minecraft.world.level.block.state.BlockBehaviour
 object PreparationStations {
     lateinit var remainder: (ItemStack) -> ItemStack
 
+    val hives = listOf("wooden_hive", "mushroom_log_hive", "birch_hive")
+
+    private fun hiveBlock() = Workstation(BlockBehaviour.Properties.ofFullCopy(Blocks.BEEHIVE),
+        Block.box(0.0, 0.0, 0.0, 16.0, 16.0, 16.0), ::WoodenHive, true)
+
     val blocks = linkedMapOf(
         "mortar_and_pestle" to {
             Workstation(BlockBehaviour.Properties.ofFullCopy(Blocks.STONE), Block.box(2.4, 0.0, 2.4, 13.6, 7.2, 13.6), ::Mortar)
@@ -23,14 +28,10 @@ object PreparationStations {
             Workstation(BlockBehaviour.Properties.ofFullCopy(Blocks.COPPER_BLOCK),
                 Block.box(0.0, 0.0, 3.0, 16.0, 10.0, 13.0), ::Alembic, true)
         },
-        "wooden_hive" to {
-            Workstation(BlockBehaviour.Properties.ofFullCopy(Blocks.BEEHIVE),
-                Block.box(0.0, 0.0, 0.0, 16.0, 16.0, 16.0), ::WoodenHive, true)
-        },
         "drying_rack" to {
             Workstation(BlockBehaviour.Properties.ofFullCopy(Blocks.OAK_PLANKS), Block.box(0.0, 0.0, 4.0, 16.0, 16.0, 12.0), ::DryingRack, true)
         }
-    )
+    ).apply { hives.forEach { name -> put(name, ::hiveBlock) } }
     fun block(name: String): Block = BuiltInRegistries.BLOCK.get(remedyId(name))
 
     lateinit var mortar: BlockEntityType<Mortar>
@@ -50,7 +51,7 @@ object PreparationStations {
             BlockEntityType.Builder.of(::Mortar, block("mortar_and_pestle")).build(null).also { mortar = it }
         },
         "wooden_hive" to {
-            BlockEntityType.Builder.of(::WoodenHive, block("wooden_hive")).build(null).also { hive = it }
+            BlockEntityType.Builder.of(::WoodenHive, *hives.map(::block).toTypedArray()).build(null).also { hive = it }
         },
         "alembic" to {
             BlockEntityType.Builder.of(::Alembic, block("alembic")).build(null).also { alembic = it }

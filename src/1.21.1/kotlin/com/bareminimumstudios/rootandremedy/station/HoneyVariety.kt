@@ -55,7 +55,7 @@ data class HoneyVariety(
             var competitors = 0
             var total = 0.0
             val scores = mutableMapOf<ResourceLocation, Double>()
-            val hive = PreparationStations.block("wooden_hive")
+            val hives = PreparationStations.hives.map(PreparationStations::block)
             // Resolve each intersecting chunk once. Never load a neighbour to survey its flowers.
             val minX = (pos.x - radius) shr 4
             val minZ = (pos.z - radius) shr 4
@@ -70,7 +70,7 @@ data class HoneyVariety(
                 val chunk = chunks[((spot.z shr 4) - minZ) * width + (spot.x shr 4) - minX] ?: continue
                 val state = chunk.getBlockState(spot)
                 if (state.isAir) continue
-                if (state.`is`(hive)) {
+                if (state.block in hives) {
                     competitors++
                     continue
                 }

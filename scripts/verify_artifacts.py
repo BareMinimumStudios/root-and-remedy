@@ -156,19 +156,31 @@ def verify_apothecary(jar):
                 require((side.get("tintindex") == 0) == tinted, f"Incorrect tint in {product}")
 
     # Coplanar surfaces on the hive flicker in motion, especially under the front tray.
-    hive = json.loads(jar.read(assets + "models/block/wooden_hive.json"))["elements"]
-    for i, part in enumerate(hive):
-        for other in hive[i + 1:]:
-            for axis in range(3):
-                if not any(part[key][axis] == other[key][axis] for key in ("from", "to")):
-                    continue
-                overlap = all(max(part["from"][d], other["from"][d]) < min(part["to"][d], other["to"][d])
-                              for d in range(3) if d != axis)
-                require(not overlap, f"Coplanar hive parts {part['name']} and {other['name']}")
+    hives = ("wooden_hive", "mushroom_log_hive", "birch_hive")
+    for name in hives:
+        hive = json.loads(jar.read(assets + f"models/block/{name}.json"))["elements"]
+        require(sum(part.get("name") == "Landing board" for part in hive) == 1, f"Missing rear board on {name}")
+        for part in hive:
+            x, y, z = part["from"]
+            right, top, front = part["to"]
+            require(not (x < 9.5 and right > 6.5 and y < 10.1 and top > 8.4 and z < 5.2 and front > 0),
+                    f"Blocked rear entrance in {name}")
+        recipe = json.loads(jar.read(data + f"recipe/{name}.json"))
+        drop = json.loads(jar.read(data + f"loot_table/blocks/{name}.json"))
+        require(recipe["result"]["id"] == drop["pools"][0]["entries"][0]["name"] == f"{MOD_ID}:{name}",
+                f"Incorrect recipe or drop for {name}")
+        for i, part in enumerate(hive):
+            for other in hive[i + 1:]:
+                for axis in range(3):
+                    if not any(part[key][axis] == other[key][axis] for key in ("from", "to")):
+                        continue
+                    overlap = all(max(part["from"][d], other["from"][d]) < min(part["to"][d], other["to"][d])
+                                  for d in range(3) if d != axis)
+                    require(not overlap, f"Coplanar hive parts {part['name']} and {other['name']}")
 
     # The animated streams must begin inside the physical spouts, with room for each jar.
     # Check the widest body and highest fitted stopper, in model pixels above the block base.
-    outlets = (("wooden_hive", "Downspout", 8, 8.65, 17.5, 2.25, 1 + 4.75 + 0.87),
+    outlets = (*((name, "Downspout", 8, 8.65, 17.5, 2.25, 1 + 4.75 + 0.87) for name in hives),
                ("brewing_cauldron", "Spout", 4, 10, 19.5, 2.75 * 0.91, (6 + 0.72) * 0.91),
                ("alembic", "Spout", 9.75, 7.45, 14.4, 1.5 * 0.72, (6.25 + 0.72) * 0.72))
     for station, part_name, x, y, z, radius, height in outlets:
@@ -185,7 +197,7 @@ def verify_apothecary(jar):
             require(not overlaps or e <= 1 or b >= height, f"Obstructed {station} bottle")
         require(y - height >= 1.5, f"Insufficient space under {station} spout")
 
-    stations = ("mortar_and_pestle", "drying_rack", "brewing_cauldron", "alembic", "wooden_hive")
+    stations = ("mortar_and_pestle", "drying_rack", "brewing_cauldron", "alembic", *hives)
     for station in stations:
         for path in (f"recipe/{station}", f"loot_table/blocks/{station}"):
             jar.getinfo(data + path + ".json")

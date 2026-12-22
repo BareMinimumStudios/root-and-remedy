@@ -70,15 +70,17 @@ Put the weapon in your off hand and use the oil in your main hand. Only one coat
 
 For incendiary arrows, hold plain arrows in your off hand and use the arrow coating. Each dipped arrow carries one charge. A piercing shot can ignite one target. Tipped ammunition keeps Infinity from supplying extra charges.
 
-## Keeping a wooden hive
+## Keeping a hive
+
+The Wooden Hive has a straw hood and a spruce trunk. Combine it with a red mushroom for a Mushroom Log Hive or a birch log for a Raised Birch Hive. Both recipes unlock when you pick up a Wooden Hive. All three styles share the same production rules and compete for the same flowers.
 
 A hive needs four flowers by default. Plant a patch close to the hive to outweigh other blooms. Mature herbs count until picked. A dominant flower usually needs 60% of the weighted total. Mixed patches produce Wildflower Honey or a regional variety.
 
-When the hive surveys enough flowers, one to three bees settle in. The number depends on flower abundance and competition from nearby wooden hives. Each resident flies its own route and rests between trips. They stay inside at night and in rain. If six consecutive surveys find too few flowers, one bee leaves. The hive tracks these bees internally, so you do not need to bring vanilla bees or manage a colony.
+When the hive surveys enough flowers, one to three bees settle in. The number depends on flower abundance and competition from nearby hives. Keep the rear landing board clear to see flights. Each resident flies its own route and rests between trips. They stay inside at night and in rain. If six consecutive surveys find too few flowers, one bee leaves. The hive tracks these bees internally, so you do not need to bring vanilla bees or manage a colony.
 
-The hive checks loaded flowers when a cycle starts and remembers the result. Extra flowers can shorten the cycle and neighboring wooden hives slow it down. Time advances while the hive ticks, including nights and rain. Leaving the area or stopping the server pauses production.
+The hive checks loaded flowers when a cycle starts and remembers the result. Extra flowers can shorten the cycle and neighboring hives slow it down. Time advances while the hive ticks, including nights and rain. Leaving the area or stopping the server pauses production.
 
-Place a glass bottle at the hive. When the gauge fills, use an empty hand to open the tap. Watch the level rise for 4½ seconds, then take the jar. Sneak with an empty hand to retrieve an empty bottle.
+Place a glass bottle at the hive. When the gauge fills, use an empty hand to turn the handle above the window. Watch the level rise for 4½ seconds, then take the jar. Sneak with an empty hand to retrieve an empty bottle.
 
 Any honey jar can replace a honey bottle in a general honey step. A recipe that names a variety still requires that exact honey. The honey softens the temperature change as it goes in.
 
