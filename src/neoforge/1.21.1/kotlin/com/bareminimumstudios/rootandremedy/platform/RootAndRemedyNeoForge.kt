@@ -6,6 +6,7 @@ import com.bareminimumstudios.rootandremedy.RootAndRemedy
 import com.bareminimumstudios.rootandremedy.apothecary.BrewRecipe
 import com.bareminimumstudios.rootandremedy.apothecary.Medicine
 import com.bareminimumstudios.rootandremedy.apothecary.RemedyComponents
+import com.bareminimumstudios.rootandremedy.compat.viewer.GuidePayload
 import com.bareminimumstudios.rootandremedy.herb.HerbPatchFilter
 import com.bareminimumstudios.rootandremedy.herb.Herbs
 import com.bareminimumstudios.rootandremedy.remedyId
@@ -26,12 +27,24 @@ import net.neoforged.fml.event.lifecycle.FMLCommonSetupEvent
 import net.neoforged.neoforge.common.NeoForge
 import net.neoforged.neoforge.event.AddReloadListenerEvent
 import net.neoforged.neoforge.event.BuildCreativeModeTabContentsEvent
+import net.neoforged.neoforge.event.OnDatapackSyncEvent
 import net.neoforged.neoforge.event.RegisterCommandsEvent
+import net.neoforged.neoforge.network.PacketDistributor
+import net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent
 import net.neoforged.neoforge.registries.DeferredRegister
 
 @Mod(MOD_ID)
 class RootAndRemedyNeoForge(bus: IEventBus, container: ModContainer) {
     init {
+        bus.addListener { event: RegisterPayloadHandlersEvent ->
+            event.registrar("1").playToClient(GuidePayload.TYPE, GuidePayload.CODEC) { payload, _ -> payload.receive() }
+        }
+        NeoForge.EVENT_BUS.addListener { event: OnDatapackSyncEvent ->
+            val packets = GuidePayload.create()
+            event.relevantPlayers.forEach { player ->
+                packets.forEach { PacketDistributor.sendToPlayer(player, it) }
+            }
+        }
         PreparationStations.remainder = { it.craftingRemainingItem }
         val placements = DeferredRegister.create(Registries.PLACEMENT_MODIFIER_TYPE, MOD_ID)
         placements.register("wild_herbs", Supplier { HerbPatchFilter.TYPE })

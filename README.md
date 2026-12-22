@@ -55,6 +55,10 @@ Place a glass bottle at the hive. When the gauge fills, use an empty hand to ope
 
 Adjust `hiveRadius`, `minimumFlowers` and `honeySpeed` in the server config. Datapacks define honey in `data/<namespace>/rootandremedy/honey/` and preparations in `data/<namespace>/rootandremedy/brew/`. The included recipes and mastery curve are provisional.
 
+## Finding preparations
+
+EMI, JEI and REI are optional. Open an item's information page for the server's recipe, stage timing and distillation cuts. Previews show Standard quality for comparison. The server still scores your actual batch. If a viewer caches the previous list after a datapack reload, reconnect or use `/rootandremedy recipes` for the current list.
+
 ## Compatibility
 
 Choose `brewingMode` in the server config and restart.

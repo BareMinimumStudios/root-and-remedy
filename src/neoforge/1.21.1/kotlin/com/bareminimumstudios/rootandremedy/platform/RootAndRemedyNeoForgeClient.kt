@@ -3,8 +3,8 @@ package com.bareminimumstudios.rootandremedy.platform
 import com.bareminimumstudios.rootandremedy.MOD_ID
 import com.bareminimumstudios.rootandremedy.apothecary.Medicine
 import com.bareminimumstudios.rootandremedy.client.AlembicRenderer
-import com.bareminimumstudios.rootandremedy.client.HiveRenderer
 import com.bareminimumstudios.rootandremedy.client.CauldronRenderer
+import com.bareminimumstudios.rootandremedy.client.HiveRenderer
 import com.bareminimumstudios.rootandremedy.client.MortarRenderer
 import com.bareminimumstudios.rootandremedy.client.PreparationRendering
 import com.bareminimumstudios.rootandremedy.client.RackRenderer

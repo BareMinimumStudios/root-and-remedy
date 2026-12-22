@@ -24,6 +24,12 @@ repositories {
         mavenParchment()
     }
     mavenCentral()
+    maven("https://maven.shedaniel.me/") {
+        content { includeGroup("me.shedaniel") }
+    }
+    maven("https://api.modrinth.com/maven") {
+        content { includeGroup("maven.modrinth") }
+    }
     maven("https://thedarkcolour.github.io/KotlinForForge/") {
         content { includeGroup("thedarkcolour") }
     }
@@ -63,6 +69,9 @@ cloche {
             fabricApi(libs.versions.fabric.api.get())
             modImplementation(libs.fabric.language.kotlin)
             modImplementation(libs.fzzy.config.fabric)
+            modCompileOnly(libs.emi.fabric)
+            modCompileOnly(libs.jei.fabric)
+            modCompileOnly(libs.rei.fabric)
             compileOnly(libs.mixinextras)
         }
         metadata {
@@ -75,6 +84,15 @@ cloche {
             entrypoint("main") {
                 adapter.set("kotlin")
                 value.set("com.bareminimumstudios.rootandremedy.platform.RootAndRemedyFabric")
+            }
+            entrypoint("emi") {
+                value.set("com.bareminimumstudios.rootandremedy.compat.viewer.RemedyEmiPlugin")
+            }
+            entrypoint("jei_mod_plugin") {
+                value.set("com.bareminimumstudios.rootandremedy.compat.viewer.RemedyJeiPlugin")
+            }
+            entrypoint("rei_client") {
+                value.set("com.bareminimumstudios.rootandremedy.compat.viewer.RemedyReiPlugin")
             }
             entrypoint("client") {
                 adapter.set("kotlin")
@@ -89,6 +107,11 @@ cloche {
         dependencies {
             modImplementation(libs.neoforge.language.kotlin)
             modImplementation(libs.fzzy.config.neoforge)
+            // NeoForge already uses official names. Keep optional viewer access transformers off Minecraft.
+            compileOnly(libs.emi.neoforge)
+            compileOnly(libs.jei.neoforge)
+            compileOnly(libs.rei.neoforge.api) { isTransitive = false }
+            compileOnly(libs.rei.neoforge.displays) { isTransitive = false }
             compileOnly(libs.mixinextras)
         }
         metadata {

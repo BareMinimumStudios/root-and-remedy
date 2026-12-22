@@ -18,6 +18,13 @@ cloche = { id = "earth.terrarium.cloche", version.ref = "cloche" }
 mixinmcp-decompile = { id = "dev.mixinmcp.decompile", version.ref = "mixinmcp" }
 
 [libraries]
+emi-fabric = { module = "maven.modrinth:emi", version = "on5GT1qh" }
+emi-neoforge = { module = "maven.modrinth:emi", version = "5sIPA1To" }
+jei-fabric = { module = "maven.modrinth:jei", version = "f27XokoP" }
+jei-neoforge = { module = "maven.modrinth:jei", version = "iv3KiVkE" }
+rei-fabric = { module = "maven.modrinth:rei", version = "aWzTESNC" }
+rei-neoforge-api = { module = "me.shedaniel:RoughlyEnoughItems-api-neoforge", version = "16.0.799" }
+rei-neoforge-displays = { module = "me.shedaniel:RoughlyEnoughItems-default-plugin-neoforge", version = "16.0.799" }
 mixinextras = { module = "io.github.llamalad7:mixinextras-common", version = "0.5.3" }
 junit-launcher = { module = "org.junit.platform:junit-platform-launcher", version = "1.11.4" }
 fabric-language-kotlin = { module = "net.fabricmc:fabric-language-kotlin", version.ref = "fabric-language-kotlin" }

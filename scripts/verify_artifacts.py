@@ -37,6 +37,9 @@ def verify_fabric(jar, entrypoint):
         "fabric-language-kotlin": ">=" + VERSIONS["fabric-language-kotlin"],
         "fzzy_config": ">=" + VERSIONS["fzzy-fabric"],
     }
+    for key, plugin in (("emi", "Emi"), ("jei_mod_plugin", "Jei"), ("rei_client", "Rei")):
+        viewer = f"{PACKAGE}/compat/viewer/Remedy{plugin}Plugin".replace("/", ".")
+        require(meta["entrypoints"].get(key) == [{"value": viewer}], f"Missing {plugin} plugin")
     require("fabricloader" in meta["depends"], "Missing Fabric Loader")
     for mod, version in expected.items():
         require(meta["depends"].get(mod) == version, f"Incorrect Fabric requirement for {mod}")
@@ -85,6 +88,35 @@ def verify_herbs(jar):
         jar.getinfo(data + f"neoforge/biome_modifier/patch_{name}.json")
 
 
+def verify_apothecary(jar):
+    data = f"data/{MOD_ID}/"
+    assets = f"assets/{MOD_ID}/"
+    names = json.loads(jar.read(assets + "lang/en_us.json"))
+    stations = ("mortar_and_pestle", "drying_rack", "brewing_cauldron", "alembic", "wooden_hive")
+    for station in stations:
+        for path in (f"recipe/{station}", f"loot_table/blocks/{station}"):
+            jar.getinfo(data + path + ".json")
+        for path in (f"models/item/{station}", f"models/block/{station}", f"blockstates/{station}"):
+            jar.getinfo(assets + path + ".json")
+        for kind in ("block", "guide"):
+            require(f"{kind}.{MOD_ID}.{station}" in names, f"Missing {kind} for {station}")
+    for path in jar.namelist():
+        for category in ("brew", "honey"):
+            if not path.startswith(data + f"{MOD_ID}/{category}/") or not path.endswith(".json"):
+                continue
+            name = Path(path).stem
+            require(f"{category}.{MOD_ID}.{name}" in names, f"Missing translation for {name}")
+            if category == "brew":
+                recipe = json.loads(jar.read(path))
+                jar.getinfo(assets + f"models/item/{recipe['kind']}.json")
+                for step in recipe["additions"]:
+                    if "honey" in step:
+                        variety = step["honey"].split(":")[1]
+                        jar.getinfo(data + f"{MOD_ID}/honey/{variety}.json")
+    for viewer in ("Emi", "Jei", "Rei"):
+        jar.getinfo(f"{PACKAGE}/compat/viewer/Remedy{viewer}Plugin.class")
+
+
 def verify(loader):
     path = ROOT / "build/libs" / f"RootAndRemedy-{VERSION}-{loader.lower()}-{MC}.jar"
     with ZipFile(path) as jar:
@@ -93,6 +125,7 @@ def verify(loader):
         for mixin in mixins["mixins"]:
             jar.getinfo(f"{PACKAGE}/mixin/{mixin}.class")
         verify_herbs(jar)
+        verify_apothecary(jar)
         jar.getinfo("META-INF/licenses/THIRD_PARTY_NOTICES.txt")
         assets = f"assets/{MOD_ID}/"
         for asset in jar.namelist():
