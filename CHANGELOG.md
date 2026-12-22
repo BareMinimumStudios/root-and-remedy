@@ -19,3 +19,4 @@
 
 - A player taking over an idle cauldron now uses their own batch limit. Choosing a recipe or collecting a dose renews the reservation.
 - Wildflower and Meadow Honey now work in general honey recipes and the alembic. Honey stability rounds temperature changes to the nearest tenth of a degree.
+- Reconnecting no longer clears the shared medicine cooldown. Custom instant effects apply once. Incompatible dose fields now report the recipe ID on reload.

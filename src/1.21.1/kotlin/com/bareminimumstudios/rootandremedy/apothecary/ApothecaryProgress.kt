@@ -9,10 +9,21 @@ import net.minecraft.server.MinecraftServer
 import net.minecraft.world.level.saveddata.SavedData
 
 class ApothecaryProgress : SavedData() {
-    private data class Record(val xp: Long, val recipe: ResourceLocation?, val repeats: Int)
+    private data class Record(val xp: Long, val recipe: ResourceLocation?, val repeats: Int, val cooldownUntil: Long = 0)
 
     private val records = mutableMapOf<UUID, Record>()
     private val step get() = RootAndRemedy.config.masteryStep.get()
+
+    fun cooldown(id: UUID, now: Long): Int {
+        val until = records[id]?.cooldownUntil ?: return 0
+        return (until - now).takeIf { it in 1..7200 }?.toInt() ?: 0
+    }
+
+    fun startCooldown(id: UUID, now: Long, duration: Int) {
+        val record = records[id] ?: Record(0, null, 0)
+        records[id] = record.copy(cooldownUntil = now + duration)
+        setDirty()
+    }
 
     fun experience(id: UUID) = records[id]?.xp ?: 0L
     fun level(id: UUID) = Mastery.level(experience(id), step)
@@ -28,7 +39,7 @@ class ApothecaryProgress : SavedData() {
         if (reward == 0) return 0
         val xp = minOf(experience(id) + reward, Mastery.minimumXp(Mastery.MAX_LEVEL, step))
         val earned = (xp - experience(id)).toInt()
-        records[id] = Record(xp, recipe, (repeats + 1).coerceAtMost(12))
+        records[id] = Record(xp, recipe, (repeats + 1).coerceAtMost(12), previous?.cooldownUntil ?: 0)
         setDirty()
         return earned
     }
@@ -40,6 +51,7 @@ class ApothecaryProgress : SavedData() {
             entry.putLong("xp", record.xp)
             record.recipe?.let { entry.putString("recipe", it.toString()) }
             entry.putInt("repeats", record.repeats)
+            entry.putLong("cooldownUntil", record.cooldownUntil)
             players.put(id.toString(), entry)
         }
         tag.put("players", players)
@@ -55,7 +67,8 @@ class ApothecaryProgress : SavedData() {
                 val entry = players.getCompound(key)
                 val xp = entry.getLong("xp").coerceIn(0, 100_000_000L)
                 val recipe = ResourceLocation.tryParse(entry.getString("recipe"))
-                data.records[id] = Record(xp, recipe, entry.getInt("repeats").coerceIn(0, 12))
+                data.records[id] = Record(xp, recipe, entry.getInt("repeats").coerceIn(0, 12),
+                    entry.getLong("cooldownUntil"))
             }
             return data
         }

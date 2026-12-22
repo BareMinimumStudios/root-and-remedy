@@ -13,6 +13,7 @@ import net.minecraft.resources.ResourceLocation
 import net.minecraft.server.packs.resources.ResourceManager
 import net.minecraft.server.packs.resources.SimpleJsonResourceReloadListener
 import net.minecraft.util.profiling.ProfilerFiller
+import net.minecraft.world.effect.MobEffects
 import net.minecraft.world.item.ItemStack
 import net.minecraft.world.item.crafting.Ingredient
 
@@ -89,6 +90,28 @@ data class BrewRecipe(
         return stack
     }
 
+    private fun validateDose(id: ResourceLocation) {
+        if (kind == "oil") {
+            require(effect in WeaponOils.effects && duration > 0 && healing == 0) { "Invalid coating in $id" }
+            return
+        }
+        val target = BuiltInRegistries.MOB_EFFECT.getHolder(effect).orElseThrow {
+            IllegalArgumentException("Unknown effect $effect in $id")
+        }
+        when {
+            kind == "antidote" -> require(!target.value().isInstantenous && healing == 0 && duration == 0) {
+                "Antidote $id must remove a lasting effect without a dose"
+            }
+            target == MobEffects.HEAL -> require(healing > 0 && duration == 0 && amplifier == 0) {
+                "Use healing alone for instant health in $id"
+            }
+            target.value().isInstantenous -> require(duration == 0 && healing == 0) {
+                "Instant effects cannot have duration or healing in $id"
+            }
+            else -> require(duration > 0 && healing == 0) { "Expected a timed dose in $id" }
+        }
+    }
+
     companion object {
         private val codec = RecordCodecBuilder.create<BrewRecipe> { builder ->
             builder.group(
@@ -125,10 +148,7 @@ data class BrewRecipe(
                 require(recipe.distillation == null || recipe.yield * recipe.maxBatch == 1) {
                     "Distilled preparations yield one infusion per batch in $id"
                 }
-                if (recipe.kind == "oil") {
-                    require(recipe.effect in WeaponOils.effects && recipe.duration > 0) { "Invalid coating in $id" }
-                } else require(BuiltInRegistries.MOB_EFFECT.containsKey(recipe.effect)) { "Unknown effect in $id" }
-                require(recipe.kind == "antidote" || recipe.duration > 0 || recipe.healing > 0) { "Missing dose in $id" }
+                recipe.validateDose(id)
                 recipe.apply { revision = json.toString().hashCode() }
             }
         }

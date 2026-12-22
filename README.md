@@ -33,7 +33,7 @@ The technique score measures the whole batch. A serious mistake can cap its grad
 
 Before adding the first ingredient, use a book to cycle unlocked recipes. An empty hand cycles batch sizes as you reach levels 25, 50 and 75. A double batch needs two of every ingredient and more frequent stirring.
 
-The cauldron reserves setup and bottling for 30 seconds after each action. Active batches continue while the chunk is ticking. A missed final prompt leaves a minute to salvage the mixture. Changing an active recipe during a datapack reload spoils that batch. Finished doses keep their properties. The shared medicine cooldown defaults to 12 seconds.
+The cauldron reserves setup and bottling for 30 seconds after each action. Active batches continue while the chunk is ticking. A missed final prompt leaves a minute to salvage the mixture. Changing an active recipe during a datapack reload spoils that batch. Finished doses keep their properties. The shared medicine cooldown defaults to 12 seconds of server time and survives reconnects.
 
 ## Distilling tinctures
 

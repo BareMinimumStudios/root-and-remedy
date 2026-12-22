@@ -34,6 +34,8 @@ Use [brew](../src/main/resources/data/rootandremedy/rootandremedy/brew) for orde
 | `weights` | Five relative weights for preparation, heat, stirring, additions and finishing. Default `[25,25,20,20,10]`. |
 | `thresholds` | Six ascending minimum percentages for Poor through Masterwork. Default `[25,45,60,80,92,99]`. |
 
+Use only `healing` for Instant Health. Other instant effects fire once with the quality multiplier applied to their potency. Omit `duration` and `healing` for these and for antidotes. Antidotes can only target lasting effects. Timed doses need a positive duration.
+
 Each of the 1–12 entries in `additions` begins a stage. Match the first ingredient to start. At the end of each stage add the next ingredient, or use a bottle for the last one.
 
 - `ingredient` uses the same item or tag syntax as preparation rules.
