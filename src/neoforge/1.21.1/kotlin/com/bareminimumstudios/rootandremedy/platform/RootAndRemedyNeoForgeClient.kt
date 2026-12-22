@@ -27,14 +27,15 @@ class RootAndRemedyNeoForgeClient(bus: IEventBus) {
             Medicine.kinds.forEach { event.register(Medicine::tint, Medicine.item(it)) }
         }
         val pestle = ModelResourceLocation(PreparationRendering.pestle, "standalone")
-        val stirrer = ModelResourceLocation(PreparationRendering.stirrer, "standalone")
+        val tools = listOf(PreparationRendering.stirrer, PreparationRendering.bellowsBase,
+            PreparationRendering.bellowsTop).associateWith { ModelResourceLocation(it, "standalone") }
         bus.addListener { event: ModelEvent.RegisterAdditional ->
             event.register(pestle)
-            event.register(stirrer)
+            tools.values.forEach { event.register(it) }
         }
         bus.addListener { event: EntityRenderersEvent.RegisterRenderers ->
             event.registerBlockEntityRenderer(PreparationStations.cauldron) {
-                CauldronRenderer { Minecraft.getInstance().modelManager.getModel(stirrer) }
+                CauldronRenderer { Minecraft.getInstance().modelManager.getModel(tools.getValue(it)) }
             }
             event.registerBlockEntityRenderer(PreparationStations.mortar) {
                 MortarRenderer { Minecraft.getInstance().modelManager.getModel(pestle) }

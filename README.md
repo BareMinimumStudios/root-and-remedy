@@ -28,14 +28,14 @@ Datapacks can change these rules in `data/<namespace>/rootandremedy/ingredient/`
 
 Run `/rootandremedy recipes` and click a name for its ingredients and timing. Try Minor Healing first. Bring a water bucket, coal or charcoal, chamomile, an oxeye daisy and three empty bottles.
 
-1. Fill a brewing cauldron with water. Select coal or charcoal and click **Add fuel**. Add the chamomile to start. The first flame setting holds 50 °C.
+1. Fill a brewing cauldron with water. Select coal or charcoal and click the logs under the bowl. Add the chamomile to start. The first flame setting holds 50 °C.
 2. Watch the bar under the recipe name. With an empty hand, hold and drag the paddle in circles. Finish one lap as the bar fills. Every second lap, press **Jump** while the marker is in the green zone. Pressing early also counts as a miss. A miss caps quality at Refined and another at Standard.
 3. A chime marks the start of the timing window. When the daisy prompt says **Now**, add it. Follow the new stirring rhythm.
 4. When the bottle prompt says **Now**, use a glass bottle. Fill two more from the same batch. Only the first awards XP, and the batch must reach Standard or better.
 
 The campfire in the crafting recipe heats the built-in firebox. It holds two pieces of coal or charcoal. Each gives 80 seconds of active heating. Fuel carries over between batches. If you run out, the cauldron cools and the recipe clock keeps running. For Incendiary Oil, click the mixture with coal to use it as an ingredient.
 
-Click **Bellows** or press ↑ to raise the flame one step. Click **Damper** or press ↓ to lower it. You can use the keys while stirring. The settings are off, 50, 65, 80 and 95 °C. Embers cool gradually. The recipe lists the temperature change when each ingredient goes in. Start cooling early if the next stage needs lower heat, especially before adding honey.
+Grab the bellows on the right. Drag down to pump air into the fire or lift the handle to cool it. Release or return to the middle before another stroke. While holding the paddle, right-drag to work the bellows and release the right button to resume stirring. Watch the thermometer against the green target mark. The settings are off, 50, 65, 80 and 95 °C. Embers cool gradually. The recipe lists the temperature change when each ingredient goes in. Start cooling early if the next stage needs lower heat, especially before adding honey.
 
 The technique score measures the whole batch. A serious mistake can cap its grade even with a high score. Three stirs at half the target interval or faster in a single stage cap the batch at Crude. The same cap applies if the mixture stays more than 10 °C below target throughout the scored part of a stage. Watch chat for warnings about temperature, stirring and ingredient order. Shift-click with an empty hand to discard a batch.
 
@@ -74,7 +74,7 @@ For incendiary arrows, hold plain arrows in your off hand and use the arrow coat
 
 A hive needs four flowers by default. Plant a patch close to the hive to outweigh other blooms. Mature herbs count until picked. A dominant flower usually needs 60% of the weighted total. Mixed patches produce Wildflower Honey or a regional variety.
 
-The little bee at the entrance is decorative. You do not need to bring bees to the hive.
+When the hive surveys enough flowers, one to three bees settle in. The number depends on flower abundance and competition from nearby wooden hives. Each resident flies its own route and rests between trips. They stay inside at night and in rain. If six consecutive surveys find too few flowers, one bee leaves. The hive tracks these bees internally, so you do not need to bring vanilla bees or manage a colony.
 
 The hive checks loaded flowers when a cycle starts and remembers the result. Extra flowers can shorten the cycle and neighboring wooden hives slow it down. Time advances while the hive ticks, including nights and rain. Leaving the area or stopping the server pauses production.
 

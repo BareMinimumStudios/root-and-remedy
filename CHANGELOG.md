@@ -4,7 +4,9 @@
 
 ### Added
 
-- Feed the cauldron’s built-in campfire with coal or charcoal. Pump the bellows or close the damper while stirring. Fuel carries over to your next batch.
+- Click the campfire under the cauldron with coal or charcoal. Drag the bellows down to raise the heat or lift to cool. Right-drag while holding the paddle. Fuel carries over to your next batch.
+- A thermometer marks the target temperature. The result panel shows grade, accuracy, earned XP and remaining doses.
+- Up to three resident bees take different flights from recessed entrances under the hive’s layered straw roof.
 - The paddle leaves a wake, and each bundle of herbs settles on its own hook. Watch colored streams taper into a final drop as bottles fill.
 - Time your pressure and distillation cuts with a moving marker. The pestle leans as you change direction and presses down on a successful cue.
 - Thin glass and shaded liquids make fill levels easier to see. Watch the distillate pass through the alembic into the receiver, or draw honey into an open jar beneath the thatched hive.

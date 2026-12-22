@@ -24,6 +24,8 @@ import net.minecraft.world.item.ItemDisplayContext
 import net.minecraft.world.item.ItemStack
 
 object PreparationRendering {
+    val bellowsBase = remedyId("block/bellows_base")
+    val bellowsTop = remedyId("block/bellows_top")
     val pestle = remedyId("block/pestle")
     val stirrer = remedyId("block/stirrer")
 

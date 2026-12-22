@@ -30,7 +30,6 @@ import net.minecraft.world.level.ClipContext
 import net.minecraft.world.phys.BlockHitResult
 import net.minecraft.world.phys.HitResult
 import net.minecraft.world.phys.Vec3
-import org.lwjgl.glfw.GLFW
 
 /** The camera moves independently. The player stays at the workstation and retains normal reach. */
 class StationFocus(val station: StationInventory) : Screen(station.blockState.block.name) {
@@ -45,7 +44,7 @@ class StationFocus(val station: StationInventory) : Screen(station.blockState.bl
         is DryingRack -> 33f
         is Alembic -> 32f
         is Mortar -> 56f
-        else -> (53 - 21 * pouring).toFloat()
+        else -> (37 - 7 * pouring).toFloat()
     }
     private val tilt get() = pitch * PI / 180
     private val elevation get() = when (station) {
@@ -53,16 +52,16 @@ class StationFocus(val station: StationInventory) : Screen(station.blockState.bl
         is DryingRack -> 0.62
         is Alembic -> 0.38
         is Mortar -> 0.30
-        else -> 0.46 + 0.1 * pouring
+        else -> 0.58 + 0.04 * pouring
     }
     private val framing get() = when (station) {
         is WoodenHive -> 2.93
         is DryingRack -> 1.95
         is Mortar -> 1.62
         is Alembic -> 2.08
-        else -> 2.62 + 0.03 * pouring
+        else -> 2.87 - 0.22 * pouring
     }
-    private val front get() = if (station is WoodenHive) 0.32 else pouring * 0.35
+    private val front get() = if (station is WoodenHive) 0.32 else if (station is BrewingCauldron) 0.115 + pouring * 0.235 else 0.0
     private val focus get() = station.blockPos.center.add(0.0, elevation - 0.5, front)
     private val direction get() = Vec3(-sin(bearing) * cos(tilt), sin(tilt), cos(bearing) * cos(tilt))
     private var clearance = 4.0
@@ -87,6 +86,7 @@ class StationFocus(val station: StationInventory) : Screen(station.blockState.bl
         val dt = ((now - previous) * 1e-9).coerceIn(0.0, 0.1)
         previous = now
         hand.advance(dt)
+        compression += (position / 100f - compression) * (1 - exp(-dt * 28)).toFloat()
         if (station is BrewingCauldron) {
             val elapsed = (station.level?.gameTime ?: 0) - station.pourAt
             val target = if (elapsed in 0..33) 1.0 else 0.0
@@ -125,6 +125,9 @@ class StationFocus(val station: StationInventory) : Screen(station.blockState.bl
             game.setScreen(null)
             return
         }
+        if (gripButton >= 0 && !closing && abs(position) <= 20 && station.level?.gameTime?.rem(10L) == 0L) {
+            send(ToolPayload.BELLOWS, 0)
+        }
         if (hand.dragging && !closing) {
             send(if (startDrag) ToolPayload.START else ToolPayload.MOVE)
             startDrag = false
@@ -139,10 +142,6 @@ class StationFocus(val station: StationInventory) : Screen(station.blockState.bl
     }
 
     override fun keyPressed(key: Int, scan: Int, modifiers: Int): Boolean {
-        if (station is BrewingCauldron && station.active && (key == GLFW.GLFW_KEY_UP || key == GLFW.GLFW_KEY_DOWN)) {
-            send(if (key == GLFW.GLFW_KEY_UP) ToolPayload.PUMP else ToolPayload.DAMP)
-            return true
-        }
         if (game.options.keyJump.matches(key, scan)) {
             if (!keyHeld && station.cue >= 0) send(ToolPayload.PRESS)
             keyHeld = true
@@ -167,8 +166,8 @@ class StationFocus(val station: StationInventory) : Screen(station.blockState.bl
         return super.keyReleased(key, scan, modifiers)
     }
 
-    private fun send(action: Int) {
-        val payload = ToolPayload(station.blockPos, (hand.targetX * 320).roundToInt(),
+    private fun send(action: Int, x: Int = (hand.targetX * 320).roundToInt()) {
+        val payload = ToolPayload(station.blockPos, x,
             (hand.targetZ * 320).roundToInt(), action)
         game.connection?.send(ServerboundCustomPayloadPacket(payload))
     }
@@ -176,7 +175,7 @@ class StationFocus(val station: StationInventory) : Screen(station.blockState.bl
     // Intersect the screen ray with the ingredient surface, compensating for perspective.
     private fun aim(x: Double, y: Double) {
         val dy = (y - centerY) / focalLength
-        val surface = if (station is Mortar) 0.232 else 0.59
+        val surface = if (station is Mortar) 0.232 else 0.87
         val ray = (distance * sin(tilt) + elevation - surface) / (sin(tilt) + dy * cos(tilt))
         val scale = if (station is Mortar) 0.8 else 1.0
         val u = (x - centerX) / focalLength * ray
@@ -196,10 +195,7 @@ class StationFocus(val station: StationInventory) : Screen(station.blockState.bl
             game.player?.inventory?.selected = ((x - barX) / 20).toInt()
             return true
         }
-        heatAction(x, y)?.let { action ->
-            send(action)
-            return true
-        }
+        if (grab(x, y, button)) return true
         val dx = (x - centerX) * distance / focalLength
         val dz = (y - centerY) * distance / focalLength
         if (abs(dx) > 0.81 || abs(dz) > 0.92) return false
@@ -216,14 +212,30 @@ class StationFocus(val station: StationInventory) : Screen(station.blockState.bl
     }
 
     override fun mouseReleased(x: Double, y: Double, button: Int): Boolean {
+        if (button == gripButton) {
+            gripButton = -1
+            position = 0
+            send(ToolPayload.RELEASE)
+            return true
+        }
         hand.dragging = false
         return super.mouseReleased(x, y, button)
     }
 
     override fun mouseDragged(x: Double, y: Double, button: Int, dx: Double, dy: Double): Boolean {
-        if (closing || !hand.dragging) return false
+        if (closing) return false
+        if (gripButton >= 0 && button == gripButton) {
+            stroke(y)
+            return true
+        }
+        if (!hand.dragging) return false
         aim(x, y)
         return true
+    }
+
+    override fun mouseMoved(x: Double, y: Double) {
+        // Minecraft tracks only the most recently pressed drag button. Resume the held paddle after a right drag.
+        if (hand.dragging && gripButton < 0 && !closing) aim(x, y)
     }
 
     private fun use(dx: Double, dz: Double, sneak: Boolean) {
@@ -277,6 +289,10 @@ class StationFocus(val station: StationInventory) : Screen(station.blockState.bl
         if (station is BrewingCauldron && station.filled && station.bottles == 0) {
             hearth(graphics, station, mouseX, mouseY)
         }
+        if (station is WoodenHive) {
+            val count = Component.translatable("work.rootandremedy.residents", station.residents)
+            graphics.drawString(font, count, 8, 9, 0xffffdc98.toInt())
+        }
         if (station.actor == player.id) timing(graphics, partial)
         if (station is DryingRack) {
             for (i in 0..3) {
@@ -328,7 +344,7 @@ class StationFocus(val station: StationInventory) : Screen(station.blockState.bl
             hintTicks > 0 -> hint
             else -> null
         }
-        if (message != null) {
+        if (message != null && !WorkshopHud.feedback(graphics, message, hintTicks)) {
             val compact = height < 300 && pouringDose && when (station) {
                 is Alembic -> !station.active
                 is BrewingCauldron -> !station.active
@@ -352,55 +368,94 @@ class StationFocus(val station: StationInventory) : Screen(station.blockState.bl
         graphics.pose().popPose()
     }
 
-    private val fireX get() = 11
-    private val fireY get() = centerY - 42
+    private var gripButton = -1
+    private var grabY = 0.0
+    private var position = 0
+    private var sample = 0
+    var compression = 0f
+        private set
 
-    private fun heatAction(x: Double, y: Double): Int? {
-        if (station !is BrewingCauldron || !station.filled || station.bottles > 0) return null
-        if (x < fireX || x >= fireX + 58) return null
-        val dy = y - fireY
-        return when {
-            dy >= 59 && dy < 83 -> ToolPayload.FUEL
-            !station.active -> null
-            dy >= 0 && dy < 19 -> ToolPayload.PUMP
-            dy >= 35 && dy < 54 -> ToolPayload.DAMP
-            else -> null
+    // Project the grip and the logs with the same camera used to aim the paddle.
+    private fun project(x: Double, y: Double, z: Double): Pair<Double, Double> {
+        val up = y / 16 - elevation
+        val forward = z / 16 - 0.5 - front
+        val scale = focalLength / (distance - up * sin(tilt) - forward * cos(tilt))
+        return centerX + (x / 16 - 0.5) * scale to centerY + (forward * sin(tilt) - up * cos(tilt)) * scale
+    }
+
+    private val handle get() = project(15.2, 4.6 - compression * 1.22, 21.15)
+    private val logs get() = project(8.0, 2.2, 16.0)
+
+    private fun near(point: Pair<Double, Double>, x: Double, y: Double, radius: Double): Boolean =
+        abs(x - point.first) < maxOf(10.0, height * radius) &&
+            abs(y - point.second) < maxOf(9.0, height * 0.055)
+
+    private fun grab(x: Double, y: Double, button: Int): Boolean {
+        val pot = station as? BrewingCauldron ?: return false
+        if (!pot.filled || pot.bottles > 0) return false
+        if (pot.active && (button == 1 || near(handle, x, y, 0.069))) {
+            if (gripButton < 0 && pot.fuel > 0) {
+                gripButton = button
+                grabY = y
+                position = 0
+                sample = 0
+                send(ToolPayload.BELLOWS, 0)
+            }
+            return true
+        }
+        if (near(logs, x, y, 0.083) || abs(x - logs.first) < 25 && y - logs.second in 9.0..23.0) {
+            send(ToolPayload.FUEL)
+            return true
+        }
+        return false
+    }
+
+    private fun stroke(y: Double) {
+        position = ((y - grabY) * 100 / maxOf(12.0, height * 0.072)).roundToInt().coerceIn(-100, 100)
+        val zone = when {
+            abs(position) <= 20 -> 0
+            abs(position) >= 76 -> position
+            else -> return
+        }
+        if (zone != sample && (sample == 0 || zone == 0)) {
+            send(ToolPayload.BELLOWS, zone)
+            sample = zone
         }
     }
 
     private fun hearth(graphics: GuiGraphics, pot: BrewingCauldron, mouseX: Int, mouseY: Int) {
-        val x = fireX
-        val y = fireY
-        val hover = heatAction(mouseX.toDouble(), mouseY.toDouble())
+        val x = mouseX.toDouble()
+        val y = mouseY.toDouble()
         val remaining = pot.fuelLeft(pot.level?.gameTime ?: 0L)
-        fun control(action: Int, dy: Int, key: String, enabled: Boolean) {
-            val top = y + dy
-            val selected = hover == action && enabled
-            val rim = if (selected) 0xffffdc92.toInt() else 0xff9c724b.toInt()
-            graphics.fill(x, top, x + 58, top + 18, rim)
-            graphics.fill(x + 1, top + 1, x + 57, top + 17, if (selected) 0xff704229.toInt() else 0xff36221b.toInt())
-            graphics.fill(x + 2, top + 1, x + 56, top + 2, 0xff795237.toInt())
-            graphics.drawCenteredString(font, Component.translatable("work.rootandremedy.$key"), x + 29, top + 5,
-                if (enabled) 0xffffeed5.toInt() else 0xffa7907a.toInt())
-        }
+        val fueling = near(logs, x, y, 0.083)
+        val hovering = near(handle, x, y, 0.069)
         if (pot.active) {
-            control(ToolPayload.PUMP, 0, "pump", remaining > 0 && pot.fire < 4)
-            graphics.fill(x, y + 18, x + 58, y + 35, 0xd3221611.toInt())
-            for (i in 0..3) {
-                val left = x + 5 + i * 13
-                val lit = remaining > 0 && i < pot.fire
-                graphics.fill(left, y + 24 - i, left + 9, y + 31, if (lit) 0xffc45a28.toInt() else 0xff604438.toInt())
-                if (lit) graphics.fill(left, y + 24 - i, left + 9, y + 27 - i, 0xffffc264.toInt())
+            WorkshopHud.heat(graphics, pot, hint, remaining)
+            val label = Component.translatable(if (gripButton >= 0 || hovering) "work.rootandremedy.heat"
+                else "work.rootandremedy.grab")
+            val right = width - font.width(label) - 10
+            val row = if (width < 450) centerY + 16 else height - 39
+            graphics.fill(right - 4, row - 3, width - 6, row + 11, 0xdf271810.toInt())
+            graphics.drawString(font, label, right, row, 0xffffd394.toInt())
+            if (gripButton >= 0 || hovering) {
+                val (u, v) = handle
+                val gx = u.toInt() + 15
+                val gy = v.toInt()
+                graphics.fill(gx, gy - 13, gx + 3, gy + 14, 0xe0382319.toInt())
+                graphics.fill(gx, gy - 13, gx + 3, gy - 8, 0xff7bd8df.toInt())
+                graphics.fill(gx, gy + 9, gx + 3, gy + 14, 0xfff69c4d.toInt())
+                val tick = gy + (compression * 11).roundToInt()
+                graphics.fill(gx - 2, tick - 1, gx + 5, tick + 2, 0xffffecc2.toInt())
             }
-            control(ToolPayload.DAMP, 35, "damp", remaining > 0 && pot.fire > 0)
         }
-        val spare = remaining <= BrewingCauldron.CAPACITY - BrewingCauldron.COAL_TICKS
-        control(ToolPayload.FUEL, 59, "fuel", spare)
-        graphics.fill(x, y + 77, x + 58, y + 83, 0xff261913.toInt())
-        graphics.fill(x + 1, y + 78, x + 1 + remaining * 56 / BrewingCauldron.CAPACITY, y + 82, 0xfff6a74d.toInt())
-        if (hover == ToolPayload.FUEL) {
-            graphics.renderTooltip(font, Component.translatable("work.rootandremedy.fuel_tip", (remaining + 19) / 20),
-                mouseX, mouseY)
+        if (gripButton < 0 && (fueling || (!pot.active && remaining == 0))) {
+            val (u, v) = logs
+            val left = u.toInt()
+            val top = minOf(v.toInt() + 12, barY - 14)
+            val label = Component.translatable("work.rootandremedy.fuel")
+            val half = font.width(label) / 2 + 4
+            graphics.fill(left - half, top - 2, left + half, top + 10, 0xdf271810.toInt())
+            graphics.drawCenteredString(font, label, left, top, 0xffffd394.toInt())
         }
     }
 

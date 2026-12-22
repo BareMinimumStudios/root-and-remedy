@@ -2,6 +2,7 @@ package com.bareminimumstudios.rootandremedy.station
 
 import com.bareminimumstudios.rootandremedy.apothecary.Addition
 import com.bareminimumstudios.rootandremedy.apothecary.ApothecaryProgress
+import com.bareminimumstudios.rootandremedy.apothecary.BellowsStroke
 import com.bareminimumstudios.rootandremedy.apothecary.BrewRecipe
 import com.bareminimumstudios.rootandremedy.apothecary.Brewing
 import com.bareminimumstudios.rootandremedy.apothecary.Mastery
@@ -10,6 +11,7 @@ import com.bareminimumstudios.rootandremedy.apothecary.Quality
 import com.bareminimumstudios.rootandremedy.apothecary.RemedyComponents
 import java.util.UUID
 import kotlin.math.abs
+import kotlin.math.roundToInt
 import net.minecraft.core.BlockPos
 import net.minecraft.core.HolderLookup
 import net.minecraft.core.particles.ParticleTypes
@@ -43,6 +45,7 @@ class BrewingCauldron(pos: BlockPos, state: BlockState) : StationInventory(Prepa
         const val COAL_TICKS = 1600
         const val CAPACITY = 2 * COAL_TICKS
     }
+    private val stroke = BellowsStroke()
     private var fuelSync = 0L
 
     fun fuelLeft(now: Long) = if (burning) (fuel - (now - fuelSync)).coerceIn(0L, CAPACITY.toLong()).toInt() else fuel
@@ -78,6 +81,7 @@ class BrewingCauldron(pos: BlockPos, state: BlockState) : StationInventory(Prepa
     val fill get() = if (bottles > 0) bottles.coerceAtMost(4) else brew.size
 
     private fun reset() {
+        stroke.release()
         path.reset()
         revolutions = 0
         if (level?.isClientSide == false) cue = -1L
@@ -127,13 +131,17 @@ class BrewingCauldron(pos: BlockPos, state: BlockState) : StationInventory(Prepa
             return
         }
         if (!active) return
-        if (action == ToolPayload.PUMP || action == ToolPayload.DAMP) {
-            if (now - lastFireChange < 4 || fuel == 0) return
-            val up = action == ToolPayload.PUMP
+        if (action == ToolPayload.RELEASE) return stroke.release()
+        if (action == ToolPayload.BELLOWS) {
+            val change = stroke.sample(now, (x * 320).roundToInt())
+            if (change == 0 || now - lastFireChange < 4 || fuel == 0) return
+            val up = change > 0
             if (up && fire == 4 || !up && fire == 0) return
             pumped = up
             lastFireChange = now
             brew.adjustFire(up)
+            if (up) level.sendParticles(ParticleTypes.SMALL_FLAME, blockPos.x + 0.52, blockPos.y + 0.23,
+                blockPos.z + 0.99, 3, 0.055, 0.025, 0.02, 0.012)
             level.playSound(null, blockPos, if (up) SoundEvents.FIRE_EXTINGUISH else SoundEvents.LEVER_CLICK,
                 SoundSource.BLOCKS, 0.24f, if (up) 1.65f else 0.8f)
             publish(level, player)
@@ -365,9 +373,9 @@ class BrewingCauldron(pos: BlockPos, state: BlockState) : StationInventory(Prepa
         val player = level.getPlayerByUUID(owner!!)
         if (player != null && targetedBy(player)) status(player, recipe)
         if (brew.heat >= 450 && brew.elapsed % 8 == 0) {
-            level.sendParticles(ParticleTypes.BUBBLE_POP, blockPos.x + 0.5, blockPos.y + 0.71, blockPos.z + 0.5,
+            level.sendParticles(ParticleTypes.BUBBLE_POP, blockPos.x + 0.5, blockPos.y + 0.88, blockPos.z + 0.5,
                 2, 0.16, 0.02, 0.16, 0.012)
-            if (brew.heat >= 700) level.sendParticles(ParticleTypes.CLOUD, blockPos.x + 0.5, blockPos.y + 0.81,
+            if (brew.heat >= 700) level.sendParticles(ParticleTypes.CLOUD, blockPos.x + 0.5, blockPos.y + 0.94,
                 blockPos.z + 0.5, 1, 0.08, 0.01, 0.08, 0.018)
         }
     }

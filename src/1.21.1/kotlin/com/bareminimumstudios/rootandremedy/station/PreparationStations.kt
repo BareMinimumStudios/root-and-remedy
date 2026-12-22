@@ -17,7 +17,7 @@ object PreparationStations {
         },
         "brewing_cauldron" to {
             Workstation(BlockBehaviour.Properties.ofFullCopy(Blocks.CAULDRON),
-                Block.box(0.0, 0.0, 0.0, 16.0, 13.0, 16.0), ::BrewingCauldron, true)
+                Block.box(0.0, 0.0, 0.0, 16.0, 16.0, 16.0), ::BrewingCauldron, true)
         },
         "alembic" to {
             Workstation(BlockBehaviour.Properties.ofFullCopy(Blocks.COPPER_BLOCK),

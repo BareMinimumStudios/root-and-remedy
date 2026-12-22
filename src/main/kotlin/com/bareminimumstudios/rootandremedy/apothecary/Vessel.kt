@@ -18,7 +18,7 @@ enum class Vessel(val capacity: Float, vararg val profile: Float) {
     val nozzle get() = when (this) {
         HONEY -> 7.65f
         SPIRIT, TINCTURE -> 7.45f
-        else -> 8.5f
+        else -> 10f
     }
     val scale get() = when (this) {
         HONEY -> 1f

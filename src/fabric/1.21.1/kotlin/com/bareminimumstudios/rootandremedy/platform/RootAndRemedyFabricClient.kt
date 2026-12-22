@@ -25,11 +25,14 @@ object RootAndRemedyFabricClient : ClientModInitializer {
     override fun onInitializeClient() {
         ClientPlayNetworking.registerGlobalReceiver(GuidePayload.TYPE) { payload, _ -> payload.receive() }
         Medicine.kinds.forEach { ColorProviderRegistry.ITEM.register(Medicine::tint, Medicine.item(it)) }
-        ModelLoadingPlugin.register { it.addModels(PreparationRendering.pestle, PreparationRendering.stirrer) }
+        ModelLoadingPlugin.register {
+            it.addModels(PreparationRendering.pestle, PreparationRendering.stirrer,
+                PreparationRendering.bellowsBase, PreparationRendering.bellowsTop)
+        }
         BlockEntityRenderers.register(PreparationStations.cauldron) {
-            CauldronRenderer {
+            CauldronRenderer { id ->
                 val models = Minecraft.getInstance().modelManager as FabricBakedModelManager
-                models.getModel(PreparationRendering.stirrer)
+                models.getModel(id)
             }
         }
         BlockEntityRenderers.register(PreparationStations.mortar) {

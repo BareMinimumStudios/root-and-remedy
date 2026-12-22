@@ -111,7 +111,7 @@ def verify_apothecary(jar):
     data = f"data/{MOD_ID}/"
     assets = f"assets/{MOD_ID}/"
     names = json.loads(jar.read(assets + "lang/en_us.json"))
-    for tool in ("pestle", "stirrer"):
+    for tool in ("pestle", "stirrer", "bellows_base", "bellows_top"):
         jar.getinfo(assets + f"models/block/{tool}.json")
 
     # A solid block across the opening would hide the ingredient and the moving pestle.
@@ -169,7 +169,7 @@ def verify_apothecary(jar):
     # The animated streams must begin inside the physical spouts, with room for each jar.
     # Check the widest body and highest fitted stopper, in model pixels above the block base.
     outlets = (("wooden_hive", "Downspout", 8, 8.65, 17.5, 2.25, 1 + 4.75 + 0.87),
-               ("brewing_cauldron", "Spout", 4, 8.5, 19.5, 2.75 * 0.91, (6 + 0.72) * 0.91),
+               ("brewing_cauldron", "Spout", 4, 10, 19.5, 2.75 * 0.91, (6 + 0.72) * 0.91),
                ("alembic", "Spout", 9.75, 7.45, 14.4, 1.5 * 0.72, (6.25 + 0.72) * 0.72))
     for station, part_name, x, y, z, radius, height in outlets:
         model = json.loads(jar.read(assets + f"models/block/{station}.json"))

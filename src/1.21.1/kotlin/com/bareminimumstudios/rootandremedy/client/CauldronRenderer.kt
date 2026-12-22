@@ -1,13 +1,16 @@
 package com.bareminimumstudios.rootandremedy.client
 
 import com.bareminimumstudios.rootandremedy.apothecary.StationMotion
+import com.bareminimumstudios.rootandremedy.remedyId
 import com.bareminimumstudios.rootandremedy.station.BrewingCauldron
 import com.mojang.blaze3d.vertex.PoseStack
 import com.mojang.math.Axis
 import kotlin.math.PI
 import kotlin.math.cos
 import kotlin.math.sin
+import kotlin.math.tan
 import net.minecraft.client.Minecraft
+import net.minecraft.client.renderer.LightTexture
 import net.minecraft.client.renderer.MultiBufferSource
 import net.minecraft.client.renderer.Sheets
 import net.minecraft.client.renderer.blockentity.BlockEntityRenderer
@@ -16,8 +19,10 @@ import net.minecraft.resources.ResourceLocation
 import net.minecraft.world.inventory.InventoryMenu
 import net.minecraft.world.item.ItemDisplayContext
 import net.minecraft.world.item.ItemStack
+import net.minecraft.world.level.block.Blocks
+import net.minecraft.world.level.block.state.properties.BlockStateProperties
 
-class CauldronRenderer(private val stirrer: () -> BakedModel) : BlockEntityRenderer<BrewingCauldron> {
+class CauldronRenderer(private val model: (ResourceLocation) -> BakedModel) : BlockEntityRenderer<BrewingCauldron> {
     private var tool = ItemStack.EMPTY
 
     override fun render(
@@ -34,14 +39,14 @@ class CauldronRenderer(private val stirrer: () -> BakedModel) : BlockEntityRende
         val pour = level.gameTime - pot.pourAt + partial
         val drain = StationMotion.ease((pour - 5) / 16.0).toFloat()
         if (pot.filled || pour in 0f..21f) {
-            val height = if (pot.filled) 0.53f + 0.055f * pot.fill else 0.585f - drain * 0.27f
+            val height = if (pot.filled) 0.835f + 0.025f * pot.fill else 0.86f - drain * 0.38f
             val color = if (pot.filled) pot.color else pot.pourColor
             val time = (level.gameTime - pot.addedAt + partial.toDouble()).coerceAtLeast(0.0)
             val splash = sin(PI * ((time - 7) / 7).coerceIn(0.0, 1.0))
             surface(pose, buffers, light, overlay, color, height, force, turn, time, splash)
             if (pot.active && (time > 25 || force > 0.0)) {
                 // Foam travels with the paddle, then drifts as its wake settles.
-                val foam = (pot.color and 0xfefefe) / 2 + 0x7f7f7f
+                val foam = JarMaterial.tone(pot.color, 221)
                 for (i in 0..8) {
                     val phase = (time + i * 11) % 33 / 33
                     val orbit = 0.10 + (i * 7 % 9) * 0.021
@@ -74,22 +79,23 @@ class CauldronRenderer(private val stirrer: () -> BakedModel) : BlockEntityRende
         pose.pushPose()
         pose.scale(0.0625f, 0.0625f, 0.0625f)
         val tap = PourRendering(pose, buffers, light, overlay)
-        hearth(pot, partial, pose, tap)
+        if (tool.isEmpty) tool = ItemStack(pot.blockState.block)
+        hearth(pot, partial, pose, buffers, light, overlay)
         pose.translate(4f, 0f, 19.5f)
         if (pour in 0f..28f) tap.bottle(pour, pot.pourColor, pot.pourKind)
+        pose.translate(0f, 1.5f, 0f)
         tap.lever(StationMotion.ease(pour / 5.0) - StationMotion.ease((pour - 19) / 5.0), false)
         pose.popPose()
-        if (tool.isEmpty) tool = ItemStack(pot.blockState.block)
         pose.pushPose()
         // Anchor the kit's angled blade at its submerged tip, in model space.
         val x = hand?.x ?: (0.19 * cos(turn))
         val z = hand?.z ?: (-0.19 * sin(turn))
-        pose.translate(0.5 + x, 0.39 + force * 0.025 * sin(turn * 2), 0.5 + z)
+        pose.translate(0.5 + x, 0.64 + force * 0.025 * sin(turn * 2), 0.5 + z)
         // A steady grip above the pot lets the blade sweep without spinning the handle.
         pose.mulPose(Axis.XP.rotationDegrees((-z * 46 + force * sin(turn) * 3).toFloat()))
         pose.mulPose(Axis.ZP.rotationDegrees((12 + x * 54).toFloat()))
         pose.translate(-0.102, 0.183, 0.3125)
-        game.itemRenderer.render(tool, ItemDisplayContext.NONE, false, pose, buffers, light, overlay, stirrer())
+        game.itemRenderer.render(tool, ItemDisplayContext.NONE, false, pose, buffers, light, overlay, model(PreparationRendering.stirrer))
         pose.popPose()
     }
 
@@ -106,7 +112,7 @@ class CauldronRenderer(private val stirrer: () -> BakedModel) : BlockEntityRende
         val phase = -turn - 0.64
         val dx = cos(phase)
         val dz = sin(phase)
-        val lean = force * 0.034
+        val lean = force * 0.023
         val shock = splash * 0.023
         for (j in 0..8) for (i in 0..8) {
             val x = (i - 4) * 0.25
@@ -118,10 +124,11 @@ class CauldronRenderer(private val stirrer: () -> BakedModel) : BlockEntityRende
         }
         fun point(i: Int, j: Int) {
             val y = ripples[j * 9 + i]
-            val shade = (205 + ((y - height) * 680).toInt() - if (i == 0 || j == 0) 22 else 0).coerceIn(155, 231)
+            val edge = minOf(i, j, 8 - i, 8 - j)
+            val shade = 199 + ((y - height) * 165).toInt() - (2 - edge).coerceAtLeast(0) * 8
             vertices.addVertex(pose.last(), 0.125f + i * 0.09375f, y, 0.125f + j * 0.09375f)
                 .setColor(JarMaterial.tone(color, shade) or -0x1000000)
-                .setUv(sprite.getU(0.001f + i * 0.12475f), sprite.getV(0.001f + j * 0.12475f))
+                .setUv(sprite.getU(0.13f + i * 0.09f), sprite.getV(0.13f + j * 0.09f))
                 .setOverlay(overlay).setLight(light).setNormal(pose.last(), 0f, 1f, 0f)
         }
         for (j in 0..7) for (i in 0..7) {
@@ -158,50 +165,80 @@ class CauldronRenderer(private val stirrer: () -> BakedModel) : BlockEntityRende
         corner(east, north, sprite.u1, sprite.v0)
     }
 
-    /** The front grate and hinged bellows share the space between the cauldron feet. */
-    private fun hearth(pot: BrewingCauldron, partial: Float, pose: PoseStack, tap: PourRendering) {
-        val now = pot.level?.gameTime ?: return
-        val age = (now - pot.lastFireChange + partial).coerceAtLeast(0f)
-        val press = if (pot.pumped && age < 8) sin(PI * age / 8).toFloat() else 0f
+    private val flame = ResourceLocation.withDefaultNamespace("block/campfire_fire")
+    private val hide = remedyId("block/blacksmith_bellows")
+
+    private fun hearth(pot: BrewingCauldron, partial: Float, pose: PoseStack, buffers: MultiBufferSource,
+        light: Int, overlay: Int
+    ) {
+        val game = Minecraft.getInstance()
+        val focus = (game.screen as? StationFocus)?.takeIf { it.station === pot }
+        val age = (pot.level?.gameTime ?: return) - pot.lastFireChange + partial
+        val pulse = if (age in 0f..8f) sin(PI * age / 8).toFloat() else 0f
+        val travel = focus?.compression ?: if (pot.pumped) pulse else -pulse
         val lit = pot.burning
-        val fuel = pot.fuel > 0
-        tap.box(5f, 0f, 12f, 6f, 0.55f, 4.8f, 0x473534)
-        tap.box(5f, 0.55f, 15.7f, 6f, 2.41f, 0.6f, 0x251b1b)
-        for (i in 0..4) {
-            val height = if (lit) 0.55f + 0.15f * pot.fire + press * 0.35f +
-                0.25f * sin((now % 320 + partial) * 0.58f + i * 2.3f) else 0.48f
-            val tint = if (!fuel) 0x392926 else if (!lit) 0x603d2c else if (i % 2 == 1) 0xff852f else 0xe84d1c
-            val x = 5.3f + i * 1.09f
-            tap.box(x, 0.58f, 16.3f, 1f, height, 0.19f, tint)
-            if (lit) tap.box(x + 0.24f, 0.63f, 16.49f, 0.48f, height * 0.65f, 0.08f, 0xffdf72)
-            tap.box(x - 0.13f, 0.47f, 16.57f, 0.23f, 2.12f, 0.29f, 0x514747)
-        }
-        tap.box(5f, 2.49f, 16.4f, 6f, 0.5f, 0.52f, 0x6d5045)
-        tap.box(5f, 0.45f, 16.4f, 6f, 0.35f, 0.52f, 0x82604b)
-        // The upper board pivots at the air inlet. Each fold opens a little further from that hinge.
+        val campfire = Blocks.CAMPFIRE.defaultBlockState().setValue(BlockStateProperties.LIT, lit)
         pose.pushPose()
-        pose.translate(12.9f, 0.4f, 16.1f)
-        tap.box(-2.2f, 0.48f, -0.3f, 2.25f, 0.8f, 1.1f, 0x95735a, material = copper)
-        tap.box(-1.64f, 0f, 0f, 3.28f, 0.45f, 4.75f, 0xb8875e, material = oak)
-        val angle = 23f - press * 17f
-        for (fold in 0..4) {
+        // The logs sit between the feet. Their front ends project beyond the iron belly.
+        pose.translate(8f, 0f, 12.35f)
+        pose.scale(9.1f, 8.8f, 10.4f)
+        pose.translate(-0.5f, 0f, -0.5f)
+        game.blockRenderer.renderSingleBlock(campfire, pose, buffers, if (lit) LightTexture.FULL_BRIGHT else light, overlay)
+        pose.popPose()
+
+        pose.pushPose()
+        if (lit) {
+            // The bowl hides the back of the vanilla flame from above. Let the draught reach the front log.
+            val fire = game.getTextureAtlas(InventoryMenu.BLOCK_ATLAS).apply(flame)
+            val vertices = buffers.getBuffer(Sheets.cutoutBlockSheet())
+            val tip = 4.9f + pot.fire * 0.55f + if (pot.pumped) pulse else 0f
+            fun corner(x: Float, y: Float, z: Float, u: Float, v: Float) {
+                vertices.addVertex(pose.last(), x, y, z).setColor(-1).setUv(u, v)
+                    .setOverlay(overlay).setLight(LightTexture.FULL_BRIGHT).setNormal(pose.last(), 0f, 0f, 1f)
+            }
+            corner(5.25f, 2.35f, 16.8f, fire.u0, fire.v1)
+            corner(10.75f, 2.35f, 16.8f, fire.u1, fire.v1)
+            corner(10.75f, tip, 15.8f, fire.u1, fire.v0)
+            corner(5.25f, tip, 15.8f, fire.u0, fire.v0)
+        }
+        pose.translate(13.4f, 2.78f, 17.45f)
+        pose.mulPose(Axis.YP.rotationDegrees(-64f))
+        pose.scale(0.32f, 0.32f, 0.32f)
+        fun board(id: ResourceLocation) {
             pose.pushPose()
-            pose.translate(0f, 0.35f + fold * 0.04f, 0f)
-            pose.mulPose(Axis.XP.rotationDegrees(-angle * (fold + 0.5f) / 5))
-            val w = if (fold % 2 == 0) 1.48f else 1.39f
-            tap.box(-w, 0f, 0.2f, w * 2, 0.52f, 4.23f, if (fold % 2 == 0) 0xa05d46 else 0x542f28,
-                material = hide)
+            pose.scale(16f, 16f, 16f)
+            pose.translate(0.5f, 0.5f, 0.5f)
+            game.itemRenderer.render(tool, ItemDisplayContext.NONE, false, pose, buffers, light, overlay, model(id))
             pose.popPose()
         }
-        pose.translate(0f, 0.94f, 0f)
-        pose.mulPose(Axis.XP.rotationDegrees(-angle))
-        tap.box(-1.64f, 0f, 0f, 3.28f, 0.5f, 4.75f, 0xf2cb94, material = oak)
-        tap.box(-1.73f, -0.03f, 0.32f, 3.46f, 0.64f, 0.54f, 0xffce98, material = copper)
-        tap.box(-0.56f, 0.04f, 4.75f, 1.12f, 0.44f, 1.29f, 0xc58566, material = oak)
+        board(PreparationRendering.bellowsBase)
+        // Rotate the split Workshop Six lid around the nozzle-side hinge, keeping the bag attached at both ends.
+        val angle = 16f - travel * 12f
+        pose.pushPose()
+        pose.translate(-3.8f, 0.18f, 0f)
+        pose.mulPose(Axis.ZP.rotationDegrees(angle))
+        pose.translate(3.8f, 0f, 0f)
+        board(PreparationRendering.bellowsTop)
+        pose.popPose()
+        val vertices = buffers.getBuffer(Sheets.cutoutBlockSheet())
+        val sprite = game.getTextureAtlas(InventoryMenu.BLOCK_ATLAS).apply(hide)
+        val slope = tan(angle * PI / 180).toFloat()
+        val back = minOf(10f, 14.8f * cos(angle * PI / 180).toFloat() - 3.8f)
+        fun point(x: Float, z: Float, top: Boolean, u: Float, v: Float, nx: Float, nz: Float) {
+            val y = if (top) 0.12f + (x + 3.8f) * slope else -1.7f
+            vertices.addVertex(pose.last(), x, y, z).setColor(-1)
+                .setUv(sprite.getU(u / 128f), sprite.getV(v / 128f))
+                .setOverlay(overlay).setLight(light).setNormal(pose.last(), nx, 0f, nz)
+        }
+        fun panel(x: Float, z: Float, x2: Float, z2: Float, u: Float, v: Float, width: Float, nx: Float, nz: Float) {
+            point(x, z, true, u, v, nx, nz)
+            point(x, z, false, u, v + 9, nx, nz)
+            point(x2, z2, false, u + width, v + 9, nx, nz)
+            point(x2, z2, true, u + width, v, nx, nz)
+        }
+        panel(-3.65f, 4.4f, back, 4.4f, 51f, 26f, -17f, 0f, 1f)
+        panel(back, -4.4f, -3.65f, -4.4f, 34f, 26f, 17f, 0f, -1f)
+        panel(back, 4.4f, back, -4.4f, 0f, 37f, 11f, 1f, 0f)
         pose.popPose()
     }
-
-    private val oak = ResourceLocation.withDefaultNamespace("block/stripped_oak_log")
-    private val hide = ResourceLocation.withDefaultNamespace("block/terracotta")
-    private val copper = ResourceLocation.withDefaultNamespace("block/copper_block")
 }
