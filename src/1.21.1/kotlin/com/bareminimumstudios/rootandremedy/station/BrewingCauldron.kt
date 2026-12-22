@@ -151,7 +151,9 @@ class BrewingCauldron(pos: BlockPos, state: BlockState) : StationInventory(Prepa
                     bottles = recipe.yield * brew.size
                     dispense(player)
                 } else reset()
-                val xp = progress.finish(player.uuid, id, recipe.mastery, recipe.difficulty, result.quality)
+                val xp = if (recipe.distillation == null) {
+                    progress.finish(player.uuid, id, recipe.mastery, recipe.difficulty, result.quality)
+                } else 0
                 hint(player, "finish", Component.translatable("quality.rootandremedy.${result.quality.ordinal}"),
                     result.accuracy, xp, bottles)
                 lastUse = now
@@ -166,10 +168,12 @@ class BrewingCauldron(pos: BlockPos, state: BlockState) : StationInventory(Prepa
     }
 
     private fun add(player: Player, held: ItemStack, next: Addition, recipe: BrewRecipe) {
-        val accuracy = held.get(RemedyComponents.ground)?.accuracy ?: 100
+        val accuracy = held.get(RemedyComponents.ground)?.accuracy
+            ?: held.get(RemedyComponents.batch)?.accuracy ?: 100
         brew.add(next.step, accuracy, recipe.additions.getOrNull(brew.stage - 1)?.step)
         if (player.isCreative) return
-        val remainder = PreparationStations.remainder(held.copyWithCount(1))
+        val remainder = if (held.`is`(Medicine.item("spirit"))) ItemStack(Items.GLASS_BOTTLE)
+            else PreparationStations.remainder(held.copyWithCount(1))
         held.shrink(brew.size)
         if (!remainder.isEmpty) repeat(brew.size) { player.inventory.placeItemBackInInventory(remainder.copy()) }
     }

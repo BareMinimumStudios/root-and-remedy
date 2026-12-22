@@ -1,6 +1,7 @@
 package com.bareminimumstudios.rootandremedy.platform
 
 import com.bareminimumstudios.rootandremedy.apothecary.Medicine
+import com.bareminimumstudios.rootandremedy.client.AlembicRenderer
 import com.bareminimumstudios.rootandremedy.client.CauldronRenderer
 import com.bareminimumstudios.rootandremedy.client.MortarRenderer
 import com.bareminimumstudios.rootandremedy.client.PreparationRendering
@@ -33,6 +34,7 @@ object RootAndRemedyFabricClient : ClientModInitializer {
                 models.getModel(PreparationRendering.pestle)
             }
         }
+        BlockEntityRenderers.register(PreparationStations.alembic) { AlembicRenderer() }
         BlockEntityRenderers.register(PreparationStations.rack) { RackRenderer() }
         ItemTooltipCallback.EVENT.register { stack, _, _, lines -> PreparationRendering.tooltip(stack, lines) }
         PreparationStations.blocks.keys.forEach {

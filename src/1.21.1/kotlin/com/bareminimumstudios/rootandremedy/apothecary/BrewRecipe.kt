@@ -52,15 +52,22 @@ data class Addition(
 data class BrewRecipe(
     val kind: String, val mastery: Int, val difficulty: Int, val additions: List<Addition>,
     val effect: ResourceLocation, val duration: Int, val amplifier: Int, val healing: Int,
-    val color: Int, val yield: Int, val maxBatch: Int, val weights: List<Int>, val thresholds: List<Int>
+    val color: Int, val yield: Int, val maxBatch: Int, val weights: List<Int>, val thresholds: List<Int>,
+    val cuts: List<Int>
 ) {
     val scoring = Scoring(weights, thresholds)
+    val distillation = if (cuts.isEmpty()) null else Distillation(cuts[0], cuts[1], cuts[2])
     var revision: Int = 0
         private set
 
-    fun bottle(id: ResourceLocation, result: Result): ItemStack {
-        val stack = ItemStack(Medicine.item(kind))
+    fun bottle(id: ResourceLocation, result: Result, distilled: Boolean = false): ItemStack {
+        val unfinished = distillation != null && !distilled
+        val stack = ItemStack(Medicine.item(if (unfinished) "infusion" else kind))
         stack.set(RemedyComponents.batch, Batch(id, result.quality, result.accuracy, color))
+        if (unfinished) {
+            stack.set(RemedyComponents.infusion, revision)
+            return stack
+        }
         stack.set(RemedyComponents.dose, Dose(effect, result.quality.scale(duration), amplifier,
             (healing * result.quality.instantPotency).toFloat()))
         return stack
@@ -81,7 +88,8 @@ data class BrewRecipe(
                 Codec.intRange(1, 4).fieldOf("yield").forGetter(BrewRecipe::yield),
                 Codec.intRange(1, 4).optionalFieldOf("max_batch", 1).forGetter(BrewRecipe::maxBatch),
                 Codec.INT.listOf().optionalFieldOf("weights", Scoring().weights).forGetter(BrewRecipe::weights),
-                Codec.INT.listOf().optionalFieldOf("thresholds", Scoring().thresholds).forGetter(BrewRecipe::thresholds)
+                Codec.INT.listOf().optionalFieldOf("thresholds", Scoring().thresholds).forGetter(BrewRecipe::thresholds),
+                Codec.INT.listOf(3, 3).optionalFieldOf("cuts", emptyList()).forGetter(BrewRecipe::cuts)
             ).apply(builder, ::BrewRecipe)
         }
         @Volatile var recipes: Map<ResourceLocation, BrewRecipe> = emptyMap()
@@ -92,7 +100,11 @@ data class BrewRecipe(
         override fun apply(files: Map<ResourceLocation, JsonElement>, manager: ResourceManager, profiler: ProfilerFiller) {
             recipes = files.toSortedMap().mapValues { (id, json) ->
                 val recipe = codec.parse(JsonOps.INSTANCE, json).getOrThrow { IllegalArgumentException("$id: $it") }
-                require(recipe.kind in Medicine.kinds) { "Unknown preparation type in $id" }
+                require(recipe.kind in Medicine.medicines) { "Unknown preparation type in $id" }
+                require(recipe.kind != "tincture" || recipe.distillation != null) { "Missing distillation cuts in $id" }
+                require(recipe.distillation == null || recipe.yield * recipe.maxBatch == 1) {
+                    "Distilled preparations yield one infusion per batch in $id"
+                }
                 require(BuiltInRegistries.MOB_EFFECT.containsKey(recipe.effect)) { "Unknown effect in $id" }
                 require(recipe.kind == "antidote" || recipe.duration > 0 || recipe.healing > 0) { "Missing dose in $id" }
                 recipe.apply { revision = json.toString().hashCode() }

@@ -1,0 +1,61 @@
+{
+  "kind": "salve",
+  "mastery": 45,
+  "difficulty": 47,
+  "effect": "minecraft:fire_resistance",
+  "duration": 1800,
+  "color": 15496485,
+  "yield": 2,
+  "max_batch": 1,
+  "additions": [
+    {
+      "ingredient": {
+        "tag": "c:herbs/aloe_vera"
+      },
+      "grind": 1,
+      "step": {
+        "temperature": 50,
+        "ticks": 240,
+        "window": 16,
+        "stir_interval": 32,
+        "reaction": 0
+      }
+    },
+    {
+      "ingredient": {
+        "item": "minecraft:magma_cream"
+      },
+      "step": {
+        "temperature": 80,
+        "ticks": 240,
+        "window": 16,
+        "stir_interval": 24,
+        "reaction": 14
+      }
+    },
+    {
+      "ingredient": {
+        "item": "minecraft:cactus"
+      },
+      "step": {
+        "temperature": 65,
+        "ticks": 240,
+        "window": 16,
+        "stir_interval": 24,
+        "reaction": -10
+      }
+    },
+    {
+      "ingredient": {
+        "item": "minecraft:honeycomb"
+      },
+      "step": {
+        "temperature": 80,
+        "ticks": 240,
+        "window": 16,
+        "stir_interval": 18,
+        "reaction": 6
+      }
+    }
+  ]
+}

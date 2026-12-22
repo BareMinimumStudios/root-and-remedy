@@ -1,0 +1,79 @@
+{
+  "kind": "tincture",
+  "mastery": 15,
+  "difficulty": 20,
+  "effect": "minecraft:night_vision",
+  "duration": 3600,
+  "color": 6508202,
+  "yield": 1,
+  "max_batch": 1,
+  "additions": [
+    {
+      "ingredient": {
+        "tag": "c:herbs/sage"
+      },
+      "dried": true,
+      "grind": 1,
+      "step": {
+        "temperature": 50,
+        "ticks": 240,
+        "window": 16,
+        "stir_interval": 32,
+        "reaction": 0
+      }
+    },
+    {
+      "ingredient": {
+        "item": "minecraft:cornflower"
+      },
+      "step": {
+        "temperature": 65,
+        "ticks": 240,
+        "window": 16,
+        "stir_interval": 27,
+        "reaction": -5
+      }
+    },
+    {
+      "ingredient": {
+        "item": "minecraft:golden_carrot"
+      },
+      "step": {
+        "temperature": 80,
+        "ticks": 240,
+        "window": 16,
+        "stir_interval": 24,
+        "reaction": 5
+      }
+    },
+    {
+      "ingredient": {
+        "item": "minecraft:glow_berries"
+      },
+      "step": {
+        "temperature": 65,
+        "ticks": 240,
+        "window": 16,
+        "stir_interval": 30,
+        "reaction": -6
+      }
+    },
+    {
+      "ingredient": {
+        "item": "rootandremedy:spirit"
+      },
+      "step": {
+        "temperature": 50,
+        "ticks": 240,
+        "window": 16,
+        "stir_interval": 26,
+        "reaction": -5
+      }
+    }
+  ],
+  "cuts": [
+    120,
+    260,
+    16
+  ]
+}

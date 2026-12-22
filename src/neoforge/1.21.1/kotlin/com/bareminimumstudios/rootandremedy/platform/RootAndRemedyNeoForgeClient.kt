@@ -2,6 +2,7 @@ package com.bareminimumstudios.rootandremedy.platform
 
 import com.bareminimumstudios.rootandremedy.MOD_ID
 import com.bareminimumstudios.rootandremedy.apothecary.Medicine
+import com.bareminimumstudios.rootandremedy.client.AlembicRenderer
 import com.bareminimumstudios.rootandremedy.client.CauldronRenderer
 import com.bareminimumstudios.rootandremedy.client.MortarRenderer
 import com.bareminimumstudios.rootandremedy.client.PreparationRendering
@@ -37,6 +38,7 @@ class RootAndRemedyNeoForgeClient(bus: IEventBus) {
             event.registerBlockEntityRenderer(PreparationStations.mortar) {
                 MortarRenderer { Minecraft.getInstance().modelManager.getModel(pestle) }
             }
+            event.registerBlockEntityRenderer(PreparationStations.alembic) { AlembicRenderer() }
             event.registerBlockEntityRenderer(PreparationStations.rack) { RackRenderer() }
         }
         NeoForge.EVENT_BUS.addListener { event: ItemTooltipEvent ->

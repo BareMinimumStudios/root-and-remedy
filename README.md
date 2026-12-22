@@ -33,6 +33,12 @@ Before adding the first ingredient, use a book to cycle unlocked recipes. An emp
 
 Active batches continue while the chunk is ticking. A missed final prompt leaves a minute to salvage the mixture. Changing an active recipe during a datapack reload spoils that batch. Finished doses keep their properties. The shared medicine cooldown defaults to 12 seconds.
 
+## Distilling tinctures
+
+At level 15, put a honey bottle in the alembic. Open the valve with an empty hand when prompted, then collect the spirit with a glass bottle at the second prompt. Both actions affect purity. Use the spirit in a tincture recipe, then run the unfinished infusion through the alembic. Tinctures earn XP on collection. Missing either cut can spoil the dose.
+
+Salves come straight from the cauldron. Hold use to apply them. Antidotes only consume a dose when they remove their target effect.
+
 ## Minecraft 1.21.1
 
 Use Java 21 and install the matching jar and its dependencies on both client and server.

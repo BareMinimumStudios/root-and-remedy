@@ -1,0 +1,62 @@
+{
+  "kind": "tonic",
+  "mastery": 45,
+  "difficulty": 46,
+  "effect": "minecraft:haste",
+  "duration": 900,
+  "color": 14270531,
+  "yield": 2,
+  "max_batch": 2,
+  "additions": [
+    {
+      "ingredient": {
+        "tag": "c:herbs/rosemary"
+      },
+      "dried": true,
+      "grind": 2,
+      "step": {
+        "temperature": 50,
+        "ticks": 240,
+        "window": 16,
+        "stir_interval": 30,
+        "reaction": 0
+      }
+    },
+    {
+      "ingredient": {
+        "item": "minecraft:golden_carrot"
+      },
+      "step": {
+        "temperature": 65,
+        "ticks": 240,
+        "window": 16,
+        "stir_interval": 26,
+        "reaction": -5
+      }
+    },
+    {
+      "ingredient": {
+        "item": "minecraft:redstone"
+      },
+      "step": {
+        "temperature": 80,
+        "ticks": 240,
+        "window": 16,
+        "stir_interval": 21,
+        "reaction": 8
+      }
+    },
+    {
+      "ingredient": {
+        "item": "minecraft:honey_bottle"
+      },
+      "step": {
+        "temperature": 65,
+        "ticks": 240,
+        "window": 16,
+        "stir_interval": 22,
+        "reaction": -4
+      }
+    }
+  ]
+}

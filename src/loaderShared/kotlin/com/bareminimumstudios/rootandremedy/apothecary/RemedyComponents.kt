@@ -60,7 +60,10 @@ object RemedyComponents {
         ).apply(builder, ::Dose)
     })
 
+    val infusion = persistent(Codec.INT)
+
     val types = mapOf(
+        "infusion" to infusion,
         "dose" to dose,
         "ground" to ground,
         "dried" to dried,

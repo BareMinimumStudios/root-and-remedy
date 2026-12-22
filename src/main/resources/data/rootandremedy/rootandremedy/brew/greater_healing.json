@@ -1,0 +1,77 @@
+{
+  "kind": "tonic",
+  "mastery": 75,
+  "difficulty": 75,
+  "effect": "minecraft:instant_health",
+  "duration": 0,
+  "color": 12007493,
+  "yield": 1,
+  "max_batch": 1,
+  "additions": [
+    {
+      "ingredient": {
+        "tag": "c:herbs/calendula"
+      },
+      "dried": true,
+      "grind": 2,
+      "step": {
+        "temperature": 50,
+        "ticks": 240,
+        "window": 16,
+        "stir_interval": 26,
+        "reaction": 0
+      }
+    },
+    {
+      "ingredient": {
+        "tag": "c:herbs/yarrow"
+      },
+      "dried": true,
+      "grind": 1,
+      "step": {
+        "temperature": 65,
+        "ticks": 240,
+        "window": 16,
+        "stir_interval": 28,
+        "reaction": -5
+      }
+    },
+    {
+      "ingredient": {
+        "item": "minecraft:glistering_melon_slice"
+      },
+      "step": {
+        "temperature": 80,
+        "ticks": 240,
+        "window": 16,
+        "stir_interval": 20,
+        "reaction": -6
+      }
+    },
+    {
+      "ingredient": {
+        "item": "minecraft:ghast_tear"
+      },
+      "step": {
+        "temperature": 65,
+        "ticks": 180,
+        "window": 10,
+        "stir_interval": 24,
+        "reaction": -8
+      }
+    },
+    {
+      "ingredient": {
+        "item": "minecraft:glowstone_dust"
+      },
+      "step": {
+        "temperature": 80,
+        "ticks": 160,
+        "window": 10,
+        "stir_interval": 20,
+        "reaction": 7
+      }
+    }
+  ],
+  "healing": 8
+}

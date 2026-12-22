@@ -22,6 +22,8 @@ import net.minecraft.world.level.Level
 class Medicine(val kind: String) : Item(Properties().stacksTo(8)) {
     override fun getName(stack: ItemStack): Component {
         val batch = stack.get(RemedyComponents.batch) ?: return super.getName(stack)
+        if (kind == "spirit") return super.getName(stack)
+        if (kind == "infusion") return Component.translatable("item.rootandremedy.unfinished", name(batch.recipe))
         return name(batch.recipe)
     }
 
@@ -30,6 +32,7 @@ class Medicine(val kind: String) : Item(Properties().stacksTo(8)) {
         lines.add(Component.translatable("tooltip.rootandremedy.quality",
             Component.translatable("quality.rootandremedy.${batch.quality.ordinal}"), batch.accuracy)
             .withStyle(ChatFormatting.GOLD))
+        if (kind == "infusion") lines.add(Component.translatable("tooltip.rootandremedy.distill"))
         val dose = stack.get(RemedyComponents.dose) ?: return
         val effect = Component.translatable(dose.effect.toLanguageKey("effect"))
         lines.add(when {
@@ -40,18 +43,18 @@ class Medicine(val kind: String) : Item(Properties().stacksTo(8)) {
     }
 
     override fun getUseDuration(stack: ItemStack, entity: LivingEntity) = 32
-    override fun getUseAnimation(stack: ItemStack) = UseAnim.DRINK
+    override fun getUseAnimation(stack: ItemStack) = if (kind == "salve") UseAnim.BRUSH else UseAnim.DRINK
 
     override fun use(level: Level, player: Player, hand: InteractionHand): InteractionResultHolder<ItemStack> {
         val stack = player.getItemInHand(hand)
-        if (!stack.has(RemedyComponents.dose) || !stack.has(RemedyComponents.batch)) {
+        if (kind !in medicines || !stack.has(RemedyComponents.dose) || !stack.has(RemedyComponents.batch)) {
             return InteractionResultHolder.fail(stack)
         }
         return ItemUtils.startUsingInstantly(level, player, hand)
     }
 
     override fun finishUsingItem(stack: ItemStack, level: Level, entity: LivingEntity): ItemStack {
-        if (level.isClientSide || entity !is Player || entity.cooldowns.isOnCooldown(this)) return stack
+        if (level.isClientSide || entity !is Player || kind !in medicines || entity.cooldowns.isOnCooldown(this)) return stack
         val dose = stack.get(RemedyComponents.dose) ?: return stack
         if (stack.get(RemedyComponents.batch)?.quality.let { it == null || it == Quality.RUINED }) return stack
         val effect = BuiltInRegistries.MOB_EFFECT.getHolder(dose.effect).orElse(null) ?: return stack
@@ -64,7 +67,7 @@ class Medicine(val kind: String) : Item(Properties().stacksTo(8)) {
             else -> entity.addEffect(MobEffectInstance(effect, dose.duration, dose.amplifier))
         }
         val cooldown = RootAndRemedy.config.medicineCooldown.get()
-        if (cooldown > 0) kinds.forEach { entity.cooldowns.addCooldown(item(it), cooldown) }
+        if (cooldown > 0) medicines.forEach { entity.cooldowns.addCooldown(item(it), cooldown) }
         if (entity.isCreative) return stack
         stack.shrink(1)
         val bottle = ItemStack(Items.GLASS_BOTTLE)
@@ -74,7 +77,8 @@ class Medicine(val kind: String) : Item(Properties().stacksTo(8)) {
     }
 
     companion object {
-        val kinds = listOf("tonic", "antidote")
+        val medicines = listOf("tonic", "antidote", "salve", "tincture")
+        val kinds = medicines + listOf("spirit", "infusion")
         fun item(kind: String): Item = BuiltInRegistries.ITEM.get(remedyId(kind))
         fun name(id: ResourceLocation) = Component.translatableWithFallback(id.toLanguageKey("brew"), id.path)
         fun tint(stack: ItemStack, layer: Int): Int =

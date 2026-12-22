@@ -76,5 +76,21 @@
   "brew.rootandremedy.status": "Flame %1$s · %2$s/%3$s° · Stir in %4$ss · %5$s %6$s",
   "brew.rootandremedy.guide": "%1$s · Level %2$s · %3$s doses · Batch up to ×%4$s",
   "brew.rootandremedy.step": "%1$s · %2$s° · Stir every %3$s s for %4$s s",
-  "brew.rootandremedy.missing": "Unknown preparation."
+  "brew.rootandremedy.missing": "Unknown preparation.",
+  "block.rootandremedy.alembic": "Alembic",
+  "item.rootandremedy.salve": "Salve",
+  "item.rootandremedy.spirit": "Distilled Spirit",
+  "item.rootandremedy.infusion": "Infusion",
+  "item.rootandremedy.unfinished": "Unfinished %s",
+  "item.rootandremedy.tincture": "Tincture",
+  "tooltip.rootandremedy.distill": "Distill in an alembic before use.",
+  "alembic.rootandremedy.open": "Open the valve with an empty hand · %s",
+  "alembic.rootandremedy.bottle": "Collect with a glass bottle · %s",
+  "alembic.rootandremedy.level": "Requires mastery level %s.",
+  "alembic.rootandremedy.input": "Add a honey bottle or an unfinished infusion.",
+  "brew.rootandremedy.nightwatch": "Nightwatch Tincture",
+  "brew.rootandremedy.emberguard": "Emberguard Salve",
+  "brew.rootandremedy.industry": "Industry Tonic",
+  "brew.rootandremedy.greater_healing": "Greater Healing Tonic",
+  "brew.rootandremedy.veil": "Veil Tincture"
 }
