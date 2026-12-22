@@ -113,8 +113,11 @@ class Medicine(val kind: String) : Item(Properties().stacksTo(8)) {
             (stack.`is`(item("honey_jar")) && stack.has(RemedyComponents.honey))
 
         fun name(id: ResourceLocation) = Component.translatableWithFallback(id.toLanguageKey("brew"), id.path)
-        fun tint(stack: ItemStack, layer: Int): Int =
-            if (layer == 0) (stack.get(RemedyComponents.batch)?.color
-                ?: stack.get(DataComponents.DYED_COLOR)?.rgb ?: 0xafa77b) or -0x1000000 else -1
+        fun tint(stack: ItemStack, layer: Int): Int {
+            if (layer !in 0..4) return -1
+            val color = stack.get(RemedyComponents.batch)?.color
+                ?: stack.get(DataComponents.DYED_COLOR)?.rgb ?: 0xafa77b
+            return Vessel.liquidTint(color, layer)
+        }
     }
 }

@@ -6,6 +6,22 @@ import kotlin.test.assertTrue
 
 class VesselTest {
     @Test
+    fun `batch tint shades the fill independently of the glass and stopper`() {
+        val rose = 0xc65a78
+        assertEquals(0xffc65a78.toInt(), Vessel.liquidTint(rose, 0))
+        assertEquals(-1, Vessel.liquidTint(rose, -1))
+        assertEquals(-1, Vessel.liquidTint(rose, 5))
+        for (color in listOf(rose, 0xf6b943, 0x135988, 0x47af53)) {
+            val ramp = listOf(2, 1, 0, 3, 4).map { Vessel.liquidTint(color, it) }
+            assertTrue(ramp.all { it ushr 24 == 255 })
+            for (shift in listOf(0, 8, 16)) {
+                val values = ramp.map { it ushr shift and 255 }
+                assertTrue(values.zipWithNext().all { (a, b) -> a < b })
+            }
+        }
+    }
+
+    @Test
     fun `all preparations have distinct silhouettes and fit below their spouts`() {
         val products = listOf("honey_jar", "salve", "oil", "tonic", "antidote", "infusion", "tincture", "spirit")
         val shapes = products.map(Vessel::forProduct)

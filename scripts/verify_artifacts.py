@@ -1,6 +1,7 @@
 """Check both distributable jars before staging them for local testing or CI."""
 import hashlib
 import json
+import math
 from pathlib import Path
 import re
 import shutil
@@ -107,6 +108,24 @@ def verify_progression(recipes):
             "Clear Sight must remove Blindness")
 
 
+def verify_gable(parts):
+    # Project each shingle's sloping upper face over the corners of the stepped gable.
+    def covers(shingle, x, y):
+        rotation = shingle["rotation"]
+        cx, cy, _ = rotation["origin"]
+        angle = math.radians(rotation["angle"])
+        rise = shingle["to"][1] - cy
+        u = (x - cx + rise * math.sin(angle)) / math.cos(angle)
+        return (shingle["from"][0] <= cx + u <= shingle["to"][0]
+                and cy + u * math.sin(angle) + rise * math.cos(angle) > y)
+
+    shingles = [part for part in parts if part["name"] == "Shingle"]
+    for gable in (part for part in parts if part["name"] == "Gable"):
+        for x in (gable["from"][0], gable["to"][0]):
+            require(any(covers(tile, x, gable["to"][1]) for tile in shingles),
+                    f"Mushroom hive gable pierces the roof at x={x}")
+
+
 def verify_apothecary(jar):
     data = f"data/{MOD_ID}/"
     assets = f"assets/{MOD_ID}/"
@@ -143,7 +162,9 @@ def verify_apothecary(jar):
     # Inventory icons use one plane on a 16-pixel grid. Only the contents take the batch tint.
     for product in ("tonic", "antidote", "salve", "oil", "infusion", "tincture", "spirit", "honey_jar"):
         icon = json.loads(jar.read(assets + f"models/item/{product}.json"))
+        tones = {"#liquid": 0, "#tint": 1, "#depth": 2, "#surface": 3, "#gleam": 4}
         occupied = set()
+        used = set()
         for face in icon["elements"]:
             x, y, z = face["from"]
             right, top, back = face["to"]
@@ -152,14 +173,19 @@ def verify_apothecary(jar):
             require(occupied.isdisjoint(area), f"Overlapping pixels in {product}")
             occupied.update(area)
             for side in face["faces"].values():
-                tinted = side["texture"] in ("#liquid", "#tint")
-                require((side.get("tintindex") == 0) == tinted, f"Incorrect tint in {product}")
+                texture = side["texture"]
+                require(texture.lstrip("#") in icon["textures"], f"Unbound {texture} in {product}")
+                require(side.get("tintindex") == tones.get(texture), f"Incorrect tint in {product}")
+                used.add(texture)
+        require(tones.keys() <= used, f"Incomplete liquid shading in {product}")
 
     # Coplanar surfaces on the hive flicker in motion, especially under the front tray.
     hives = ("wooden_hive", "mushroom_log_hive", "birch_hive")
     for name in hives:
         hive = json.loads(jar.read(assets + f"models/block/{name}.json"))["elements"]
         require(sum(part.get("name") == "Landing board" for part in hive) == 1, f"Missing rear board on {name}")
+        if name == "mushroom_log_hive":
+            verify_gable(hive)
         passage = next(part for part in hive if part.get("name") == "Passage")
         depth = passage["from"][2]
         require(3 <= depth <= 5.5, f"Missing entrance recess on {name}")
