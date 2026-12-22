@@ -9,6 +9,32 @@ class BrewingTest {
     private val thick = BrewStep(65, 200, 10, 22, -4)
 
     @Test
+    fun `spam and cold stages cannot hide behind the other scores`() {
+        fun simmer(interval: Int, fire: Int): Brewing {
+            val pot = Brewing(1)
+            pot.add(thick, 100)
+            pot.fire = fire
+            repeat(thick.ticks) {
+                pot.tick(thick)
+                if (pot.sinceStir == interval) pot.stir(thick)
+            }
+            return pot
+        }
+        val fast = simmer(5, 2)
+        assertEquals(Quality.CRUDE, fast.finish(thick, Scoring()).quality)
+        val cold = simmer(thick.interval, 1)
+        assertEquals(Quality.CRUDE, cold.finish(thick, Scoring()).quality)
+        cold.add(gentle, 100, thick)
+        assertEquals(Quality.CRUDE, cold.ceiling)
+        val onTime = simmer(thick.interval - 4, 2)
+        assertEquals(Quality.MASTERWORK, onTime.ceiling)
+        assertTrue(!onTime.underheated(thick))
+        onTime.add(gentle, 100, thick)
+        assertEquals(0, onTime.rushed)
+        assertEquals(0, onTime.peakHeat)
+    }
+
+    @Test
     fun `pack authors can tighten scorching neglect and spoil limits for one stage`() {
         val delicate = gentle.copy(scorchMargin = 6, missedStirs = 1, spoilTicks = 60)
         val batch = Brewing(1)

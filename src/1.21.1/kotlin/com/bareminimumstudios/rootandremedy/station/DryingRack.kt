@@ -49,7 +49,7 @@ class DryingRack(pos: BlockPos, state: BlockState) : StationInventory(Preparatio
             if (remaining[i] == 0) {
                 items[i] = IngredientBridge.dry(items[i])
                 finished = true
-            } else if (remaining[i] % 20 == 0) setChanged()
+            } else if (remaining[i] % 20 == 0) saveProgress(level)
         }
         if (finished) publish(level)
     }

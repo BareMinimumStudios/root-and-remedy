@@ -59,6 +59,8 @@ class Workstation(
     private fun interact(level: Level, pos: BlockPos, player: Player, hit: BlockHitResult) {
         if (level !is ServerLevel || player.isSpectator || !player.mayBuild() || !level.mayInteract(player, pos)) return
         if (hit.blockPos != pos || !player.canInteractWithBlock(pos, 0.0)) return
+        val point = hit.location
+        if (!bounds.bounds().inflate(0.0001).contains(point.x - pos.x, point.y - pos.y, point.z - pos.z)) return
         (level.getBlockEntity(pos) as? StationInventory)?.use(level, player, hit)
     }
 
@@ -76,6 +78,9 @@ abstract class StationInventory(
 
     abstract fun use(level: ServerLevel, player: Player, hit: BlockHitResult)
     open fun tick(level: ServerLevel) = Unit
+
+    // Timer changes must survive unloading but do not affect comparator output.
+    protected fun saveProgress(level: ServerLevel) = level.blockEntityChanged(blockPos)
 
     protected fun publish(level: ServerLevel) {
         setChanged()

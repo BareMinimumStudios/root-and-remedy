@@ -86,6 +86,7 @@ class Mortar(pos: BlockPos, state: BlockState) : StationInventory(PreparationSta
         tag.putInt("turns", grind.turns)
         tag.putInt("error", grind.error)
         tag.putInt("sector", grind.sector)
+        tag.putInt("direction", grind.direction)
         tag.putLong("lastStroke", lastStroke)
     }
 
@@ -94,7 +95,7 @@ class Mortar(pos: BlockPos, state: BlockState) : StationInventory(PreparationSta
         owner = if (tag.hasUUID("owner")) tag.getUUID("owner") else null
         strokesPerStage = tag.getInt("strokes").coerceIn(2, 12)
         grind = Grinding(tag.getInt("turns").coerceIn(0, 64), tag.getInt("error").coerceIn(0, 100),
-            tag.getInt("sector").coerceIn(-1, 7))
+            tag.getInt("sector").coerceIn(-1, 7), tag.getInt("direction").coerceIn(-1, 1))
         lastStroke = tag.getLong("lastStroke")
     }
 }

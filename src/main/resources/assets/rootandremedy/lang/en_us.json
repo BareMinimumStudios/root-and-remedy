@@ -27,7 +27,7 @@
   "block.rootandremedy.mortar_and_pestle": "Mortar and Pestle",
   "block.rootandremedy.drying_rack": "Drying Rack",
   "mortar.rootandremedy.input": "Place a grindable ingredient in the bowl.",
-  "mortar.rootandremedy.begin": "Move around the rim in quarter turns. %s strokes per grade.",
+  "mortar.rootandremedy.begin": "Keep turning in one direction by quarter turns. %s strokes per grade.",
   "station.rootandremedy.busy": "Another apothecary is working here.",
   "mortar.rootandremedy.move": "Aim a quarter turn farther along the rim.",
   "mortar.rootandremedy.progress": "%1$s · %2$s%% accuracy · Sneak and use an empty hand to collect",
@@ -185,5 +185,7 @@
   "brew.rootandremedy.scorch": " · Scorches above %s°",
   "brew.rootandremedy.delicate": " · Avoid missing a stir",
   "tag.item.rootandremedy.bases.honey": "Honey Bottles and Jars",
-  "tag.item.rootandremedy.restricted_consumables": "Restricted Consumables"
+  "tag.item.rootandremedy.restricted_consumables": "Restricted Consumables",
+  "brew.rootandremedy.limit.rushed": "Stirring too quickly damaged the mixture. Quality is capped at %s.",
+  "brew.rootandremedy.limit.cold": "The mixture stayed too cold. Quality is capped at %s."
 }

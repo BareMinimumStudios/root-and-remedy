@@ -5,15 +5,21 @@ import kotlin.math.atan2
 import kotlin.math.roundToInt
 
 /** Scores successive strokes around the bowl. Repeating one point never advances the grind. */
-data class Grinding(val turns: Int = 0, val error: Int = 0, val sector: Int = -1) {
+data class Grinding(val turns: Int = 0, val error: Int = 0, val sector: Int = -1, val direction: Int = 0) {
     fun stroke(x: Double, z: Double): Grinding {
         if (!x.isFinite() || !z.isFinite() || x * x + z * z !in 0.001..0.09) return this
         val next = ((atan2(z, x) * 4 / Math.PI).roundToInt() + 8) % 8
-        val delta = abs(next - sector)
-        if (delta == 0 || turns >= 64) return this
+        val delta = (next - sector + 8) % 8
+        if (sector >= 0 && delta == 0 || turns >= 64) return this
+        val travel = when {
+            sector < 0 || delta == 4 -> direction
+            delta < 4 -> 1
+            else -> -1
+        }
         val distance = if (sector < 0) 2 else minOf(delta, 8 - delta)
-        val miss = abs(2 - distance) * 6
-        return Grinding(turns + 1, (error + miss).coerceAtMost(100), next)
+        val reversal = if (direction != 0 && travel != direction) 18 else 0
+        val miss = abs(2 - distance) * 6 + reversal
+        return Grinding(turns + 1, (error + miss).coerceAtMost(100), next, travel)
     }
 
     fun grade(strokesPerStage: Int): Pair<Int, Int> {

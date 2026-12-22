@@ -134,7 +134,9 @@ class BrewingCauldron(pos: BlockPos, state: BlockState) : StationInventory(Prepa
         val next = recipe.additions.getOrNull(brew.stage)
         when {
             previous != null && held.isEmpty -> {
+                val limit = brew.ceiling
                 if (!brew.stir(previous)) return
+                if (brew.ceiling < limit) warn(player, "rushed", brew.ceiling)
                 lastStir = now
                 level.playSound(null, blockPos, SoundEvents.PLAYER_SPLASH, SoundSource.BLOCKS, 0.25f, 1.6f)
             }
@@ -150,7 +152,7 @@ class BrewingCauldron(pos: BlockPos, state: BlockState) : StationInventory(Prepa
                     if (active && !matches && recipe.additions.drop(brew.stage + 1).any { it.matches(held) }) {
                         if (brew.ceiling > Quality.STANDARD) warn(player, "order", Quality.STANDARD)
                         brew.cap(Quality.STANDARD)
-                        setChanged()
+                        saveProgress(level)
                     }
                     return hint(player, "need", brew.size, next.description())
                 }
@@ -160,12 +162,14 @@ class BrewingCauldron(pos: BlockPos, state: BlockState) : StationInventory(Prepa
                 revision = recipe.revision
                 color = recipe.color
                 val previousLimit = brew.ceiling
+                val cold = previous != null && brew.underheated(previous)
                 add(player, held, next, recipe)
-                if (brew.ceiling < previousLimit) warn(player, "addition", brew.ceiling)
+                if (brew.ceiling < previousLimit) warn(player, if (cold) "cold" else "addition", brew.ceiling)
                 level.playSound(null, blockPos, SoundEvents.BREWING_STAND_BREW, SoundSource.BLOCKS, 0.45f, 1.25f)
             }
             held.`is`(Items.GLASS_BOTTLE) && previous != null -> {
                 if (brew.elapsed < previous.ticks / 2) return hint(player, "early")
+                if (brew.ceiling > Quality.CRUDE && brew.underheated(previous)) warn(player, "cold", Quality.CRUDE)
                 val result = brew.finish(previous, recipe.scoring)
                 if (result.quality != Quality.RUINED) {
                     items[0] = recipe.bottle(id, result)
@@ -250,7 +254,7 @@ class BrewingCauldron(pos: BlockPos, state: BlockState) : StationInventory(Prepa
             }
             level.getPlayerByUUID(owner!!)?.let { warn(it, reason, brew.ceiling) }
         }
-        setChanged()
+        saveProgress(level)
         if (brew.elapsed == step.ticks - brew.tolerance(step)) {
             level.playSound(null, blockPos, SoundEvents.AMETHYST_BLOCK_CHIME, SoundSource.BLOCKS, 0.6f, 1.25f)
         }
@@ -282,6 +286,8 @@ class BrewingCauldron(pos: BlockPos, state: BlockState) : StationInventory(Prepa
         tag.putInt("heat", brew.heat)
         tag.putInt("flame", brew.flame)
         tag.putInt("fire", brew.fire)
+        tag.putInt("peakHeat", brew.peakHeat)
+        tag.putInt("rushed", brew.rushed)
         tag.putInt("sinceStir", brew.sinceStir)
         tag.putInt("preparation", brew.preparation)
         tag.putInt("temperature", brew.temperature)
@@ -308,6 +314,8 @@ class BrewingCauldron(pos: BlockPos, state: BlockState) : StationInventory(Prepa
         brew.heat = tag.getInt("heat").coerceIn(100, 1050)
         brew.flame = tag.getInt("flame").coerceIn(200, 950)
         brew.fire = tag.getInt("fire").coerceIn(0, 4)
+        brew.peakHeat = if (tag.contains("peakHeat")) tag.getInt("peakHeat").coerceIn(0, 1050) else brew.heat
+        brew.rushed = tag.getInt("rushed").coerceIn(0, 3)
         brew.sinceStir = tag.getInt("sinceStir").coerceIn(0, 3602)
         brew.preparation = tag.getInt("preparation").coerceIn(0, 1200)
         brew.temperature = tag.getInt("temperature").coerceIn(0, 4800000)

@@ -24,6 +24,8 @@ class Brewing(val size: Int) {
     var flame = 200
     var fire = 1
     var sinceStir = 0
+    var rushed = 0
+    var peakHeat = 0
     var preparation = 0
     var temperature = 0
     var stirring = 0
@@ -47,6 +49,7 @@ class Brewing(val size: Int) {
         if (elapsed > step.ticks + 4 * tolerance(step)) cap(Quality.POOR)
         // Warm-up and ingredient reactions get a short recovery period.
         if (elapsed <= step.ticks / 3) return
+        peakHeat = maxOf(peakHeat, heat)
         samples++
         val error = (abs(heat - step.temperature * 10) / 10 - 5 + size).coerceAtLeast(0)
         temperature += (100 - 5 * error).coerceAtLeast(0)
@@ -57,6 +60,7 @@ class Brewing(val size: Int) {
     fun stir(step: BrewStep): Boolean {
         if (sinceStir < 5) return false
         val early = (interval(step) - sinceStir - 5).coerceAtLeast(0)
+        if (sinceStir * 2 <= interval(step) && ++rushed >= 3) cap(Quality.CRUDE)
         stirring -= early * 35
         sinceStir = 0
         return true
@@ -66,6 +70,9 @@ class Brewing(val size: Int) {
         ceiling = minOf(ceiling, quality)
     }
 
+    // Check the whole stage so warm-up, reactions and pre-cooling are still possible.
+    fun underheated(step: BrewStep) = peakHeat < (step.temperature - 10) * 10
+
     fun precision(step: BrewStep): Int {
         val miss = (abs(elapsed - step.ticks) - tolerance(step)).coerceAtLeast(0)
         return (100 - miss * 3).coerceAtLeast(0)
@@ -74,13 +81,15 @@ class Brewing(val size: Int) {
     fun add(next: BrewStep, accuracy: Int, previous: BrewStep? = null, stability: Int = 0) {
         if (previous != null) {
             val score = precision(previous)
-            if (score < 25) cap(Quality.CRUDE)
+            if (score < 25 || underheated(previous)) cap(Quality.CRUDE)
             timing += score
         }
         if (accuracy < 45) cap(Quality.POOR)
         preparation += accuracy.coerceIn(0, 100)
         val shock = (abs(next.reaction) * (100 - stability) + 5) / 10
         heat = (heat + if (next.reaction < 0) -shock else shock).coerceIn(100, 1050)
+        peakHeat = 0
+        rushed = 0
         stage++
         elapsed = 0
         sinceStir = 0
@@ -93,6 +102,6 @@ class Brewing(val size: Int) {
             preparation / stage, temperature / samples.coerceAtLeast(1), stirring / samples.coerceAtLeast(1),
             if (stage == 1) 100 else timing / (stage - 1), score
         )
-        return scoring.evaluate(performance, if (score == 0) minOf(ceiling, Quality.CRUDE) else ceiling)
+        return scoring.evaluate(performance, if (score == 0 || underheated(step)) minOf(ceiling, Quality.CRUDE) else ceiling)
     }
 }

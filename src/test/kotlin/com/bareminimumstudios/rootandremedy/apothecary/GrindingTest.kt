@@ -6,6 +6,15 @@ import kotlin.test.assertTrue
 
 class GrindingTest {
     @Test
+    fun `either direction works but rocking between two points loses accuracy`() {
+        val start = Grinding().stroke(0.12, 0.0).stroke(0.0, -0.12)
+        assertEquals(100, start.stroke(-0.12, 0.0).grade(3).second)
+        val reversed = start.stroke(0.12, 0.0)
+        assertEquals(82, reversed.grade(3).second)
+        assertTrue(reversed.stroke(0.0, -0.12).grade(4).second < 82)
+    }
+
+    @Test
     fun `rotating by a quarter turn reaches all three targets`() {
         val circle = listOf(0.12 to 0.0, 0.0 to 0.12, -0.12 to 0.0, 0.0 to -0.12)
         var state = Grinding()

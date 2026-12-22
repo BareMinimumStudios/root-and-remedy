@@ -74,7 +74,7 @@ class WoodenHive(pos: BlockPos, state: BlockState) : StationInventory(Preparatio
                 variety = null
                 level.playSound(null, blockPos, SoundEvents.BOTTLE_FILL, SoundSource.BLOCKS, 0.6f, 0.9f)
                 publish(level)
-            } else setChanged()
+            } else saveProgress(level)
             return
         }
         if (variety == null) {
@@ -94,7 +94,7 @@ class WoodenHive(pos: BlockPos, state: BlockState) : StationInventory(Preparatio
         if (remaining == 0) return
         val before = fullness
         remaining--
-        if (before != fullness) publish(level) else if (remaining % 20 == 0) setChanged()
+        if (before != fullness) publish(level) else if (remaining % 20 == 0) saveProgress(level)
         if (remaining % 400 == 0) {
             level.playSound(null, blockPos, SoundEvents.BEEHIVE_WORK, SoundSource.BLOCKS, 0.35f, 1f)
             level.sendParticles(ParticleTypes.FALLING_NECTAR, blockPos.x + 0.5, blockPos.y + 0.75, blockPos.z - 0.1,

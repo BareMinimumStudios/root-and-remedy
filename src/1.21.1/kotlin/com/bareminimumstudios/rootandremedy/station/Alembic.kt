@@ -119,7 +119,7 @@ class Alembic(pos: BlockPos, state: BlockState) : StationInventory(PreparationSt
             publish(level)
             return
         }
-        setChanged()
+        saveProgress(level)
         val remaining = (if (collecting) cuts.end else cuts.start) - elapsed
         if (remaining == cuts.window) {
             level.playSound(null, blockPos, SoundEvents.AMETHYST_BLOCK_CHIME, SoundSource.BLOCKS, 0.6f, 1.4f)
