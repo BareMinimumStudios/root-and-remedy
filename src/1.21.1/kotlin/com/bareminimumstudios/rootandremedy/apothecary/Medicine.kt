@@ -1,0 +1,83 @@
+package com.bareminimumstudios.rootandremedy.apothecary
+
+import com.bareminimumstudios.rootandremedy.RootAndRemedy
+import com.bareminimumstudios.rootandremedy.remedyId
+import net.minecraft.ChatFormatting
+import net.minecraft.core.registries.BuiltInRegistries
+import net.minecraft.network.chat.Component
+import net.minecraft.resources.ResourceLocation
+import net.minecraft.world.InteractionHand
+import net.minecraft.world.InteractionResultHolder
+import net.minecraft.world.entity.LivingEntity
+import net.minecraft.world.effect.MobEffectInstance
+import net.minecraft.world.entity.player.Player
+import net.minecraft.world.item.Item
+import net.minecraft.world.item.ItemStack
+import net.minecraft.world.item.ItemUtils
+import net.minecraft.world.item.Items
+import net.minecraft.world.item.TooltipFlag
+import net.minecraft.world.item.UseAnim
+import net.minecraft.world.level.Level
+
+class Medicine(val kind: String) : Item(Properties().stacksTo(8)) {
+    override fun getName(stack: ItemStack): Component {
+        val batch = stack.get(RemedyComponents.batch) ?: return super.getName(stack)
+        return name(batch.recipe)
+    }
+
+    override fun appendHoverText(stack: ItemStack, context: TooltipContext, lines: MutableList<Component>, flag: TooltipFlag) {
+        val batch = stack.get(RemedyComponents.batch) ?: return
+        lines.add(Component.translatable("tooltip.rootandremedy.quality",
+            Component.translatable("quality.rootandremedy.${batch.quality.ordinal}"), batch.accuracy)
+            .withStyle(ChatFormatting.GOLD))
+        val dose = stack.get(RemedyComponents.dose) ?: return
+        val effect = Component.translatable(dose.effect.toLanguageKey("effect"))
+        lines.add(when {
+            kind == "antidote" -> Component.translatable("tooltip.rootandremedy.cleanse", effect)
+            dose.healing > 0 -> Component.translatable("tooltip.rootandremedy.healing", dose.healing)
+            else -> Component.translatable("tooltip.rootandremedy.duration", effect, dose.amplifier + 1, dose.duration / 20f)
+        }.withStyle(ChatFormatting.AQUA))
+    }
+
+    override fun getUseDuration(stack: ItemStack, entity: LivingEntity) = 32
+    override fun getUseAnimation(stack: ItemStack) = UseAnim.DRINK
+
+    override fun use(level: Level, player: Player, hand: InteractionHand): InteractionResultHolder<ItemStack> {
+        val stack = player.getItemInHand(hand)
+        if (!stack.has(RemedyComponents.dose) || !stack.has(RemedyComponents.batch)) {
+            return InteractionResultHolder.fail(stack)
+        }
+        return ItemUtils.startUsingInstantly(level, player, hand)
+    }
+
+    override fun finishUsingItem(stack: ItemStack, level: Level, entity: LivingEntity): ItemStack {
+        if (level.isClientSide || entity !is Player || entity.cooldowns.isOnCooldown(this)) return stack
+        val dose = stack.get(RemedyComponents.dose) ?: return stack
+        if (stack.get(RemedyComponents.batch)?.quality.let { it == null || it == Quality.RUINED }) return stack
+        val effect = BuiltInRegistries.MOB_EFFECT.getHolder(dose.effect).orElse(null) ?: return stack
+        when {
+            kind == "antidote" -> if (!entity.removeEffect(effect)) return stack
+            dose.healing > 0 -> {
+                if (entity.isInvertedHealAndHarm) entity.hurt(entity.damageSources().magic(), dose.healing)
+                else entity.heal(dose.healing)
+            }
+            else -> entity.addEffect(MobEffectInstance(effect, dose.duration, dose.amplifier))
+        }
+        val cooldown = RootAndRemedy.config.medicineCooldown.get()
+        if (cooldown > 0) kinds.forEach { entity.cooldowns.addCooldown(item(it), cooldown) }
+        if (entity.isCreative) return stack
+        stack.shrink(1)
+        val bottle = ItemStack(Items.GLASS_BOTTLE)
+        if (stack.isEmpty) return bottle
+        entity.inventory.placeItemBackInInventory(bottle)
+        return stack
+    }
+
+    companion object {
+        val kinds = listOf("tonic", "antidote")
+        fun item(kind: String): Item = BuiltInRegistries.ITEM.get(remedyId(kind))
+        fun name(id: ResourceLocation) = Component.translatableWithFallback(id.toLanguageKey("brew"), id.path)
+        fun tint(stack: ItemStack, layer: Int): Int =
+            if (layer == 0) (stack.get(RemedyComponents.batch)?.color ?: 0xafa77b) or -0x1000000 else -1
+    }
+}

@@ -1,0 +1,50 @@
+{
+  "kind": "tonic",
+  "mastery": 30,
+  "difficulty": 30,
+  "effect": "minecraft:jump_boost",
+  "duration": 1500,
+  "color": 8840332,
+  "yield": 2,
+  "max_batch": 2,
+  "additions": [
+    {
+      "ingredient": {
+        "tag": "c:herbs/rosemary"
+      },
+      "dried": true,
+      "grind": 1,
+      "step": {
+        "temperature": 50,
+        "ticks": 240,
+        "window": 16,
+        "stir_interval": 30,
+        "reaction": 0
+      }
+    },
+    {
+      "ingredient": {
+        "item": "minecraft:rabbit_foot"
+      },
+      "step": {
+        "temperature": 65,
+        "ticks": 240,
+        "window": 16,
+        "stir_interval": 26,
+        "reaction": -6
+      }
+    },
+    {
+      "ingredient": {
+        "item": "minecraft:sugar"
+      },
+      "step": {
+        "temperature": 80,
+        "ticks": 240,
+        "window": 16,
+        "stir_interval": 22,
+        "reaction": 5
+      }
+    }
+  ]
+}

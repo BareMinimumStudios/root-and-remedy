@@ -20,6 +20,7 @@ import net.minecraft.world.item.ItemStack
 
 object PreparationRendering {
     val pestle = remedyId("block/pestle")
+    val stirrer = remedyId("block/stirrer")
 
     fun tooltip(stack: ItemStack, lines: MutableList<Component>) {
         if (stack.get(RemedyComponents.dried) == true) {

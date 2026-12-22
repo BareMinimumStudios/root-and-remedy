@@ -1,0 +1,51 @@
+{
+  "kind": "tonic",
+  "mastery": 8,
+  "difficulty": 12,
+  "effect": "minecraft:instant_health",
+  "duration": 0,
+  "color": 14897245,
+  "yield": 2,
+  "max_batch": 3,
+  "additions": [
+    {
+      "ingredient": {
+        "tag": "c:herbs/calendula"
+      },
+      "dried": true,
+      "grind": 1,
+      "step": {
+        "temperature": 50,
+        "ticks": 240,
+        "window": 16,
+        "stir_interval": 32,
+        "reaction": 0
+      }
+    },
+    {
+      "ingredient": {
+        "item": "minecraft:glistering_melon_slice"
+      },
+      "step": {
+        "temperature": 65,
+        "ticks": 240,
+        "window": 16,
+        "stir_interval": 28,
+        "reaction": -6
+      }
+    },
+    {
+      "ingredient": {
+        "item": "minecraft:honey_bottle"
+      },
+      "step": {
+        "temperature": 65,
+        "ticks": 240,
+        "window": 16,
+        "stir_interval": 24,
+        "reaction": 5
+      }
+    }
+  ],
+  "healing": 4
+}

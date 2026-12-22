@@ -1,0 +1,265 @@
+package com.bareminimumstudios.rootandremedy.station
+
+import com.bareminimumstudios.rootandremedy.apothecary.Addition
+import com.bareminimumstudios.rootandremedy.apothecary.ApothecaryProgress
+import com.bareminimumstudios.rootandremedy.apothecary.BrewRecipe
+import com.bareminimumstudios.rootandremedy.apothecary.Brewing
+import com.bareminimumstudios.rootandremedy.apothecary.Medicine
+import com.bareminimumstudios.rootandremedy.apothecary.Quality
+import com.bareminimumstudios.rootandremedy.apothecary.RemedyComponents
+import java.util.UUID
+import kotlin.math.abs
+import net.minecraft.core.BlockPos
+import net.minecraft.core.HolderLookup
+import net.minecraft.core.particles.ParticleTypes
+import net.minecraft.nbt.CompoundTag
+import net.minecraft.network.chat.Component
+import net.minecraft.resources.ResourceLocation
+import net.minecraft.server.level.ServerLevel
+import net.minecraft.sounds.SoundEvents
+import net.minecraft.sounds.SoundSource
+import net.minecraft.world.entity.player.Player
+import net.minecraft.world.item.ItemStack
+import net.minecraft.world.item.Items
+import net.minecraft.world.level.block.state.BlockState
+import net.minecraft.world.phys.BlockHitResult
+
+class BrewingCauldron(pos: BlockPos, state: BlockState) : StationInventory(PreparationStations.cauldron, pos, state, 1) {
+    private var owner: UUID? = null
+    private var lastUse = 0L
+    private var selection: ResourceLocation? = null
+    private var revision = 0
+    private var brew = Brewing(1)
+    private var bottles = 0
+    var color = 0x356ea8
+        private set
+    var lastStir = -100L
+        private set
+    val filled get() = owner != null
+    val active get() = brew.stage > 0 && bottles == 0
+    val fill get() = if (bottles > 0) bottles.coerceAtMost(4) else brew.size
+
+    private fun reset() {
+        owner = null
+        selection = null
+        revision = 0
+        brew = Brewing(1)
+        bottles = 0
+        items[0] = ItemStack.EMPTY
+        color = 0x356ea8
+        lastStir = -100L
+    }
+
+    // The stored stack is a dose template. Breaking the vessel spills any unbottled liquid.
+    override fun drop(level: ServerLevel) = reset()
+
+    private fun hint(player: Player, key: String, vararg args: Any) {
+        player.displayClientMessage(Component.translatable("brew.rootandremedy.$key", *args), true)
+    }
+
+    override fun use(level: ServerLevel, player: Player, hit: BlockHitResult) {
+        val held = player.mainHandItem
+        val now = level.gameTime
+        if (!filled) {
+            if (!held.`is`(Items.WATER_BUCKET)) return hint(player, "water")
+            if (!player.isCreative) {
+                held.shrink(1)
+                player.inventory.placeItemBackInInventory(ItemStack(Items.BUCKET))
+            }
+            owner = player.uuid
+            lastUse = now
+            hint(player, "choose", 1)
+            level.playSound(null, blockPos, SoundEvents.BUCKET_EMPTY, SoundSource.BLOCKS, 0.6f, 1f)
+            publish(level)
+            return
+        }
+        if (owner != player.uuid && (active || now - lastUse < 600)) return hint(player, "busy")
+        if (player.isShiftKeyDown && held.isEmpty) {
+            reset()
+            hint(player, "drain")
+            publish(level)
+            return
+        }
+        if (bottles > 0) {
+            if (!held.`is`(Items.GLASS_BOTTLE)) return hint(player, "bottles", bottles)
+            dispense(player)
+            publish(level)
+            return
+        }
+        val progress = ApothecaryProgress.get(level.server)
+        val mastery = progress.level(player.uuid)
+        if (!active) {
+            if (held.isEmpty) {
+                brew = Brewing(brew.size % (1 + mastery / 25).coerceAtMost(4) + 1)
+                hint(player, "choose", brew.size)
+                publish(level)
+                return
+            }
+            if (held.`is`(Items.BOOK)) {
+                val choices = BrewRecipe.recipes.filterValues { it.mastery <= mastery && it.maxBatch >= brew.size }.keys.toList()
+                if (choices.isEmpty()) return hint(player, "none")
+                val id = choices[(choices.indexOf(selection) + 1) % choices.size]
+                selection = id
+                val recipe = BrewRecipe.recipes.getValue(id)
+                hint(player, "selected", Medicine.name(id), recipe.additions.first().description())
+                publish(level)
+                return
+            }
+        }
+        val id = selection ?: BrewRecipe.recipes.entries.firstOrNull {
+            it.value.mastery <= mastery && it.value.additions.first().matches(held)
+        }?.key ?: return hint(player, "choose", brew.size)
+        val recipe = BrewRecipe.recipes[id] ?: return hint(player, "changed")
+        if (mastery < recipe.mastery || brew.size > recipe.maxBatch) {
+            return hint(player, "locked", recipe.mastery, recipe.maxBatch)
+        }
+        if (active && (revision != recipe.revision || brew.stage > recipe.additions.size)) return hint(player, "changed")
+        val previous = recipe.additions.getOrNull(brew.stage - 1)?.step
+        val next = recipe.additions.getOrNull(brew.stage)
+        when {
+            previous != null && held.isEmpty -> {
+                if (!brew.stir(previous)) return
+                lastStir = now
+                level.playSound(null, blockPos, SoundEvents.PLAYER_SPLASH, SoundSource.BLOCKS, 0.25f, 1.6f)
+            }
+            previous != null && held.`is`(Items.STICK) -> {
+                if (now - lastUse < 3) return
+                brew.adjustFire()
+                level.playSound(null, blockPos, SoundEvents.FLINTANDSTEEL_USE, SoundSource.BLOCKS, 0.35f, 1f)
+            }
+            next != null -> {
+                if (!next.matches(held) || held.count < brew.size) {
+                    if (active && recipe.additions.drop(brew.stage + 1).any { it.matches(held) }) {
+                        brew.cap(Quality.STANDARD)
+                        setChanged()
+                    }
+                    return hint(player, "need", brew.size, next.description())
+                }
+                if (previous != null && brew.elapsed < previous.ticks / 2) return hint(player, "early")
+                owner = player.uuid
+                selection = id
+                revision = recipe.revision
+                color = recipe.color
+                add(player, held, next, recipe)
+                level.playSound(null, blockPos, SoundEvents.BREWING_STAND_BREW, SoundSource.BLOCKS, 0.45f, 1.25f)
+            }
+            held.`is`(Items.GLASS_BOTTLE) && previous != null -> {
+                if (brew.elapsed < previous.ticks / 2) return hint(player, "early")
+                val result = brew.finish(previous, recipe.scoring)
+                if (result.quality != Quality.RUINED) {
+                    items[0] = recipe.bottle(id, result)
+                    bottles = recipe.yield * brew.size
+                    dispense(player)
+                } else reset()
+                val xp = progress.finish(player.uuid, id, recipe.mastery, recipe.difficulty, result.quality)
+                hint(player, "finish", Component.translatable("quality.rootandremedy.${result.quality.ordinal}"),
+                    result.accuracy, xp, bottles)
+                lastUse = now
+                publish(level)
+                return
+            }
+            else -> return hint(player, "bottles", recipe.yield * brew.size)
+        }
+        lastUse = now
+        status(player, recipe)
+        publish(level)
+    }
+
+    private fun add(player: Player, held: ItemStack, next: Addition, recipe: BrewRecipe) {
+        val accuracy = held.get(RemedyComponents.ground)?.accuracy ?: 100
+        brew.add(next.step, accuracy, recipe.additions.getOrNull(brew.stage - 1)?.step)
+        if (player.isCreative) return
+        val remainder = PreparationStations.remainder(held.copyWithCount(1))
+        held.shrink(brew.size)
+        if (!remainder.isEmpty) repeat(brew.size) { player.inventory.placeItemBackInInventory(remainder.copy()) }
+    }
+
+    private fun dispense(player: Player) {
+        if (!player.isCreative) player.mainHandItem.shrink(1)
+        player.inventory.placeItemBackInInventory(items[0].copyWithCount(1))
+        if (--bottles == 0) reset()
+    }
+
+    private fun status(player: Player, recipe: BrewRecipe) {
+        val step = recipe.additions[brew.stage - 1].step
+        val next = recipe.additions.getOrNull(brew.stage)?.description() ?: Items.GLASS_BOTTLE.description
+        val remaining = step.ticks - brew.elapsed
+        val timing = if (abs(remaining) <= brew.tolerance(step)) Component.translatable("brew.rootandremedy.now")
+            else Component.literal("${remaining / 2 / 10f}s")
+        val stir = (brew.interval(step) - brew.sinceStir).coerceAtLeast(0)
+        hint(player, "status", brew.fire, brew.heat / 10, step.temperature, stir / 2 / 10f, next, timing)
+    }
+
+    override fun tick(level: ServerLevel) {
+        if (!active) return
+        val recipe = BrewRecipe.recipes[selection]
+        val step = recipe?.additions?.getOrNull(brew.stage - 1)?.step
+        if (step == null || recipe.revision != revision || brew.elapsed > step.ticks + 1200) {
+            level.getPlayerByUUID(owner!!)?.let { hint(it, "changed") }
+            reset()
+            publish(level)
+            return
+        }
+        brew.tick(step)
+        setChanged()
+        if (brew.elapsed % 4 != 0) return
+        val player = level.getPlayerByUUID(owner!!)
+        if (player != null && player.distanceToSqr(blockPos.center) < 36) status(player, recipe)
+        if (brew.heat >= 450 && brew.elapsed % 8 == 0) {
+            level.sendParticles(ParticleTypes.BUBBLE_POP, blockPos.x + 0.5, blockPos.y + 0.71, blockPos.z + 0.5,
+                2, 0.16, 0.02, 0.16, 0.012)
+            if (brew.heat >= 700) level.sendParticles(ParticleTypes.CLOUD, blockPos.x + 0.5, blockPos.y + 0.81,
+                blockPos.z + 0.5, 1, 0.08, 0.01, 0.08, 0.018)
+        }
+    }
+
+    override fun saveAdditional(tag: CompoundTag, registries: HolderLookup.Provider) {
+        super.saveAdditional(tag, registries)
+        owner?.let { tag.putUUID("owner", it) }
+        selection?.let { tag.putString("recipe", it.toString()) }
+        tag.putLong("lastUse", lastUse)
+        tag.putLong("lastStir", lastStir)
+        tag.putInt("revision", revision)
+        tag.putInt("color", color)
+        tag.putInt("bottles", bottles)
+        tag.putInt("size", brew.size)
+        tag.putInt("ceiling", brew.ceiling.ordinal)
+        tag.putInt("stage", brew.stage)
+        tag.putInt("elapsed", brew.elapsed)
+        tag.putInt("samples", brew.samples)
+        tag.putInt("heat", brew.heat)
+        tag.putInt("flame", brew.flame)
+        tag.putInt("fire", brew.fire)
+        tag.putInt("sinceStir", brew.sinceStir)
+        tag.putInt("preparation", brew.preparation)
+        tag.putInt("temperature", brew.temperature)
+        tag.putInt("stirring", brew.stirring)
+        tag.putInt("timing", brew.timing)
+    }
+
+    override fun loadAdditional(tag: CompoundTag, registries: HolderLookup.Provider) {
+        super.loadAdditional(tag, registries)
+        if (!tag.hasUUID("owner")) return reset()
+        owner = tag.getUUID("owner")
+        selection = ResourceLocation.tryParse(tag.getString("recipe"))
+        lastUse = tag.getLong("lastUse")
+        lastStir = tag.getLong("lastStir")
+        revision = tag.getInt("revision")
+        color = tag.getInt("color")
+        bottles = tag.getInt("bottles").coerceIn(0, 16)
+        if (bottles > 0 && !items[0].has(RemedyComponents.batch)) return reset()
+        brew = Brewing(tag.getInt("size").coerceIn(1, 4))
+        brew.ceiling = Quality.entries.getOrElse(tag.getInt("ceiling")) { Quality.RUINED }
+        brew.stage = tag.getInt("stage").coerceIn(0, 12)
+        brew.elapsed = tag.getInt("elapsed").coerceIn(0, 3602)
+        brew.samples = tag.getInt("samples").coerceIn(0, 48000)
+        brew.heat = tag.getInt("heat").coerceIn(100, 1050)
+        brew.flame = tag.getInt("flame").coerceIn(200, 950)
+        brew.fire = tag.getInt("fire").coerceIn(0, 4)
+        brew.sinceStir = tag.getInt("sinceStir").coerceIn(0, 3602)
+        brew.preparation = tag.getInt("preparation").coerceIn(0, 1200)
+        brew.temperature = tag.getInt("temperature").coerceIn(0, 4800000)
+        brew.stirring = tag.getInt("stirring").coerceIn(-34000000, 4800000)
+        brew.timing = tag.getInt("timing").coerceIn(0, 1100)
+    }
+}

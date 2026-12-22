@@ -16,6 +16,8 @@ data class GroundHerb(val consistency: Consistency, val accuracy: Int)
 data class Batch(val recipe: ResourceLocation, val quality: Quality, val accuracy: Int, val color: Int)
 data class Coating(val effect: ResourceLocation, val duration: Int, val amplifier: Int, val charges: Int)
 
+data class Dose(val effect: ResourceLocation, val duration: Int, val amplifier: Int, val healing: Float)
+
 object RemedyComponents {
     private fun <T : Any> persistent(codec: Codec<T>): DataComponentType<T> =
         DataComponentType.builder<T>().persistent(codec).build()
@@ -49,7 +51,17 @@ object RemedyComponents {
         ).apply(builder, ::Coating)
     })
 
+    val dose = persistent(RecordCodecBuilder.create<Dose> { builder ->
+        builder.group(
+            ResourceLocation.CODEC.fieldOf("effect").forGetter(Dose::effect),
+            Codec.intRange(0, 126000).fieldOf("duration").forGetter(Dose::duration),
+            Codec.intRange(0, 4).fieldOf("amplifier").forGetter(Dose::amplifier),
+            Codec.floatRange(0f, 20f).fieldOf("healing").forGetter(Dose::healing)
+        ).apply(builder, ::Dose)
+    })
+
     val types = mapOf(
+        "dose" to dose,
         "ground" to ground,
         "dried" to dried,
         "honey" to honey,

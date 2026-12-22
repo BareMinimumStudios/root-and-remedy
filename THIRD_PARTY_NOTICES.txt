@@ -1,7 +1,7 @@
 Herbalist Kit (MCModels product 17887, nii_herbalist_kit)
 https://mcmodels.net/products/17887/herbalist-kit
 
-The mortar and pestle and herb drying rack models and their textures are
+The mortar, pestle, rack and cauldron models and their textures are
 adapted from the Herbalist Kit with the project owner's confirmed permission.
 The pestle moves separately and the rack displays the ingredients it holds.
 These assets remain the property of their original creator and are excluded

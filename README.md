@@ -18,6 +18,21 @@ Place one ingredient in a mortar. Right-click around the bowl in quarter turns. 
 
 Datapacks can change these rules in `data/<namespace>/rootandremedy/ingredient/`. Higher priority wins when ingredients overlap.
 
+## Brewing your first tonic
+
+Run `/rootandremedy recipes` and click a name for its ingredients and timing. Try Minor Healing first. Bring a water bucket, chamomile, an oxeye daisy and three empty bottles.
+
+1. Fill a brewing cauldron with water. Add the chamomile to start. The first flame setting holds 50 degrees.
+2. Right-click with an empty hand when the stir countdown reaches zero. Keep stirring each time it comes around.
+3. When the daisy prompt says **Now**, add it. Follow the new stirring rhythm.
+4. When the bottle prompt says **Now**, use a glass bottle. Fill two more from the same batch. Only the first awards XP.
+
+A stick cycles the burner through 50, 65, 80, 95 and off. Heat takes time to rise or fall. Scorching the mixture limits its final quality. Sneak with an empty hand to discard a batch.
+
+Before adding the first ingredient, use a book to cycle unlocked recipes. An empty hand cycles batch sizes as you reach levels 25, 50 and 75. A double batch needs two of every ingredient and more frequent stirring.
+
+Active batches continue while the chunk is ticking. A missed final prompt leaves a minute to salvage the mixture. Changing an active recipe during a datapack reload spoils that batch. Finished doses keep their properties. The shared medicine cooldown defaults to 12 seconds.
+
 ## Minecraft 1.21.1
 
 Use Java 21 and install the matching jar and its dependencies on both client and server.

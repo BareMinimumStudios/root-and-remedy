@@ -1,6 +1,8 @@
 package com.bareminimumstudios.rootandremedy.platform
 
 import com.bareminimumstudios.rootandremedy.MOD_ID
+import com.bareminimumstudios.rootandremedy.apothecary.Medicine
+import com.bareminimumstudios.rootandremedy.client.CauldronRenderer
 import com.bareminimumstudios.rootandremedy.client.MortarRenderer
 import com.bareminimumstudios.rootandremedy.client.PreparationRendering
 import com.bareminimumstudios.rootandremedy.client.RackRenderer
@@ -12,15 +14,26 @@ import net.neoforged.bus.api.IEventBus
 import net.neoforged.fml.common.Mod
 import net.neoforged.neoforge.client.event.EntityRenderersEvent
 import net.neoforged.neoforge.client.event.ModelEvent
+import net.neoforged.neoforge.client.event.RegisterColorHandlersEvent
 import net.neoforged.neoforge.common.NeoForge
 import net.neoforged.neoforge.event.entity.player.ItemTooltipEvent
 
 @Mod(value = MOD_ID, dist = [Dist.CLIENT])
 class RootAndRemedyNeoForgeClient(bus: IEventBus) {
     init {
+        bus.addListener { event: RegisterColorHandlersEvent.Item ->
+            Medicine.kinds.forEach { event.register(Medicine::tint, Medicine.item(it)) }
+        }
         val pestle = ModelResourceLocation(PreparationRendering.pestle, "standalone")
-        bus.addListener { event: ModelEvent.RegisterAdditional -> event.register(pestle) }
+        val stirrer = ModelResourceLocation(PreparationRendering.stirrer, "standalone")
+        bus.addListener { event: ModelEvent.RegisterAdditional ->
+            event.register(pestle)
+            event.register(stirrer)
+        }
         bus.addListener { event: EntityRenderersEvent.RegisterRenderers ->
+            event.registerBlockEntityRenderer(PreparationStations.cauldron) {
+                CauldronRenderer { Minecraft.getInstance().modelManager.getModel(stirrer) }
+            }
             event.registerBlockEntityRenderer(PreparationStations.mortar) {
                 MortarRenderer { Minecraft.getInstance().modelManager.getModel(pestle) }
             }

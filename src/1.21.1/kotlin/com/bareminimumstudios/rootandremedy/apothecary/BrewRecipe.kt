@@ -1,0 +1,102 @@
+package com.bareminimumstudios.rootandremedy.apothecary
+
+import com.google.gson.Gson
+import com.google.gson.JsonElement
+import com.mojang.serialization.Codec
+import com.mojang.serialization.JsonOps
+import com.mojang.serialization.codecs.RecordCodecBuilder
+import net.minecraft.core.registries.BuiltInRegistries
+import net.minecraft.network.chat.Component
+import net.minecraft.resources.ResourceLocation
+import net.minecraft.server.packs.resources.ResourceManager
+import net.minecraft.server.packs.resources.SimpleJsonResourceReloadListener
+import net.minecraft.util.profiling.ProfilerFiller
+import net.minecraft.world.item.ItemStack
+import net.minecraft.world.item.crafting.Ingredient
+
+data class Addition(
+    val ingredient: Ingredient, val dried: Boolean, val grind: Int, val step: BrewStep
+) {
+    fun matches(stack: ItemStack): Boolean =
+        ingredient.test(stack) && (stack.get(RemedyComponents.dried) == true) == dried &&
+            (stack.get(RemedyComponents.ground)?.consistency?.ordinal ?: -1) == grind
+
+    fun description(): Component {
+        val name = ingredient.items.firstOrNull()?.hoverName ?: Component.literal("?")
+        val prepared = if (dried) Component.translatable("brew.rootandremedy.dried", name) else name
+        if (grind < 0) return prepared
+        return Component.translatable("brew.rootandremedy.ground", Component.translatable("grind.rootandremedy.$grind"), prepared)
+    }
+
+    companion object {
+        private val stepCodec = RecordCodecBuilder.create<BrewStep> { builder ->
+            builder.group(
+                Codec.intRange(20, 95).fieldOf("temperature").forGetter(BrewStep::temperature),
+                Codec.intRange(100, 2400).fieldOf("ticks").forGetter(BrewStep::ticks),
+                Codec.intRange(6, 60).fieldOf("window").forGetter(BrewStep::window),
+                Codec.intRange(12, 100).fieldOf("stir_interval").forGetter(BrewStep::interval),
+                Codec.intRange(-20, 20).optionalFieldOf("reaction", 0).forGetter(BrewStep::reaction)
+            ).apply(builder, ::BrewStep)
+        }
+        val codec = RecordCodecBuilder.create<Addition> { builder ->
+            builder.group(
+                Ingredient.CODEC_NONEMPTY.fieldOf("ingredient").forGetter(Addition::ingredient),
+                Codec.BOOL.optionalFieldOf("dried", false).forGetter(Addition::dried),
+                Codec.intRange(-1, 2).optionalFieldOf("grind", -1).forGetter(Addition::grind),
+                stepCodec.fieldOf("step").forGetter(Addition::step)
+            ).apply(builder, ::Addition)
+        }
+    }
+}
+
+data class BrewRecipe(
+    val kind: String, val mastery: Int, val difficulty: Int, val additions: List<Addition>,
+    val effect: ResourceLocation, val duration: Int, val amplifier: Int, val healing: Int,
+    val color: Int, val yield: Int, val maxBatch: Int, val weights: List<Int>, val thresholds: List<Int>
+) {
+    val scoring = Scoring(weights, thresholds)
+    var revision: Int = 0
+        private set
+
+    fun bottle(id: ResourceLocation, result: Result): ItemStack {
+        val stack = ItemStack(Medicine.item(kind))
+        stack.set(RemedyComponents.batch, Batch(id, result.quality, result.accuracy, color))
+        stack.set(RemedyComponents.dose, Dose(effect, result.quality.scale(duration), amplifier,
+            (healing * result.quality.instantPotency).toFloat()))
+        return stack
+    }
+
+    companion object {
+        private val codec = RecordCodecBuilder.create<BrewRecipe> { builder ->
+            builder.group(
+                Codec.STRING.fieldOf("kind").forGetter(BrewRecipe::kind),
+                Codec.intRange(1, 100).fieldOf("mastery").forGetter(BrewRecipe::mastery),
+                Codec.intRange(1, 100).fieldOf("difficulty").forGetter(BrewRecipe::difficulty),
+                Addition.codec.listOf(1, 12).fieldOf("additions").forGetter(BrewRecipe::additions),
+                ResourceLocation.CODEC.fieldOf("effect").forGetter(BrewRecipe::effect),
+                Codec.intRange(0, 72000).optionalFieldOf("duration", 0).forGetter(BrewRecipe::duration),
+                Codec.intRange(0, 4).optionalFieldOf("amplifier", 0).forGetter(BrewRecipe::amplifier),
+                Codec.intRange(0, 20).optionalFieldOf("healing", 0).forGetter(BrewRecipe::healing),
+                Codec.intRange(0, 0xffffff).fieldOf("color").forGetter(BrewRecipe::color),
+                Codec.intRange(1, 4).fieldOf("yield").forGetter(BrewRecipe::yield),
+                Codec.intRange(1, 4).optionalFieldOf("max_batch", 1).forGetter(BrewRecipe::maxBatch),
+                Codec.INT.listOf().optionalFieldOf("weights", Scoring().weights).forGetter(BrewRecipe::weights),
+                Codec.INT.listOf().optionalFieldOf("thresholds", Scoring().thresholds).forGetter(BrewRecipe::thresholds)
+            ).apply(builder, ::BrewRecipe)
+        }
+        @Volatile var recipes: Map<ResourceLocation, BrewRecipe> = emptyMap()
+            private set
+    }
+
+    open class Loader : SimpleJsonResourceReloadListener(Gson(), "rootandremedy/brew") {
+        override fun apply(files: Map<ResourceLocation, JsonElement>, manager: ResourceManager, profiler: ProfilerFiller) {
+            recipes = files.toSortedMap().mapValues { (id, json) ->
+                val recipe = codec.parse(JsonOps.INSTANCE, json).getOrThrow { IllegalArgumentException("$id: $it") }
+                require(recipe.kind in Medicine.kinds) { "Unknown preparation type in $id" }
+                require(BuiltInRegistries.MOB_EFFECT.containsKey(recipe.effect)) { "Unknown effect in $id" }
+                require(recipe.kind == "antidote" || recipe.duration > 0 || recipe.healing > 0) { "Missing dose in $id" }
+                recipe.apply { revision = json.toString().hashCode() }
+            }
+        }
+    }
+}

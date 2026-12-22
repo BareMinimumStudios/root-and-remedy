@@ -3,6 +3,8 @@ package com.bareminimumstudios.rootandremedy.platform
 import com.bareminimumstudios.rootandremedy.MOD_ID
 import com.bareminimumstudios.rootandremedy.RemedyCommands
 import com.bareminimumstudios.rootandremedy.RootAndRemedy
+import com.bareminimumstudios.rootandremedy.apothecary.BrewRecipe
+import com.bareminimumstudios.rootandremedy.apothecary.Medicine
 import com.bareminimumstudios.rootandremedy.apothecary.RemedyComponents
 import com.bareminimumstudios.rootandremedy.herb.HerbPatchFilter
 import com.bareminimumstudios.rootandremedy.herb.Herbs
@@ -26,16 +28,28 @@ import net.minecraft.tags.TagKey
 import net.minecraft.world.item.BlockItem
 import net.minecraft.world.item.CreativeModeTabs
 import net.minecraft.world.item.Item
+import net.minecraft.world.item.ItemStack
 import net.minecraft.world.level.block.FlowerPotBlock
 import net.minecraft.world.level.levelgen.GenerationStep
 
 object RootAndRemedyFabric : ModInitializer {
     override fun onInitialize() {
+        PreparationStations.remainder = { stack ->
+            stack.item.craftingRemainingItem?.let { ItemStack(it) } ?: ItemStack.EMPTY
+        }
         ResourceManagerHelper.get(PackType.SERVER_DATA).registerReloadListener(
             object : IngredientProperties.Loader(), IdentifiableResourceReloadListener {
                 override fun getFabricId() = remedyId("ingredients")
             }
         )
+        ResourceManagerHelper.get(PackType.SERVER_DATA).registerReloadListener(
+            object : BrewRecipe.Loader(), IdentifiableResourceReloadListener {
+                override fun getFabricId() = remedyId("brews")
+            }
+        )
+        Medicine.kinds.forEach { kind ->
+            Registry.register(BuiltInRegistries.ITEM, remedyId(kind), Medicine(kind))
+        }
         PreparationStations.blocks.forEach { (name, create) ->
             val block = Registry.register(BuiltInRegistries.BLOCK, remedyId(name), create())
             Registry.register(BuiltInRegistries.ITEM, remedyId(name), BlockItem(block, Item.Properties()))

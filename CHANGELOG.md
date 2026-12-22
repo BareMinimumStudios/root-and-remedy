@@ -4,6 +4,9 @@
 
 ### Added
 
+- Brew tonics and antidotes in a cauldron. Time ingredient additions, adjust the flame and stir to earn better results. Use `/rootandremedy recipes` for instructions.
+- Bottle multiple doses from a batch. Medicines remember their quality and share a configurable cooldown.
+
 - Prepare ingredients on a four-slot drying rack and grind them by hand in an animated mortar. Datapacks control drying times and strokes per grade.
 
 - Twelve herbs grow in regional patches, on farmland and in flower pots. Pick mature herbs to let them regrow, or dig up ginseng for its roots.

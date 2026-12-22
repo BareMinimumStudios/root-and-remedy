@@ -1,0 +1,91 @@
+package com.bareminimumstudios.rootandremedy.apothecary
+
+import kotlin.math.abs
+
+/** Times are measured in loaded server ticks. Heat and flame are stored in tenths of a degree. */
+data class BrewStep(
+    val temperature: Int,
+    val ticks: Int,
+    val window: Int,
+    val interval: Int,
+    val reaction: Int
+)
+
+class Brewing(val size: Int) {
+    init { require(size in 1..4) }
+
+    var stage = 0
+    var elapsed = 0
+    var samples = 0
+    var heat = 200
+    var flame = 200
+    var fire = 1
+    var sinceStir = 0
+    var preparation = 0
+    var temperature = 0
+    var stirring = 0
+    var timing = 0
+    var ceiling = Quality.MASTERWORK
+
+    fun interval(step: BrewStep) = (step.interval - 2 * (size - 1)).coerceAtLeast(12)
+    fun tolerance(step: BrewStep) = (step.window - 2 * (size - 1)).coerceAtLeast(6)
+    fun adjustFire() { fire = (fire + 1) % 5 }
+
+    fun tick(step: BrewStep) {
+        elapsed++
+        sinceStir++
+        val target = if (fire == 0) 200 else 350 + 150 * fire
+        flame += (target - flame).coerceIn(-7, 7)
+        heat += (flame - heat).coerceIn(-4, 5 - size)
+        if (heat > (step.temperature + 18) * 10) cap(Quality.CRUDE)
+        if (elapsed > step.ticks + 4 * tolerance(step)) cap(Quality.POOR)
+        // Warm-up and ingredient reactions get a short recovery period.
+        if (elapsed <= step.ticks / 3) return
+        samples++
+        val error = (abs(heat - step.temperature * 10) / 10 - 5 + size).coerceAtLeast(0)
+        temperature += (100 - 5 * error).coerceAtLeast(0)
+        val late = (sinceStir - interval(step) - 5).coerceAtLeast(0)
+        stirring += (100 - late * 6).coerceAtLeast(0)
+    }
+
+    fun stir(step: BrewStep): Boolean {
+        if (sinceStir < 5) return false
+        val early = (interval(step) - sinceStir - 5).coerceAtLeast(0)
+        stirring -= early * 35
+        sinceStir = 0
+        return true
+    }
+
+    fun cap(quality: Quality) {
+        ceiling = minOf(ceiling, quality)
+    }
+
+    fun precision(step: BrewStep): Int {
+        val miss = (abs(elapsed - step.ticks) - tolerance(step)).coerceAtLeast(0)
+        return (100 - miss * 3).coerceAtLeast(0)
+    }
+
+    fun add(next: BrewStep, accuracy: Int, previous: BrewStep? = null) {
+        if (previous != null) {
+            val score = precision(previous)
+            if (score < 25) cap(Quality.CRUDE)
+            timing += score
+        }
+        if (accuracy < 45) cap(Quality.POOR)
+        preparation += accuracy.coerceIn(0, 100)
+        heat = (heat + 10 * next.reaction).coerceIn(100, 1050)
+        stage++
+        elapsed = 0
+        sinceStir = 0
+    }
+
+    fun finish(step: BrewStep, scoring: Scoring): Result {
+        require(stage > 0)
+        val score = precision(step)
+        val performance = Performance(
+            preparation / stage, temperature / samples.coerceAtLeast(1), stirring / samples.coerceAtLeast(1),
+            if (stage == 1) 100 else timing / (stage - 1), score
+        )
+        return scoring.evaluate(performance, if (score == 0) minOf(ceiling, Quality.CRUDE) else ceiling)
+    }
+}

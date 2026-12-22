@@ -1,14 +1,47 @@
 package com.bareminimumstudios.rootandremedy
 
 import com.bareminimumstudios.rootandremedy.apothecary.ApothecaryProgress
+import com.bareminimumstudios.rootandremedy.apothecary.BrewRecipe
+import com.bareminimumstudios.rootandremedy.apothecary.Medicine
 import com.mojang.brigadier.CommandDispatcher
 import net.minecraft.commands.CommandSourceStack
 import net.minecraft.commands.Commands
+import net.minecraft.commands.SharedSuggestionProvider
+import net.minecraft.commands.arguments.ResourceLocationArgument
+import net.minecraft.network.chat.ClickEvent
 import net.minecraft.network.chat.Component
+import net.minecraft.resources.ResourceLocation
 
 object RemedyCommands {
+    private fun guide(id: ResourceLocation, recipe: BrewRecipe) =
+        Component.translatable("brew.rootandremedy.guide", Medicine.name(id), recipe.mastery, recipe.yield, recipe.maxBatch)
+
     fun register(dispatcher: CommandDispatcher<CommandSourceStack>) {
         dispatcher.register(Commands.literal(MOD_ID)
+            .then(Commands.literal("recipes").executes { context ->
+                for ((id, recipe) in BrewRecipe.recipes.entries.sortedBy { it.value.mastery }) {
+                    context.source.sendSuccess({ guide(id, recipe).withStyle {
+                        it.withClickEvent(ClickEvent(ClickEvent.Action.RUN_COMMAND, "/$MOD_ID recipes $id"))
+                    } }, false)
+                }
+                BrewRecipe.recipes.size
+            }.then(Commands.argument("recipe", ResourceLocationArgument.id())
+                .suggests { _, builder -> SharedSuggestionProvider.suggestResource(BrewRecipe.recipes.keys, builder) }
+                .executes { context ->
+                    val id = ResourceLocationArgument.getId(context, "recipe")
+                    val recipe = BrewRecipe.recipes[id]
+                    if (recipe == null) {
+                        context.source.sendFailure(Component.translatable("brew.rootandremedy.missing"))
+                        return@executes 0
+                    }
+                    context.source.sendSuccess({ guide(id, recipe) }, false)
+                    for (addition in recipe.additions) {
+                        val step = addition.step
+                        context.source.sendSuccess({ Component.translatable("brew.rootandremedy.step",
+                            addition.description(), step.temperature, step.interval / 20f, step.ticks / 20f) }, false)
+                    }
+                    1
+                }))
             .then(Commands.literal("mastery").executes { context ->
                 val source = context.source
                 val player = source.playerOrException

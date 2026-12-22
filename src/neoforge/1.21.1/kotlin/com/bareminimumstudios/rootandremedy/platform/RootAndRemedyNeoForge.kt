@@ -3,6 +3,8 @@ package com.bareminimumstudios.rootandremedy.platform
 import com.bareminimumstudios.rootandremedy.MOD_ID
 import com.bareminimumstudios.rootandremedy.RemedyCommands
 import com.bareminimumstudios.rootandremedy.RootAndRemedy
+import com.bareminimumstudios.rootandremedy.apothecary.BrewRecipe
+import com.bareminimumstudios.rootandremedy.apothecary.Medicine
 import com.bareminimumstudios.rootandremedy.apothecary.RemedyComponents
 import com.bareminimumstudios.rootandremedy.herb.HerbPatchFilter
 import com.bareminimumstudios.rootandremedy.herb.Herbs
@@ -29,11 +31,14 @@ import net.neoforged.neoforge.registries.DeferredRegister
 @Mod(MOD_ID)
 class RootAndRemedyNeoForge(bus: IEventBus, container: ModContainer) {
     init {
+        PreparationStations.remainder = { it.craftingRemainingItem }
         val placements = DeferredRegister.create(Registries.PLACEMENT_MODIFIER_TYPE, MOD_ID)
         placements.register("wild_herbs", Supplier { HerbPatchFilter.TYPE })
         placements.register(bus)
         val blocks = DeferredRegister.create(Registries.BLOCK, MOD_ID)
         val items = DeferredRegister.create(Registries.ITEM, MOD_ID)
+        Medicine.kinds.forEach { kind -> items.register(kind, Supplier { Medicine(kind) }) }
+        NeoForge.EVENT_BUS.addListener { event: AddReloadListenerEvent -> event.addListener(BrewRecipe.Loader()) }
         PreparationStations.blocks.forEach { (name, create) ->
             val block = blocks.register(name, Supplier { create() })
             items.register(name, Supplier { BlockItem(block.get(), Item.Properties()) })

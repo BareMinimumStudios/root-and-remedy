@@ -1,0 +1,37 @@
+{
+  "kind": "tonic",
+  "mastery": 1,
+  "difficulty": 4,
+  "effect": "minecraft:instant_health",
+  "duration": 0,
+  "color": 15692404,
+  "yield": 3,
+  "max_batch": 3,
+  "additions": [
+    {
+      "ingredient": {
+        "tag": "c:herbs/chamomile"
+      },
+      "step": {
+        "temperature": 50,
+        "ticks": 240,
+        "window": 16,
+        "stir_interval": 32,
+        "reaction": 0
+      }
+    },
+    {
+      "ingredient": {
+        "item": "minecraft:oxeye_daisy"
+      },
+      "step": {
+        "temperature": 50,
+        "ticks": 240,
+        "window": 16,
+        "stir_interval": 36,
+        "reaction": -4
+      }
+    }
+  ],
+  "healing": 2
+}
