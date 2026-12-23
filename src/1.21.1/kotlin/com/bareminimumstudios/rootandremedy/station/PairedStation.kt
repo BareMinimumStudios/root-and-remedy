@@ -145,7 +145,7 @@ class PairedStation(
         fun extension(state: BlockState) = state.block is PairedStation && state.getValue(SECTION) == Section.END
         fun expanded(state: BlockState) = state.block is PairedStation && state.getValue(SECTION) != Section.SINGLE
 
-        fun anchor(level: Level, pos: BlockPos): BlockPos {
+        fun anchor(level: BlockGetter, pos: BlockPos): BlockPos {
             val state = level.getBlockState(pos)
             val block = state.block as? PairedStation ?: return pos
             if (state.getValue(SECTION) != Section.END) return pos

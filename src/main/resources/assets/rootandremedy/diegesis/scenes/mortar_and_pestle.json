@@ -1,0 +1,20 @@
+{
+  "camera": {
+    "position": [
+      8.0,
+      21.35953,
+      -3.7766
+    ],
+    "target": [
+      8,
+      3.9,
+      8
+    ],
+    "fov": 48,
+    "transition": 0.38,
+    "keep_width": 0,
+    "interactive_at": 0.45
+  },
+  "idle_visible": false,
+  "nodes": []
+}

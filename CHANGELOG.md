@@ -1,5 +1,15 @@
 # Changelog
 
+## [0.1.0-alpha.2]
+
+**Minecraft 1.21.1 · Fabric and NeoForge**
+
+Install [Diegesis](https://modrinth.com/mod/diegesis-api) 1.0.0-beta.29 for your loader on both the client and server before updating. Keep your existing dependencies and replace the previous Root & Remedy jar. Back up your world before upgrading.
+
+- Diegesis now handles workstation sessions, camera transitions and tool actions at the mortar, drying rack, cauldron, alembic, both kettles and all three hives.
+- The floating recipe book, hotbar controls and station minigames remain part of Root & Remedy.
+- Existing station contents, recipes and mastery use the same save format. Placed cups, pitchers and remedies keep their direct interactions.
+
 ## [0.1.0-alpha.1]
 
 **Root & Remedy for Minecraft 1.21.1 · Fabric and NeoForge**

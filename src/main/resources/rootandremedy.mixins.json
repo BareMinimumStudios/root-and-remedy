@@ -27,9 +27,6 @@
     "SpritePixels",
     "TeaLayerMixin",
     "PreparedModelMixin",
-    "StationFocusMixin",
-    "WorkCameraMixin",
-    "WorkProjectionMixin",
     "BrewingGuideMixin"
   ],
   "injectors": {

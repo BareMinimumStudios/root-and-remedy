@@ -37,6 +37,7 @@ def verify_fabric(jar, entrypoint):
         "minecraft": f">={MC} <1.21.2",
         "fabric-api": ">=" + VERSIONS["fabric-api"],
         "fabric-language-kotlin": ">=" + VERSIONS["fabric-language-kotlin"],
+        "diegesis": ">=" + VERSIONS["diegesis"],
         "fzzy_config": ">=" + VERSIONS["fzzy-fabric"],
     }
     for key, plugin in (("emi", "Emi"), ("jei_mod_plugin", "Jei"), ("rei_client", "Rei")):
@@ -60,6 +61,7 @@ def verify_neoforge(jar):
         "minecraft": f"[{MC},1.21.2)",
         "neoforge": f"[{VERSIONS['neoforge-loader']},)",
         "kotlinforforge": f"[{VERSIONS['neoforge-language-kotlin']},)",
+        "diegesis": f"[{VERSIONS['diegesis']},)",
         "fzzy_config": f"[{VERSIONS['fzzy-neoforge']},)",
     }
     for name, version in expected.items():
@@ -569,6 +571,16 @@ def verify(loader):
         mixins = json.loads(jar.read(f"{MOD_ID}.mixins.json"))
         for mixin in mixins["mixins"] + mixins["client"]:
             jar.getinfo(f"{PACKAGE}/mixin/{mixin}.class")
+        for station in ("mortar_and_pestle", "drying_rack", "brewing_cauldron", "alembic",
+                        "copper_kettle", "iron_kettle", "wooden_hive", "birch_hive", "mushroom_log_hive"):
+            scene = json.loads(jar.read(f"assets/{MOD_ID}/diegesis/scenes/{station}.json"))
+            camera = scene["camera"]
+            require(camera["fov"] == 48 and camera["target"] != camera["position"], f"Invalid shot for {station}")
+            shots = {shot["id"] for shot in camera.get("glances", [])}
+            if station.endswith("_kettle"):
+                require(shots == {"pour", "decant", "pitcher", "roast"}, f"Missing kettle shots for {station}")
+            if station.endswith("_hive") or station == "alembic":
+                require("compact" in shots, f"Missing legacy shot for {station}")
         verify_herbs(jar)
         verify_apothecary(jar)
         jar.getinfo("META-INF/licenses/THIRD_PARTY_NOTICES.txt")

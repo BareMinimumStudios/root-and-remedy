@@ -1,0 +1,38 @@
+{
+  "camera": {
+    "position": [
+      8.0,
+      36.91535,
+      -33.63334
+    ],
+    "target": [
+      8,
+      9.28,
+      3.04
+    ],
+    "fov": 48,
+    "transition": 0.38,
+    "keep_width": 0,
+    "interactive_at": 0.45,
+    "glances": [
+      {
+        "id": "pour",
+        "time": 0.28,
+        "hint": false,
+        "position": [
+          8.0,
+          31.12,
+          -34.31948
+        ],
+        "target": [
+          8,
+          9.92,
+          2.4
+        ],
+        "fov": 48
+      }
+    ]
+  },
+  "idle_visible": false,
+  "nodes": []
+}

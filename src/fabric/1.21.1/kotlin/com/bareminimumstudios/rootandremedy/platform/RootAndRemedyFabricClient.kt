@@ -4,6 +4,7 @@ import com.bareminimumstudios.rootandremedy.apothecary.Medicine
 import com.bareminimumstudios.rootandremedy.client.AlembicRenderer
 import com.bareminimumstudios.rootandremedy.client.CauldronRenderer
 import com.bareminimumstudios.rootandremedy.client.HiveRenderer
+import com.bareminimumstudios.rootandremedy.client.RemedyViews
 import com.bareminimumstudios.rootandremedy.client.KettleRenderer
 import com.bareminimumstudios.rootandremedy.client.MortarRenderer
 import com.bareminimumstudios.rootandremedy.client.PreparationRendering
@@ -29,6 +30,7 @@ object RootAndRemedyFabricClient : ClientModInitializer {
     override fun onInitializeClient() {
         ClientPlayNetworking.registerGlobalReceiver(GuidePayload.TYPE) { payload, _ -> payload.receive() }
         PreparationRendering.registerHerbModels()
+        RemedyViews.register()
         KettleRenderer.registerCups()
         TeaBlend.drinkware.forEach { ColorProviderRegistry.ITEM.register(KettleRenderer::tint, Medicine.item(it)) }
         Medicine.kinds.forEach { ColorProviderRegistry.ITEM.register(Medicine::tint, Medicine.item(it)) }

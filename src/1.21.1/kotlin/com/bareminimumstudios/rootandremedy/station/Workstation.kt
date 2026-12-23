@@ -25,6 +25,7 @@ import net.minecraft.world.ItemInteractionResult
 import net.minecraft.world.entity.player.Player
 import net.minecraft.world.item.ItemStack
 import net.minecraft.world.level.BlockGetter
+import net.minecraft.world.level.ClipContext
 import net.minecraft.world.level.Level
 import net.minecraft.world.level.block.Block
 import net.minecraft.world.level.block.EntityBlock
@@ -83,7 +84,7 @@ open class Workstation(
         return InteractionResult.sidedSuccess(level.isClientSide)
     }
 
-    private fun interact(level: Level, pos: BlockPos, player: Player, hit: BlockHitResult) {
+    internal fun interact(level: Level, pos: BlockPos, player: Player, hit: BlockHitResult) {
         if (level !is ServerLevel || player.isSpectator || !player.mayBuild() || !level.mayInteract(player, pos)) return
         if (hit.blockPos != pos || !player.canInteractWithBlock(pos, 0.0)) return
         val point = hit.location
@@ -113,6 +114,21 @@ abstract class StationInventory(
         if (player.isSpectator || player.distanceToSqr(blockPos.center) >= 36) return false
         val hit = player.pick(player.blockInteractionRange().coerceAtMost(6.0), 1f, false)
         return hit is BlockHitResult && hit.type == HitResult.Type.BLOCK && PairedStation.anchor(player.level(), hit.blockPos) == blockPos
+    }
+
+    // Diegesis turns the player toward y + 0.8, above shorter blocks such as the mortar.
+    // Only use this fallback inside a server-confirmed session. Trace to the actual outline
+    // so intervening blocks still stop actions after a station has been opened.
+    internal fun visibleInSession(player: ServerPlayer): Boolean {
+        if (targetedBy(player)) return true
+        val level = player.serverLevel()
+        val shape = blockState.getShape(level, blockPos)
+        if (shape.isEmpty) return false
+        val target = shape.bounds().move(blockPos).center
+        if (player.eyePosition.distanceToSqr(target) > 36.0) return false
+        val hit = level.clip(ClipContext(player.eyePosition, target, ClipContext.Block.OUTLINE, ClipContext.Fluid.NONE, player))
+        return hit.type == HitResult.Type.BLOCK && PairedStation.anchor(level, hit.blockPos) == blockPos &&
+            player.canInteractWithBlock(hit.blockPos, 0.0) && level.mayInteract(player, hit.blockPos)
     }
 
     protected fun sound(level: ServerLevel, event: SoundEvent, volume: Float, pitch: Float) {

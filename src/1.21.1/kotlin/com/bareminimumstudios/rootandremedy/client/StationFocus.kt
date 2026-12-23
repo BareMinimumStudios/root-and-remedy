@@ -1,11 +1,13 @@
 package com.bareminimumstudios.rootandremedy.client
 
 import com.bareminimumstudios.rootandremedy.RootAndRemedy
-import com.bareminimumstudios.rootandremedy.apothecary.FocusMotion
 import com.bareminimumstudios.rootandremedy.apothecary.KettlePour
 import com.bareminimumstudios.rootandremedy.apothecary.Pressure
 import com.bareminimumstudios.rootandremedy.apothecary.RemedyComponents
 import com.bareminimumstudios.rootandremedy.apothecary.Roast
+import com.bareminimumstudios.rootandremedy.apothecary.StationMotion
+import com.bareminimumstudios.rootandremedy.compat.viewer.GuidePage
+import com.bareminimumstudios.rootandremedy.compat.viewer.GuidePayload
 import com.bareminimumstudios.rootandremedy.station.Alembic
 import com.bareminimumstudios.rootandremedy.station.BrewingCauldron
 import com.bareminimumstudios.rootandremedy.station.DryingRack
@@ -16,9 +18,13 @@ import com.bareminimumstudios.rootandremedy.station.TeaBlend
 import com.bareminimumstudios.rootandremedy.station.TeaKettle
 import com.bareminimumstudios.rootandremedy.station.ToolPayload
 import com.bareminimumstudios.rootandremedy.station.WoodenHive
+import com.mojang.blaze3d.systems.RenderSystem
+import com.mojang.blaze3d.vertex.PoseStack
+import com.mojang.math.Axis
+import com.pockyl.diegesis.api.client.DiegesisClient
+import com.pockyl.diegesis.api.client.StationView
 import kotlin.math.PI
 import kotlin.math.abs
-import kotlin.math.atan
 import kotlin.math.atan2
 import kotlin.math.cos
 import kotlin.math.exp
@@ -28,36 +34,25 @@ import kotlin.math.tan
 import net.minecraft.client.Minecraft
 import net.minecraft.client.gui.GuiGraphics
 import net.minecraft.client.gui.screens.Screen
-import net.minecraft.core.Direction
+import net.minecraft.client.renderer.MultiBufferSource
 import net.minecraft.network.chat.Component
 import net.minecraft.network.chat.contents.TranslatableContents
-import com.bareminimumstudios.rootandremedy.compat.viewer.GuidePayload
+import net.minecraft.network.protocol.game.ServerboundPlayerCommandPacket
+import net.minecraft.network.protocol.game.ServerboundSetCarriedItemPacket
 import net.minecraft.resources.ResourceLocation
-import com.mojang.math.Axis
-import com.bareminimumstudios.rootandremedy.compat.viewer.GuidePage
+import net.minecraft.sounds.SoundEvents
+import net.minecraft.util.FormattedCharSequence
 import net.minecraft.world.item.ItemStack
 import net.minecraft.world.item.Items
-import org.joml.Vector3f
-import net.minecraft.util.FormattedCharSequence
-import com.mojang.blaze3d.systems.RenderSystem
-import com.mojang.blaze3d.vertex.PoseStack
-import net.minecraft.client.renderer.MultiBufferSource
-import org.joml.Quaternionf
-import org.joml.Vector4f
-import net.minecraft.sounds.SoundEvents
-import net.minecraft.network.protocol.common.ServerboundCustomPayloadPacket
-import net.minecraft.network.protocol.game.ServerboundPlayerCommandPacket
-import net.minecraft.world.InteractionHand
-import net.minecraft.world.level.ClipContext
-import net.minecraft.world.phys.BlockHitResult
-import net.minecraft.world.phys.HitResult
 import net.minecraft.world.phys.Vec3
+import org.joml.Quaternionf
+import org.joml.Vector3f
+import org.joml.Vector4f
 import org.lwjgl.glfw.GLFW
 
 /** The camera moves independently. The player stays at the workstation and retains normal reach. */
-class StationFocus(val station: StationInventory) : Screen(station.blockState.block.name) {
+class StationFocus(val station: StationInventory, val view: StationView) : Screen(station.blockState.block.name) {
     private val game = Minecraft.getInstance()
-    private val lens = FocusMotion()
     val hand = HandMotion()
     private var pouring = 0.0
     private var roastingView = 0.0
@@ -104,25 +99,23 @@ class StationFocus(val station: StationInventory) : Screen(station.blockState.bl
         return station.blockPos.center.add(front * facing.stepX + across * side.stepX, elevation - 0.5,
             front * facing.stepZ + across * side.stepZ)
     }
-    private val direction get() = Vec3(-sin(bearing) * cos(tilt), sin(tilt), cos(bearing) * cos(tilt))
-    private var clearance = 4.0
-    private val distance get() = minOf(clearance, framing)
-    val eye get() = focus.add(direction.scale(distance))
-    private val angle get() = atan(tan(24 * PI / 180) * framing / distance) * 360 / PI
-    private val focalLength get() = height / (2 * tan(angle * PI / 360))
+    private val distance get() = framing
+    private val focalLength get() = height / (2 * tan(24 * PI / 180))
 
-    // Move in under low ceilings. Widen the lens by the same ratio to preserve framing and input.
-    private fun checkClearance() {
-        val level = station.level ?: return
-        val player = game.player ?: return
-        val origin = focus
-        val axis = direction
-        val hit = level.clip(ClipContext(origin.add(axis.scale(0.68)), origin.add(axis.scale(framing + 0.12)),
-            ClipContext.Block.VISUAL, ClipContext.Fluid.NONE, player))
-        clearance = if (hit.type == HitResult.Type.MISS) framing else (origin.distanceTo(hit.location) - 0.12).coerceAtLeast(0.56)
+    // Match the scene's named shots while the kettle moves between heating and serving.
+    private fun updateShot() {
+        val shot = when {
+            !expanded && (station is WoodenHive || station is Alembic) -> "compact"
+            station is TeaKettle -> StationMotion.kettleShot(roastingView, pitcherView, pouring, steadyView)
+            station is BrewingCauldron && pouring > 0.1 -> "pour"
+            else -> null
+        }
+        if (view.currentGlance().orElse(null) != shot) {
+            if (shot == null) view.glanceBack() else view.glance(shot)
+        }
     }
 
-    fun advanceCamera(): Float {
+    fun advanceCamera() {
         val now = System.nanoTime()
         val dt = ((now - previous) * 1e-9).coerceIn(0.0, 0.1)
         previous = now
@@ -133,9 +126,9 @@ class StationFocus(val station: StationInventory) : Screen(station.blockState.bl
         if (lifting || (releaseHold == 0.0 && !pouringStart)) {
             kettleLift += (liftTarget - kettleLift) * (1 - exp(-dt * 17)).toFloat()
         }
-        val depth = lens.advance(if (closing) 0.0 else 1.0, dt)
+        val depth = DiegesisClient.arrival()
         if (station is BrewingCauldron) {
-            val opening = if (steadyView) 1f else depth.toFloat()
+            val opening = if (steadyView) 1f else depth
             val targetStroke = 1f + (position / 100f - 1f) * opening
             compression += (targetStroke - compression) * (1 - exp(-dt * 28)).toFloat()
         }
@@ -163,16 +156,13 @@ class StationFocus(val station: StationInventory) : Screen(station.blockState.bl
         if (steadyView) {
             pouring = 0.0
             roastingView = 0.0
-            pitcherView = if (station is TeaKettle) 0.85 else 0.0
+            pitcherView = if (station is TeaKettle) 1.0 else 0.0
         }
-        checkClearance()
-        return if (steadyView) 1f else depth.toFloat()
+        updateShot()
     }
 
-    fun fieldOfView(original: Double) = if (steadyView) angle
-        else original + (angle - original) * lens.depth
     private var previous = System.nanoTime()
-    private var closing = false
+    private val closing get() = !view.isFocused
     private var hint: Component = Component.empty()
     private var hintTicks = 0
     private var startDrag = false
@@ -191,7 +181,7 @@ class StationFocus(val station: StationInventory) : Screen(station.blockState.bl
 
     override fun tick() {
         val player = game.player
-        if (player == null || !player.isAlive || player.isSpectator || player.hurtTime > 0 ||
+        if (closing || player == null || !player.isAlive || player.isSpectator || player.hurtTime > 0 ||
             station.isRemoved || station.level !== game.level || !player.canInteractWithBlock(station.blockPos, 0.0) ||
             game.level?.getBlockEntity(station.blockPos) !== station) {
             game.setScreen(null)
@@ -224,17 +214,11 @@ class StationFocus(val station: StationInventory) : Screen(station.blockState.bl
             startDrag = false
         }
         if (hintTicks > 0) hintTicks--
-        if (closing && lens.depth < 0.06) game.setScreen(null)
     }
 
     override fun removed() {
-        if (station is TeaKettle && !station.running && !station.finished) send(ToolPayload.CLOSE_LID, 0)
+        if (view.isFocused) view.leave()
         super.removed()
-    }
-
-    override fun onClose() {
-        if (closing || steadyView) super.onClose()
-        else closing = true
     }
 
     private val steadyView get() = RootAndRemedy.config.reducedStationMotion.get() || game.options.fovEffectScale().get() == 0.0
@@ -302,7 +286,7 @@ class StationFocus(val station: StationInventory) : Screen(station.blockState.bl
         BookMarks.remember(station, id)
         if (station is BrewingCauldron && !station.active && station.bottles == 0) {
             val key = ResourceLocation.tryParse(id.path.removePrefix("brew/").replaceFirst('/', ':')) ?: return
-            game.connection?.send(ServerboundCustomPayloadPacket(ToolPayload(station.blockPos, 0, 0, ToolPayload.SELECT, key)))
+            view.sendAction("tool", ToolPayload(station.blockPos, 0, 0, ToolPayload.SELECT, key).data())
         }
         search = false
     }
@@ -475,9 +459,9 @@ class StationFocus(val station: StationInventory) : Screen(station.blockState.bl
             }
         }
         val total = maxOf(1,(list.size+11)/12)
-        c.text("◀",17,103)
+        c.text("â—€",17,103)
         c.text("${index/12+1}/$total",44,103)
-        c.text("▶",71,103)
+        c.text("â–¶",71,103)
     }
 
     private fun drawRecipe(c: FolioPages, entry: GuidePage?, live: Boolean) {
@@ -488,7 +472,7 @@ class StationFocus(val station: StationInventory) : Screen(station.blockState.bl
         if (live && pointerY in 0..16 && x in 4..37) tip = Component.translatable(
             if (x < 21) "book.rootandremedy.open" else "gui.recipebook.search_hint")
         if (entry == null) {
-            c.text("—",45,54)
+            c.text("â€”",45,54)
             return
         }
         c.icon(entry.stack,46,20,20f)
@@ -531,11 +515,11 @@ class StationFocus(val station: StationInventory) : Screen(station.blockState.bl
         if (live) details = start
         lines.drop(start).take(rows).forEachIndexed { i, line -> c.line(line,45,top+10*i) }
         if (lines.size > rows) {
-            c.text("▲",11,106)
-            c.text("▼",79,106)
+            c.text("â–²",11,106)
+            c.text("â–¼",79,106)
         }
         if (station is BrewingCauldron && !station.active && station.bottles==0)
-            c.text("✓",45,106,0x305625)
+            c.text("âœ“",45,106,0x305625)
         else c.text("Lv ${entry.mastery}",45,106,0x305625)
     }
 
@@ -691,7 +675,7 @@ class StationFocus(val station: StationInventory) : Screen(station.blockState.bl
     private fun send(action: Int, x: Int = (hand.targetX * 320).roundToInt()) {
         val payload = ToolPayload(station.blockPos, x,
             (hand.targetZ * 320).roundToInt(), action)
-        game.connection?.send(ServerboundCustomPayloadPacket(payload))
+        view.sendAction("tool", payload.data())
     }
 
     // Intersect the screen ray with the ingredient surface, compensating for perspective.
@@ -875,21 +859,23 @@ class StationFocus(val station: StationInventory) : Screen(station.blockState.bl
         val level = game.level ?: return
         val pos = station.blockPos
         if (station.isRemoved || level.getBlockEntity(pos) !== station || !player.canInteractWithBlock(pos, 0.0)) return
-        val top = station.blockState.getShape(level, pos).max(Direction.Axis.Y)
         val reach = if (station is Mortar) dx.coerceIn(-0.42, 0.42) * Mortar.SCALE else dx
         val side = facing.counterClockWise
-        val point = Vec3(pos.x + 0.5 + side.stepX * reach + facing.stepX * dz, pos.y + top,
-            pos.z + 0.5 + side.stepZ * reach + facing.stepZ * dz)
-        val hit = BlockHitResult(point, Direction.UP, pos, false)
+        val offsetX = side.stepX * reach + facing.stepX * dz
+        val offsetZ = side.stepZ * reach + facing.stepZ * dz
         if (sneak && (station is Mortar || station is DryingRack || station is WoodenHive ||
                 station is TeaKettle && station.roast != null)) {
-            send(ToolPayload.TAKE, ((point.x - pos.x) * 4).toInt().coerceIn(0, 3))
+            send(ToolPayload.TAKE, ((0.5 + offsetX) * 4).toInt().coerceIn(0, 3))
             return
         }
+        // A drag may change slots and use the item before the next game-mode tick.
+        player.connection.send(ServerboundSetCarriedItemPacket(player.inventory.selected))
         val shift = sneak && player.mainHandItem.isEmpty && !player.isShiftKeyDown
         if (shift) player.connection.send(ServerboundPlayerCommandPacket(player, ServerboundPlayerCommandPacket.Action.PRESS_SHIFT_KEY))
         try {
-            game.gameMode?.useItemOn(player, InteractionHand.MAIN_HAND, hit)
+            val x = (offsetX * 200).roundToInt()
+            val z = (offsetZ * 200).roundToInt()
+            view.sendAction("tool", ToolPayload(pos, x, z, ToolPayload.USE).data())
         } finally {
             if (shift) player.connection.send(ServerboundPlayerCommandPacket(player, ServerboundPlayerCommandPacket.Action.RELEASE_SHIFT_KEY))
         }
@@ -969,7 +955,7 @@ class StationFocus(val station: StationInventory) : Screen(station.blockState.bl
                 graphics.fill(x + 1 + 102 * stage.ticks / stage.bitterAt, 47, x + 103, 50, 0xff75a882.toInt())
                 val marker = x + 102 * progress / stage.bitterAt
                 graphics.fill(marker, 45, marker + 2, 52, -1)
-                Component.literal("${stage.temperature(station.elapsed)} °C  ·  ${(stage.ticks - progress).coerceAtLeast(0) / 2 / 10f}s")
+                Component.literal("${stage.temperature(station.elapsed)} Â°C  Â·  ${(stage.ticks - progress).coerceAtLeast(0) / 2 / 10f}s")
             } else if (station.finished) Component.translatable("tea.rootandremedy.servings", station.servings)
             else station.ingredientProgress()
                 ?: station.blend?.let { Component.translatableWithFallback(it.toLanguageKey("tea"), it.path) }
@@ -1011,7 +997,7 @@ class StationFocus(val station: StationInventory) : Screen(station.blockState.bl
                 if ((hovered || selectingHook) && !station[slot].isEmpty) {
                     val state = if (station.ready(slot)) "dry" else "drying"
                     station.teaHint(slot, station.level?.gameTime ?: 0L)
-                        ?: station[slot].hoverName.copy().append(" · ").append(Component.translatable("work.rootandremedy.$state"))
+                        ?: station[slot].hoverName.copy().append(" Â· ").append(Component.translatable("work.rootandremedy.$state"))
                 } else null
             }
             station is WoodenHive && station.dispensing -> Component.translatable("work.rootandremedy.pouring")
@@ -1299,7 +1285,7 @@ class StationFocus(val station: StationInventory) : Screen(station.blockState.bl
     private fun caption(graphics: GuiGraphics, text: Component, y: Int, color: Int) {
         val length = font.width(text)
         val label = if (length > width - 16) {
-            Component.literal(font.plainSubstrByWidth(text.string, width - 16 - font.width("…")) + "…")
+            Component.literal(font.plainSubstrByWidth(text.string, width - 16 - font.width("â€¦")) + "â€¦")
         } else text
         val half = font.width(label) / 2 + 5
         val pose = graphics.pose()

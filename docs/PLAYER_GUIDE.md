@@ -273,8 +273,8 @@ Use Java 21 and install the matching jar and its dependencies on both client and
 
 | Loader | Required mods |
 | --- | --- |
-| Fabric | Fabric API, Fabric Language Kotlin, Fzzy Config |
-| NeoForge | Kotlin for Forge, Fzzy Config |
+| Fabric | Fabric API, Fabric Language Kotlin, Fzzy Config, [Diegesis 1.0.0-beta.29+](https://modrinth.com/mod/diegesis-api) |
+| NeoForge | Kotlin for Forge, Fzzy Config, [Diegesis 1.0.0-beta.29+](https://modrinth.com/mod/diegesis-api) |
 
 Use `/rootandremedy mastery` to check your level and experience. Both loaders create `config/rootandremedy/config.json5`. The server's `masteryStep` controls the XP curve without resetting existing progress. Set `logStartupDetails` to `false` to silence the version message on the next launch.
 

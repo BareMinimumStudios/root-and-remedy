@@ -153,8 +153,8 @@ Install Root & Remedy and its dependencies on **both the client and server**. Yo
 
 | Loader | Required mods |
 | --- | --- |
-| Fabric | Fabric API, Fabric Language Kotlin, Fzzy Config |
-| NeoForge | Kotlin for Forge, Fzzy Config |
+| Fabric | Fabric API, Fabric Language Kotlin, Fzzy Config, [Diegesis 1.0.0-beta.29+](https://modrinth.com/mod/diegesis-api) |
+| NeoForge | Kotlin for Forge, Fzzy Config, [Diegesis 1.0.0-beta.29+](https://modrinth.com/mod/diegesis-api) |
 
 You can play standalone. With **EMI, JEI or REI**, look up a finished remedy to see its ingredients and timing. If you cook with Rustic Delight, save medium roasts for everyday recipes and six dark beans for dark coffee. Ube’s Delight recipes can use the ginger you grow here.
 

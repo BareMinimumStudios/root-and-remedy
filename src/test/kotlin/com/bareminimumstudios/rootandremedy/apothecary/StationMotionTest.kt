@@ -5,7 +5,6 @@ import kotlin.math.cos
 import kotlin.math.sin
 import kotlin.test.Test
 import kotlin.test.assertEquals
-import kotlin.test.assertTrue
 
 class StationMotionTest {
     @Test
@@ -22,27 +21,18 @@ class StationMotionTest {
     }
 
     @Test
-    fun `the lens settles at the same speed across frame rates and releases fully`() {
-        fun zoom(fps: Int): Double {
-            val lens = FocusMotion()
-            repeat(fps / 2) { lens.advance(0.57, 1.0 / fps) }
-            val peak = lens.depth
-            assertTrue(peak in 0.55..0.57)
-            repeat(fps) { lens.advance(0.0, 1.0 / fps) }
-            assertEquals(0.0, lens.depth)
-            return peak
-        }
-        assertEquals(zoom(30), zoom(144), 1e-10)
+    fun `a pitcher stays in frame while pouring and on release`() {
+        assertEquals("decant", StationMotion.kettleShot(0.0, 1.0, 1.0, false))
+        assertEquals("pitcher", StationMotion.kettleShot(0.0, 1.0, 0.05, false))
+        assertEquals("pour", StationMotion.kettleShot(0.0, 0.0, 1.0, false))
+        assertEquals(null, StationMotion.kettleShot(0.0, 0.0, 0.0, false))
     }
 
     @Test
-    fun `turning away during a zoom releases it without a jump`() {
-        val lens = FocusMotion()
-        repeat(5) { lens.advance(0.38, 0.016) }
-        val start = lens.depth
-        assertEquals(start, lens.advance(0.0, 0.0))
-        repeat(90) { assertTrue(lens.advance(0.0, 0.016) in 0.0..0.38) }
-        assertEquals(0.0, lens.depth)
+    fun `steady framing takes priority over roasting and serving`() {
+        assertEquals("roast", StationMotion.kettleShot(1.0, 0.0, 0.0, false))
+        assertEquals("pitcher", StationMotion.kettleShot(1.0, 0.0, 0.0, true))
+        assertEquals("pitcher", StationMotion.kettleShot(0.0, 1.0, 1.0, true))
     }
 
     @Test

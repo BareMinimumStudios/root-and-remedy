@@ -17,10 +17,9 @@ import com.bareminimumstudios.rootandremedy.station.IngredientProperties
 import com.bareminimumstudios.rootandremedy.station.PreparationStations
 import com.bareminimumstudios.rootandremedy.station.RemedyDisplayBlock
 import com.bareminimumstudios.rootandremedy.station.TeaBlend
-import com.bareminimumstudios.rootandremedy.station.ToolPayload
+import com.bareminimumstudios.rootandremedy.station.RemedyStations
 import java.util.function.Supplier
 import net.minecraft.core.registries.Registries
-import net.minecraft.server.level.ServerPlayer
 import net.minecraft.world.InteractionResult
 import net.minecraft.world.item.BlockItem
 import net.minecraft.network.chat.Component
@@ -48,9 +47,6 @@ import net.neoforged.neoforge.registries.DeferredRegister
 class RootAndRemedyNeoForge(bus: IEventBus, container: ModContainer) {
     init {
         bus.addListener { event: RegisterPayloadHandlersEvent ->
-            event.registrar("1").playToServer(ToolPayload.TYPE, ToolPayload.CODEC) { payload, context ->
-                payload.receive(context.player() as ServerPlayer)
-            }
             event.registrar("1").playToClient(GuidePayload.TYPE, GuidePayload.CODEC) { payload, _ -> payload.receive() }
         }
         NeoForge.EVENT_BUS.addListener { event: OnDatapackSyncEvent ->
@@ -123,6 +119,7 @@ class RootAndRemedyNeoForge(bus: IEventBus, container: ModContainer) {
         NeoForge.EVENT_BUS.addListener { event: RegisterCommandsEvent -> RemedyCommands.register(event.dispatcher) }
         bus.addListener { event: FMLCommonSetupEvent ->
             event.enqueueWork {
+                RemedyStations.register()
                 RootAndRemedy.initialize("NeoForge", container.modInfo.version.toString())
                 for (name in Herbs.species) {
                     emptyPot.get().addPlant(remedyId(name)) { Herbs.block("potted_$name") }

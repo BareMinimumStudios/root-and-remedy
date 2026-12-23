@@ -1,7 +1,6 @@
 package com.bareminimumstudios.rootandremedy.apothecary
 
 import kotlin.math.PI
-import kotlin.math.exp
 
 object StationMotion {
     fun ease(progress: Double): Double {
@@ -24,27 +23,13 @@ object StationMotion {
         val delta = (to - from + 12) % 8 - 4
         return (to - delta * (1.0 - ease(progress))) * PI / 4
     }
-}
 
-/** Critically damped lens. Retain velocity when the player turns away halfway through a move. */
-class FocusMotion {
-    var depth = 0.0
-        private set
-    private var velocity = 0.0
-
-    fun advance(target: Double, seconds: Double): Double {
-        val speed = if (target > depth) 14.0 else 12.0
-        val offset = depth - target
-        val slope = velocity + speed * offset
-        val decay = exp(-speed * seconds)
-        depth = target + (offset + slope * seconds) * decay
-        velocity = (velocity - slope * speed * seconds) * decay
-        if (target == 0.0 && depth < 0.0001) reset()
-        return depth
-    }
-
-    fun reset() {
-        depth = 0.0
-        velocity = 0.0
+    fun kettleShot(roast: Double, pitcher: Double, pour: Double, steady: Boolean): String? = when {
+        steady -> "pitcher"
+        roast > 0.1 -> "roast"
+        pitcher > 0.1 && pour > 0.1 -> "decant"
+        pitcher > 0.1 -> "pitcher"
+        pour > 0.1 -> "pour"
+        else -> null
     }
 }

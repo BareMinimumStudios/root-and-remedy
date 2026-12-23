@@ -78,6 +78,7 @@ jobs:
           game-versions: '1.21.1'
           java: '21'
           dependencies: |
+            diegesis(required){modrinth:diegesis-api}{curseforge:diegesis}
             fzzy-config(required){modrinth:fzzy-config}{curseforge:fzzy-config}
             fabric-api(required){modrinth:fabric-api}{curseforge:fabric-api}
             fabric-language-kotlin(required){modrinth:fabric-language-kotlin}{curseforge:fabric-language-kotlin}
@@ -98,6 +99,7 @@ jobs:
           game-versions: '1.21.1'
           java: '21'
           dependencies: |
+            diegesis(required){modrinth:diegesis-api}{curseforge:diegesis}
             fzzy-config(required){modrinth:fzzy-config}{curseforge:fzzy-config}
             kotlin-for-forge(required){modrinth:kotlin-for-forge}{curseforge:kotlin-for-forge}
           fail-mode: fail

@@ -1,32 +1,29 @@
 package com.bareminimumstudios.rootandremedy.station
 
 import com.bareminimumstudios.rootandremedy.RootAndRemedy
-import com.bareminimumstudios.rootandremedy.remedyId
 import com.bareminimumstudios.rootandremedy.apothecary.ApothecaryProgress
 import com.bareminimumstudios.rootandremedy.compat.viewer.GuidePayload
-import net.minecraft.network.protocol.common.ClientboundCustomPayloadPacket
 import java.util.WeakHashMap
 import net.minecraft.core.BlockPos
-import net.minecraft.network.RegistryFriendlyByteBuf
-import net.minecraft.network.codec.StreamCodec
-import net.minecraft.network.protocol.common.custom.CustomPacketPayload
+import net.minecraft.core.Direction
+import net.minecraft.nbt.CompoundTag
+import net.minecraft.network.protocol.common.ClientboundCustomPayloadPacket
 import net.minecraft.resources.ResourceLocation
 import net.minecraft.server.level.ServerPlayer
+import net.minecraft.world.phys.BlockHitResult
+import net.minecraft.world.phys.Vec3
 
 /** No client-supplied progress, timestamps or scores. */
-class ToolPayload(val pos: BlockPos, val x: Int, val z: Int, val action: Int, val recipe: ResourceLocation? = null) : CustomPacketPayload {
-    override fun type() = TYPE
-
-    private fun write(buffer: RegistryFriendlyByteBuf) {
-        buffer.writeBlockPos(pos)
-        buffer.writeByte(x)
-        buffer.writeByte(z)
-        buffer.writeByte(action)
-        if (action == SELECT) buffer.writeResourceLocation(requireNotNull(recipe))
+class ToolPayload(val pos: BlockPos, val x: Int, val z: Int, val action: Int, val recipe: ResourceLocation? = null) {
+    fun data() = CompoundTag().apply {
+        putByte("action", action.toByte())
+        putByte("x", x.toByte())
+        putByte("z", z.toByte())
+        recipe?.let { putString("recipe", it.toString()) }
     }
 
     fun receive(player: ServerPlayer) {
-        if (action != START && action != MOVE && action !in BELLOWS..CLOSE_LID) return
+        if (action != START && action != MOVE && action !in BELLOWS..USE) return
         val level = player.serverLevel()
         if (!player.isAlive || player.isSpectator || !player.mayBuild() || !player.canInteractWithBlock(pos, 0.0) ||
             !level.hasChunkAt(pos) || !level.mayInteract(player, pos)) return
@@ -39,11 +36,15 @@ class ToolPayload(val pos: BlockPos, val x: Int, val z: Int, val action: Int, va
         if (budget.count >= RootAndRemedy.config.toolSamplesPerTick.get()) return
         budget.count++
         val station = level.getBlockEntity(pos) as? StationInventory ?: return
-        if (action == CLOSE_LID && station is TeaKettle) {
-            station.closeIdle(level, player)
+        if (!station.visibleInSession(player)) return
+        if (action == USE) {
+            if (x !in -100..100 || z !in -100..100) return
+            val state = station.blockState
+            val top = state.getShape(level, pos).max(Direction.Axis.Y)
+            val point = Vec3(pos.x + 0.5 + x / 200.0, pos.y + top, pos.z + 0.5 + z / 200.0)
+            (state.block as? Workstation)?.interact(level, pos, player, BlockHitResult(point, Direction.UP, pos, false))
             return
         }
-        if (!station.targetedBy(player)) return
         if (action == LID && station is TeaKettle) {
             station.interact(level, player, null, true)
             return
@@ -77,7 +78,6 @@ class ToolPayload(val pos: BlockPos, val x: Int, val z: Int, val action: Int, va
 
         const val BOOK = 9
         const val LID = 10
-        const val CLOSE_LID = 11
         const val TAKE = 8
         const val SELECT = 7
         const val START = 0
@@ -86,17 +86,13 @@ class ToolPayload(val pos: BlockPos, val x: Int, val z: Int, val action: Int, va
         const val BELLOWS = 3
         const val RELEASE = 4
         const val FUEL = 5
-        val TYPE = CustomPacketPayload.Type<ToolPayload>(remedyId("hand_tool"))
-        val CODEC: StreamCodec<RegistryFriendlyByteBuf, ToolPayload> = CustomPacketPayload.codec(
-            ToolPayload::write, ::read
-        )
+        const val USE = 11
 
-        private fun read(buffer: RegistryFriendlyByteBuf): ToolPayload {
-            val pos = buffer.readBlockPos()
-            val x = buffer.readByte().toInt()
-            val z = buffer.readByte().toInt()
-            val action = buffer.readByte().toInt()
-            return ToolPayload(pos, x, z, action, if (action == SELECT) buffer.readResourceLocation() else null)
+        fun read(pos: BlockPos, data: CompoundTag): ToolPayload? {
+            if (!data.contains("action", 1) || !data.contains("x", 1) || !data.contains("z", 1)) return null
+            val action = data.getByte("action").toInt()
+            val recipe = if (action == SELECT) ResourceLocation.tryParse(data.getString("recipe")) ?: return null else null
+            return ToolPayload(pos, data.getByte("x").toInt(), data.getByte("z").toInt(), action, recipe)
         }
     }
 }

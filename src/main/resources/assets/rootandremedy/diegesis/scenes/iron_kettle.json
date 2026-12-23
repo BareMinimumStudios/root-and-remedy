@@ -1,0 +1,86 @@
+{
+  "camera": {
+    "position": [
+      8.0,
+      26.85497,
+      -15.90059
+    ],
+    "target": [
+      8,
+      6.8,
+      8
+    ],
+    "fov": 48,
+    "transition": 0.38,
+    "keep_width": 0,
+    "interactive_at": 0.45,
+    "glances": [
+      {
+        "id": "roast",
+        "time": 0.28,
+        "hint": false,
+        "position": [
+          8.0,
+          26.39148,
+          -2.85974
+        ],
+        "target": [
+          8,
+          6.8,
+          8
+        ],
+        "fov": 48
+      },
+      {
+        "id": "pour",
+        "time": 0.28,
+        "hint": false,
+        "position": [
+          8.0,
+          31.74612,
+          -18.96476
+        ],
+        "target": [
+          8,
+          9.12,
+          8
+        ],
+        "fov": 48
+      },
+      {
+        "id": "pitcher",
+        "time": 0.28,
+        "hint": false,
+        "position": [
+          9.92,
+          37.34573,
+          -23.25461
+        ],
+        "target": [
+          9.92,
+          11.12,
+          8
+        ],
+        "fov": 48
+      },
+      {
+        "id": "decant",
+        "time": 0.28,
+        "hint": false,
+        "position": [
+          9.92,
+          42.23688,
+          -26.31879
+        ],
+        "target": [
+          9.92,
+          13.44,
+          8
+        ],
+        "fov": 48
+      }
+    ]
+  },
+  "idle_visible": false,
+  "nodes": []
+}

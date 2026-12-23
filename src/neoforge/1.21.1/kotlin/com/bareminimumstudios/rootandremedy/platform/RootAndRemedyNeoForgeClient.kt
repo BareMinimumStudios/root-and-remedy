@@ -5,6 +5,7 @@ import com.bareminimumstudios.rootandremedy.apothecary.Medicine
 import com.bareminimumstudios.rootandremedy.client.AlembicRenderer
 import com.bareminimumstudios.rootandremedy.client.CauldronRenderer
 import com.bareminimumstudios.rootandremedy.client.HiveRenderer
+import com.bareminimumstudios.rootandremedy.client.RemedyViews
 import com.bareminimumstudios.rootandremedy.client.KettleRenderer
 import com.bareminimumstudios.rootandremedy.client.MortarRenderer
 import com.bareminimumstudios.rootandremedy.client.PreparationRendering
@@ -31,6 +32,7 @@ class RootAndRemedyNeoForgeClient(bus: IEventBus) {
         bus.addListener { event: FMLClientSetupEvent ->
             event.enqueueWork {
                 PreparationRendering.registerHerbModels()
+                RemedyViews.register()
                 KettleRenderer.registerCups()
             }
         }

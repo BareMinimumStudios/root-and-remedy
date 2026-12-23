@@ -70,6 +70,7 @@ cloche {
             fabricApi(libs.versions.fabric.api.get())
             modImplementation(libs.fabric.language.kotlin)
             modImplementation(libs.fzzy.config.fabric)
+            modImplementation(libs.diegesis.fabric)
             modCompileOnly(libs.emi.fabric)
             modCompileOnly(libs.jei.fabric)
             modCompileOnly(libs.rei.fabric)
@@ -80,6 +81,7 @@ cloche {
                 dependency { modId = "java"; version(targetJava.toString()) }
                 dependency { modId = "fabric-api"; version(libs.versions.fabric.api.get()) }
                 dependency { modId = "fabric-language-kotlin"; version(libs.versions.fabric.language.kotlin.get()) }
+                dependency { modId = "diegesis"; version(libs.versions.diegesis.get()) }
                 dependency { modId = "fzzy_config"; version(libs.versions.fzzy.fabric.get()) }
             }
             entrypoint("main") {
@@ -108,6 +110,7 @@ cloche {
         dependencies {
             modImplementation(libs.neoforge.language.kotlin)
             modImplementation(libs.fzzy.config.neoforge)
+            modImplementation(libs.diegesis.neoforge)
             // NeoForge already uses official names. Keep optional viewer access transformers off Minecraft.
             compileOnly(libs.emi.neoforge)
             compileOnly(libs.jei.neoforge)
@@ -122,6 +125,7 @@ cloche {
             dependencies {
                 dependency { modId = "neoforge"; version(libs.versions.neoforge.loader.get()) }
                 dependency { modId = "kotlinforforge"; version(libs.versions.neoforge.language.kotlin.get()) }
+                dependency { modId = "diegesis"; version(libs.versions.diegesis.get()) }
                 dependency { modId = "fzzy_config"; version(libs.versions.fzzy.neoforge.get()) }
             }
         }
