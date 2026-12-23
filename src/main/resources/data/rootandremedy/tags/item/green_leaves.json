@@ -1,0 +1,9 @@
+{
+  "replace": false,
+  "values": [
+    {
+      "id": "herbalbrews:dried_green_tea",
+      "required": false
+    }
+  ]
+}

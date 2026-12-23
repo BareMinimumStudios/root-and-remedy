@@ -1,0 +1,32 @@
+{
+  "parent": "minecraft:recipes/root",
+  "criteria": {
+    "has_the_recipe": {
+      "conditions": {
+        "recipe": "rootandremedy:golden_coffee_beans"
+      },
+      "trigger": "minecraft:recipe_unlocked"
+    },
+    "has_dark_roast": {
+      "conditions": {
+        "items": [
+          {
+            "items": "rootandremedy:dark_roast"
+          }
+        ]
+      },
+      "trigger": "minecraft:inventory_changed"
+    }
+  },
+  "requirements": [
+    [
+      "has_the_recipe",
+      "has_dark_roast"
+    ]
+  ],
+  "rewards": {
+    "recipes": [
+      "rootandremedy:golden_coffee_beans"
+    ]
+  }
+}

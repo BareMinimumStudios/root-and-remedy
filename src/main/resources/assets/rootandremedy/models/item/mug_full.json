@@ -1,0 +1,7 @@
+{
+  "parent": "minecraft:item/generated",
+  "textures": {
+    "layer0": "rootandremedy:item/mug",
+    "layer1": "rootandremedy:item/mug_drink"
+  }
+}

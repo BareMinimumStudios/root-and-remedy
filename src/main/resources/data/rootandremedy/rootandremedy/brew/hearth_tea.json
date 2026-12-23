@@ -1,0 +1,68 @@
+{
+  "kind": "medicinal_tea",
+  "mastery": 45,
+  "difficulty": 60,
+  "effect": "minecraft:fire_resistance",
+  "duration": 600,
+  "color": 13592635,
+  "yield": 1,
+  "max_batch": 1,
+  "additions": [
+    {
+      "ingredient": {
+        "tag": "rootandremedy:cups"
+      },
+      "tea": "rootandremedy:ginger",
+      "step": {
+        "temperature": 65,
+        "ticks": 240,
+        "window": 12,
+        "stir_interval": 24,
+        "reaction": 0,
+        "missed_stirs": 1
+      }
+    },
+    {
+      "ingredient": {
+        "tag": "c:herbs/lemon_balm"
+      },
+      "dried": true,
+      "grind": 2,
+      "step": {
+        "temperature": 80,
+        "ticks": 260,
+        "window": 12,
+        "stir_interval": 26,
+        "reaction": 4,
+        "missed_stirs": 1
+      }
+    },
+    {
+      "ingredient": {
+        "item": "minecraft:magma_cream"
+      },
+      "step": {
+        "temperature": 80,
+        "ticks": 240,
+        "window": 12,
+        "stir_interval": 24,
+        "reaction": 4,
+        "missed_stirs": 1
+      }
+    },
+    {
+      "ingredient": {
+        "item": "rootandremedy:honey_jar"
+      },
+      "honey": "rootandremedy:golden_blossom",
+      "step": {
+        "temperature": 65,
+        "ticks": 260,
+        "window": 12,
+        "stir_interval": 26,
+        "reaction": -7,
+        "missed_stirs": 1
+      }
+    }
+  ]
+}

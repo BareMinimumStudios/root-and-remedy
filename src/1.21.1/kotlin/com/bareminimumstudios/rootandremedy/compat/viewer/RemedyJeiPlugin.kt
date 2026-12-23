@@ -2,6 +2,7 @@ package com.bareminimumstudios.rootandremedy.compat.viewer
 
 import com.bareminimumstudios.rootandremedy.apothecary.Medicine
 import com.bareminimumstudios.rootandremedy.remedyId
+import com.bareminimumstudios.rootandremedy.station.TeaBlend
 import mezz.jei.api.IModPlugin
 import mezz.jei.api.JeiPlugin
 import mezz.jei.api.ingredients.subtypes.ISubtypeInterpreter
@@ -21,11 +22,11 @@ class RemedyJeiPlugin : IModPlugin {
             @Suppress("OVERRIDE_DEPRECATION") // Required by the JEI 19 subtype interface.
             override fun getLegacyStringSubtypeInfo(stack: ItemStack, context: UidContext) = GuidePayload.subtype(stack)
         }
-        Medicine.kinds.forEach { registration.registerSubtypeInterpreter(Medicine.item(it), interpreter) }
+        (Medicine.kinds + TeaBlend.drinkware).forEach { registration.registerSubtypeInterpreter(Medicine.item(it), interpreter) }
     }
 
     override fun registerExtraIngredients(registration: IExtraIngredientRegistration) {
-        registration.addExtraItemStacks(GuidePayload.pages.map { it.stack }.filter { it.item is Medicine })
+        registration.addExtraItemStacks(GuidePayload.pages.map { it.stack }.filter(GuidePayload::extra))
     }
 
     override fun registerRecipes(registration: IRecipeRegistration) {

@@ -2,6 +2,7 @@
   "replace": false,
   "values": [
     "minecraft:forest",
-    "minecraft:dark_forest"
+    "minecraft:dark_forest",
+    "minecraft:old_growth_birch_forest"
   ]
 }

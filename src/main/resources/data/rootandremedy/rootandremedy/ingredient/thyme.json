@@ -1,0 +1,8 @@
+{
+  "ingredient": {
+    "tag": "c:herbs/thyme"
+  },
+  "dry_ticks": 600,
+  "strokes_per_stage": 2,
+  "priority": 10
+}

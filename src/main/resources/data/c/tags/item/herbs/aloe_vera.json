@@ -1,6 +1,10 @@
 {
   "replace": false,
   "values": [
-    "rootandremedy:aloe_vera"
+    "rootandremedy:aloe_vera",
+    {
+      "id": "#c:crops/aloe_vera",
+      "required": false
+    }
   ]
 }

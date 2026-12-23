@@ -1,0 +1,11 @@
+{
+  "replace": false,
+  "values": [
+    "minecraft:sweet_berries",
+    "#c:herbs/mint",
+    "#c:herbs/ginger",
+    "#c:herbs/lemon_balm",
+    "#c:herbs/hibiscus",
+    "#c:herbs/lavender"
+  ]
+}

@@ -9,21 +9,37 @@ import net.minecraft.network.chat.Component
 import net.minecraft.tags.TagKey
 import net.minecraft.world.entity.player.Player
 import net.minecraft.world.item.ItemStack
+import net.minecraft.world.item.Items
 import net.minecraft.world.item.PotionItem
 
 object BrewingRestrictions {
     private val potions = TagKey.create(Registries.POTION, remedyId("restricted_potions"))
     private val consumables = TagKey.create(Registries.ITEM, remedyId("restricted_consumables"))
 
+    private val effects = TagKey.create(Registries.MOB_EFFECT, remedyId("restricted_effects"))
+
     fun restrictedPotion(stack: ItemStack): Boolean {
-        if (stack.item !is PotionItem) return false
-        val potion = stack.get(DataComponents.POTION_CONTENTS)?.potion()?.orElse(null) ?: return false
-        return potion.`is`(potions)
+        if (stack.item !is PotionItem && !stack.`is`(Items.TIPPED_ARROW)) return false
+        val contents = stack.get(DataComponents.POTION_CONTENTS) ?: return false
+        return contents.potion().orElse(null)?.`is`(potions) == true ||
+            contents.allEffects.any { it.effect.`is`(effects) }
+    }
+
+    fun blockProjectile(stack: ItemStack) = RootAndRemedy.mode == BrewingMode.STRICT &&
+        RootAndRemedy.config.restrictProjectiles.get() && restrictedPotion(stack)
+
+    fun blockTrade(stack: ItemStack) = RootAndRemedy.mode == BrewingMode.STRICT &&
+        RootAndRemedy.config.restrictPotionTrades.get() && (restrictedPotion(stack) || stack.`is`(consumables))
+
+    fun loot(stack: ItemStack): ItemStack {
+        if (RootAndRemedy.mode != BrewingMode.STRICT || !RootAndRemedy.config.restrictPotionLoot.get() ||
+            !restrictedPotion(stack)) return stack
+        return ItemStack(if (stack.`is`(Items.TIPPED_ARROW)) Items.ARROW else Items.GLASS_BOTTLE, stack.count)
     }
 
     fun blockUse(player: Player, stack: ItemStack): Boolean {
         if (RootAndRemedy.mode != BrewingMode.STRICT || !RootAndRemedy.config.restrictConsumption.get()) return false
-        if (!stack.`is`(consumables) && !restrictedPotion(stack)) return false
+        if (!stack.`is`(consumables) && (stack.item !is PotionItem || !restrictedPotion(stack))) return false
         player.displayClientMessage(Component.translatable("use.rootandremedy.restricted"), true)
         return true
     }

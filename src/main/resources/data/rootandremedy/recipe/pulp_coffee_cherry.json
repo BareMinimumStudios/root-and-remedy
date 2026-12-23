@@ -1,0 +1,12 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    {
+      "item": "rootandremedy:coffee_cherry"
+    }
+  ],
+  "result": {
+    "id": "rootandremedy:coffee_beans"
+  }
+}

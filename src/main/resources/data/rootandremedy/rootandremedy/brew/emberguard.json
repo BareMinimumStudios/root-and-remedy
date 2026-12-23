@@ -47,7 +47,7 @@
     },
     {
       "ingredient": {
-        "item": "minecraft:honeycomb"
+        "tag": "rootandremedy:base_oils"
       },
       "step": {
         "temperature": 80,
@@ -55,6 +55,18 @@
         "window": 16,
         "stir_interval": 18,
         "reaction": 6
+      }
+    },
+    {
+      "ingredient": {
+        "item": "rootandremedy:beeswax"
+      },
+      "step": {
+        "temperature": 65,
+        "ticks": 140,
+        "window": 22,
+        "stir_interval": 32,
+        "reaction": 0
       }
     }
   ]

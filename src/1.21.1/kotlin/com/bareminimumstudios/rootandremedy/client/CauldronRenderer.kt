@@ -29,8 +29,13 @@ class CauldronRenderer(private val model: (ResourceLocation) -> BakedModel) : Bl
     override fun render(
         pot: BrewingCauldron, partial: Float, pose: PoseStack, buffers: MultiBufferSource, light: Int, overlay: Int
     ) {
+        (Minecraft.getInstance().screen as? StationFocus)?.renderFolio(pot, pose, buffers, light)
         val level = pot.level ?: return
         val game = Minecraft.getInstance()
+        pose.pushPose()
+        pose.translate(0.5f, 0f, 0.5f)
+        pose.mulPose(Axis.YP.rotationDegrees(-pot.facing.toYRot()))
+        pose.translate(-0.5f, 0f, -0.5f)
         val age = level.gameTime - pot.lastStir + partial.toDouble()
         val hand = HandMotion.of(pot)
         val turn = if (hand != null) -hand.turn else StationMotion.turn(age) +
@@ -97,6 +102,7 @@ class CauldronRenderer(private val model: (ResourceLocation) -> BakedModel) : Bl
         pose.mulPose(Axis.ZP.rotationDegrees((12 + x * 54).toFloat()))
         pose.translate(-0.102, 0.183, 0.3125)
         game.itemRenderer.render(tool, ItemDisplayContext.NONE, false, pose, buffers, light, overlay, model(PreparationRendering.stirrer))
+        pose.popPose()
         pose.popPose()
     }
 
@@ -176,7 +182,6 @@ class CauldronRenderer(private val model: (ResourceLocation) -> BakedModel) : Bl
         val focus = (game.screen as? StationFocus)?.takeIf { it.station === pot }
         val age = (pot.level?.gameTime ?: return) - pot.lastFireChange + partial
         val pulse = if (age in 0f..8f) sin(PI * age / 8).toFloat() else 0f
-        val travel = focus?.compression ?: if (pot.pumped) pulse else -pulse
         val lit = pot.burning
         val campfire = Blocks.CAMPFIRE.defaultBlockState().setValue(BlockStateProperties.LIT, lit)
         pose.pushPose()
@@ -187,7 +192,6 @@ class CauldronRenderer(private val model: (ResourceLocation) -> BakedModel) : Bl
         game.blockRenderer.renderSingleBlock(campfire, pose, buffers, if (lit) LightTexture.FULL_BRIGHT else light, overlay)
         pose.popPose()
 
-        pose.pushPose()
         if (lit) {
             // The bowl hides the back of the vanilla flame from above. Let the draught reach the front log.
             val fire = game.getTextureAtlas(InventoryMenu.BLOCK_ATLAS).apply(flame)
@@ -202,6 +206,9 @@ class CauldronRenderer(private val model: (ResourceLocation) -> BakedModel) : Bl
             corner(10.75f, tip, 15.8f, fire.u1, fire.v0)
             corner(5.25f, tip, 15.8f, fire.u0, fire.v0)
         }
+        // Only the player working this cauldron sees the bellows on the front block.
+        val travel = focus?.compression ?: return
+        pose.pushPose()
         pose.translate(BellowsMount.X, BellowsMount.Y, BellowsMount.Z)
         pose.mulPose(Axis.YP.rotationDegrees(BellowsMount.YAW))
         pose.scale(BellowsMount.SCALE, BellowsMount.SCALE, BellowsMount.SCALE)

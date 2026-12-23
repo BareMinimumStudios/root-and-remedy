@@ -1,0 +1,23 @@
+{
+  "feature": "rootandremedy:patch_yerba_mate",
+  "placement": [
+    {
+      "type": "rootandremedy:wild_herbs",
+      "species": "yerba_mate"
+    },
+    {
+      "type": "minecraft:rarity_filter",
+      "chance": 12
+    },
+    {
+      "type": "minecraft:in_square"
+    },
+    {
+      "type": "minecraft:heightmap",
+      "heightmap": "WORLD_SURFACE_WG"
+    },
+    {
+      "type": "minecraft:biome"
+    }
+  ]
+}

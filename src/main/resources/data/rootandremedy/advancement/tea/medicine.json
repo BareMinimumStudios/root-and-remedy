@@ -1,0 +1,32 @@
+{
+  "parent": "rootandremedy:tea/kettle",
+  "display": {
+    "icon": {
+      "id": "rootandremedy:medicinal_tea"
+    },
+    "title": {
+      "translate": "advancement.rootandremedy.medicine"
+    },
+    "description": {
+      "translate": "advancement.rootandremedy.medicine.desc"
+    },
+    "frame": "task"
+  },
+  "criteria": {
+    "medicinal_tea": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": "rootandremedy:medicinal_tea"
+          }
+        ]
+      }
+    }
+  },
+  "requirements": [
+    [
+      "medicinal_tea"
+    ]
+  ]
+}

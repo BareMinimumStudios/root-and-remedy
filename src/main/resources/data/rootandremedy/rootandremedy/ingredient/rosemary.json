@@ -1,0 +1,8 @@
+{
+  "ingredient": {
+    "tag": "c:herbs/rosemary"
+  },
+  "dry_ticks": 1100,
+  "strokes_per_stage": 4,
+  "priority": 10
+}

@@ -1,0 +1,264 @@
+{
+  "parent": "minecraft:block/block",
+  "render_type": "minecraft:cutout",
+  "ambientocclusion": false,
+  "textures": {
+    "clay": "rootandremedy:block/teaware/clay",
+    "glaze": "rootandremedy:block/teaware/celadon",
+    "wood": "rootandremedy:block/teaware/walnut",
+    "details": "rootandremedy:block/teaware/tableware",
+    "particle": "#glaze"
+  },
+  "elements": [
+    {
+      "from": [
+        6.8,
+        0,
+        6.8
+      ],
+      "to": [
+        9.2,
+        0.8,
+        9.2
+      ],
+      "faces": {
+        "north": {
+          "texture": "#glaze",
+          "uv": [
+            1,
+            4,
+            3.4,
+            4.8
+          ]
+        },
+        "south": {
+          "texture": "#glaze",
+          "uv": [
+            1,
+            4,
+            3.4,
+            4.8
+          ]
+        },
+        "east": {
+          "texture": "#glaze",
+          "uv": [
+            1,
+            4,
+            3.4,
+            4.8
+          ]
+        },
+        "west": {
+          "texture": "#glaze",
+          "uv": [
+            1,
+            4,
+            3.4,
+            4.8
+          ]
+        },
+        "up": {
+          "texture": "#glaze",
+          "uv": [
+            1,
+            4,
+            3.4,
+            6.4
+          ]
+        },
+        "down": {
+          "texture": "#glaze",
+          "uv": [
+            1,
+            4,
+            3.4,
+            6.4
+          ]
+        }
+      }
+    },
+    {
+      "from": [
+        6,
+        0.8,
+        6
+      ],
+      "to": [
+        10,
+        3.2,
+        10
+      ],
+      "faces": {
+        "north": {
+          "texture": "#glaze",
+          "uv": [
+            0,
+            0,
+            4,
+            3
+          ]
+        },
+        "south": {
+          "texture": "#glaze",
+          "uv": [
+            0,
+            0,
+            4,
+            3
+          ]
+        },
+        "east": {
+          "texture": "#glaze",
+          "uv": [
+            0,
+            0,
+            4,
+            3
+          ]
+        },
+        "west": {
+          "texture": "#glaze",
+          "uv": [
+            0,
+            0,
+            4,
+            3
+          ]
+        },
+        "down": {
+          "texture": "#glaze",
+          "uv": [
+            1,
+            0,
+            5,
+            4
+          ]
+        }
+      }
+    },
+    {
+      "from": [
+        9.52,
+        3.18,
+        9.52
+      ],
+      "to": [
+        6.4799999999999995,
+        0.81,
+        6.4799999999999995
+      ],
+      "faces": {
+        "north": {
+          "texture": "#glaze",
+          "uv": [
+            0,
+            4,
+            4,
+            6
+          ]
+        },
+        "south": {
+          "texture": "#glaze",
+          "uv": [
+            0,
+            4,
+            4,
+            6
+          ]
+        },
+        "east": {
+          "texture": "#glaze",
+          "uv": [
+            0,
+            4,
+            4,
+            6
+          ]
+        },
+        "west": {
+          "texture": "#glaze",
+          "uv": [
+            0,
+            4,
+            4,
+            6
+          ]
+        },
+        "up": {
+          "texture": "#glaze",
+          "uv": [
+            0,
+            4,
+            4,
+            6
+          ]
+        }
+      }
+    },
+    {
+      "from": [
+        6,
+        3.2,
+        6
+      ],
+      "to": [
+        10,
+        3.2,
+        10
+      ],
+      "faces": {
+        "up": {
+          "texture": "#details",
+          "uv": [
+            0,
+            10,
+            6,
+            16
+          ]
+        },
+        "down": {
+          "texture": "#details",
+          "uv": [
+            0,
+            10,
+            6,
+            16
+          ]
+        }
+      }
+    },
+    {
+      "from": [
+        10,
+        0.45,
+        8
+      ],
+      "to": [
+        11.9,
+        3.0500000000000003,
+        8
+      ],
+      "faces": {
+        "south": {
+          "texture": "#details",
+          "uv": [
+            3,
+            0,
+            6,
+            3
+          ]
+        },
+        "north": {
+          "texture": "#details",
+          "uv": [
+            6,
+            0,
+            3,
+            3
+          ]
+        }
+      }
+    }
+  ]
+}

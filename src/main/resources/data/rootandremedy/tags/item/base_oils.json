@@ -1,0 +1,14 @@
+{
+  "replace": false,
+  "values": [
+    "rootandremedy:pressed_oil",
+    {
+      "id": "rusticdelight:cooking_oil",
+      "required": false
+    },
+    {
+      "id": "#c:foods/cooking_oil",
+      "required": false
+    }
+  ]
+}

@@ -19,6 +19,7 @@ import net.minecraft.core.particles.ParticleTypes
 import net.minecraft.nbt.CompoundTag
 import net.minecraft.network.chat.Component
 import net.minecraft.server.level.ServerLevel
+import net.minecraft.server.level.ServerPlayer
 import net.minecraft.sounds.SoundEvents
 import net.minecraft.sounds.SoundSource
 import net.minecraft.world.entity.player.Player
@@ -30,6 +31,24 @@ import net.minecraft.world.phys.BlockHitResult
 class Alembic(pos: BlockPos, state: BlockState) : StationInventory(PreparationStations.alembic, pos, state, 1) {
     private var owner: UUID? = null
     private var elapsed = 0
+    var cooling = 3
+        private set
+    var coolingTarget = 2
+        private set
+    private var coolingError = 0
+    private var adjusted = -1L
+
+    override fun moveTool(player: ServerPlayer, x: Double, z: Double, action: Int) {
+        val level = player.serverLevel()
+        if (owner != player.uuid || action != ToolPayload.COOLING || adjusted == level.gameTime) return
+        val next = (cooling + x.compareTo(0.0)).coerceIn(1, 5)
+        if (next == cooling) return
+        adjusted = level.gameTime
+        cooling = next
+        sound(level, SoundEvents.LEVER_CLICK, 0.22f, 0.68f + cooling * 0.14f)
+        publish(level)
+    }
+
     private var syncedAt = 0L
     var target = 0
         private set
@@ -70,6 +89,9 @@ class Alembic(pos: BlockPos, state: BlockState) : StationInventory(PreparationSt
         items[0] = ItemStack.EMPTY
         elapsed = 0
         opened = 0
+        cooling = 3
+        coolingTarget = 2
+        coolingError = 0
         owner = null
     }
 
@@ -112,11 +134,12 @@ class Alembic(pos: BlockPos, state: BlockState) : StationInventory(PreparationSt
         val recipe = recipe(items[0])
         val source = items[0].get(RemedyComponents.batch)
         val initial = source?.let { Result(it.accuracy, it.quality) } ?: Result(100, Quality.MASTERWORK)
-        val result = cuts.result(opened, elapsed, initial, recipe?.scoring ?: Scoring())
+        val controlled = initial.copy(accuracy = (initial.accuracy - cuts.coolingLoss(coolingError)).coerceAtLeast(0))
+        val result = cuts.result(opened, elapsed, controlled, recipe?.scoring ?: Scoring())
         var xp = 0
         if (result.quality != Quality.RUINED) {
             val output = if (recipe != null && source != null) {
-                xp = progress.finish(player.uuid, source.recipe, recipe.mastery, recipe.difficulty, result.quality)
+                if (!player.isCreative) xp = progress.finish(player.uuid, source.recipe, recipe.mastery, recipe.difficulty, result.quality)
                 recipe.bottle(source.recipe, result, true)
             } else {
                 ItemStack(Medicine.item("spirit")).apply {
@@ -127,6 +150,8 @@ class Alembic(pos: BlockPos, state: BlockState) : StationInventory(PreparationSt
             if (!player.isCreative) held.shrink(1)
             player.inventory.placeItemBackInInventory(output)
         }
+        if (result.quality == Quality.MASTERWORK) sound(level, SoundEvents.AMETHYST_BLOCK_CHIME, 0.55f, 1.6f)
+        if (result.quality == Quality.RUINED) sound(level, SoundEvents.FIRE_EXTINGUISH, 0.4f, 0.85f)
         player.displayClientMessage(Component.translatable("brew.rootandremedy.finish",
             Component.translatable("quality.rootandremedy.${result.quality.ordinal}"), result.accuracy, xp, 0), true)
         drop(level)
@@ -144,6 +169,13 @@ class Alembic(pos: BlockPos, state: BlockState) : StationInventory(PreparationSt
             publish(level)
             return
         }
+        val required = cuts.cooling(elapsed)
+        if (required != coolingTarget) {
+            coolingTarget = required
+            sound(level, SoundEvents.AMETHYST_BLOCK_CHIME, 0.55f, if (required > cooling) 1.4f else 0.8f)
+            publish(level)
+        }
+        if (elapsed <= cuts.end) coolingError += abs(cooling - required)
         saveProgress(level)
         if (!collecting && elapsed % 52 == 24) sound(level, SoundEvents.BUBBLE_COLUMN_BUBBLE_POP, 0.28f, 0.82f)
         val remaining = (if (collecting) cuts.end else cuts.start) - elapsed
@@ -162,7 +194,11 @@ class Alembic(pos: BlockPos, state: BlockState) : StationInventory(PreparationSt
             player.displayClientMessage(Component.translatable("alembic.rootandremedy.$key", timing), true)
         }
         if (elapsed % 12 == 0) {
-            level.sendParticles(ParticleTypes.SMOKE, blockPos.x + 0.18, blockPos.y + 0.63, blockPos.z + 0.39,
+            val front = PairedStation.facing(blockState)
+            val scale = PairedStation.scale(blockState)
+            val side = if (PairedStation.expanded(blockState)) 0.19 else 0.32
+            level.sendParticles(ParticleTypes.SMOKE, blockPos.x + 0.5 + front.clockWise.stepX * side - front.stepX * 0.11 * scale,
+                blockPos.y + 0.63 * scale, blockPos.z + 0.5 + front.clockWise.stepZ * side - front.stepZ * 0.11 * scale,
                 1, 0.02, 0.02, 0.02, 0.008)
             if (collecting) level.playSound(null, blockPos, SoundEvents.POINTED_DRIPSTONE_DRIP_WATER,
                 SoundSource.BLOCKS, 0.28f, 1.3f)
@@ -174,6 +210,9 @@ class Alembic(pos: BlockPos, state: BlockState) : StationInventory(PreparationSt
         owner?.let { tag.putUUID("owner", it) }
         tag.putInt("elapsed", elapsed)
         tag.putInt("opened", opened)
+        tag.putInt("cooling", cooling)
+        tag.putInt("coolingTarget", coolingTarget)
+        tag.putInt("coolingError", coolingError)
     }
 
     override fun loadAdditional(tag: CompoundTag, registries: HolderLookup.Provider) {
@@ -185,6 +224,9 @@ class Alembic(pos: BlockPos, state: BlockState) : StationInventory(PreparationSt
         tolerance = tag.getInt("tolerance")
         elapsed = tag.getInt("elapsed").coerceIn(0, 2600)
         opened = tag.getInt("opened").coerceIn(0, elapsed)
+        cooling = if (tag.contains("cooling")) tag.getInt("cooling").coerceIn(1, 5) else 3
+        coolingTarget = tag.getInt("coolingTarget").coerceIn(1, 5)
+        coolingError = tag.getInt("coolingError").coerceIn(0, 9600)
     }
 
     companion object {

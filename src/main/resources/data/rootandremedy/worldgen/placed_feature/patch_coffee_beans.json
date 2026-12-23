@@ -1,0 +1,23 @@
+{
+  "feature": "rootandremedy:patch_coffee_beans",
+  "placement": [
+    {
+      "type": "rootandremedy:wild_herbs",
+      "species": "coffee_beans"
+    },
+    {
+      "type": "minecraft:rarity_filter",
+      "chance": 13
+    },
+    {
+      "type": "minecraft:in_square"
+    },
+    {
+      "type": "minecraft:heightmap",
+      "heightmap": "WORLD_SURFACE_WG"
+    },
+    {
+      "type": "minecraft:biome"
+    }
+  ]
+}

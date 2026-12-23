@@ -1,6 +1,10 @@
 {
   "replace": false,
   "values": [
-    "rootandremedy:yarrow"
+    "rootandremedy:yarrow",
+    {
+      "id": "#c:crops/yarrow",
+      "required": false
+    }
   ]
 }

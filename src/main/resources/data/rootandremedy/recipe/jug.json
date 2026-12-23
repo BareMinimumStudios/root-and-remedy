@@ -1,0 +1,21 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    " B ",
+    "B B",
+    "BSB"
+  ],
+  "key": {
+    "B": {
+      "item": "minecraft:glass"
+    },
+    "S": {
+      "item": "minecraft:glass_pane"
+    }
+  },
+  "result": {
+    "id": "rootandremedy:jug",
+    "count": 1
+  }
+}

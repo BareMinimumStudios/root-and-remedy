@@ -4,12 +4,16 @@ import com.bareminimumstudios.rootandremedy.apothecary.Medicine
 import com.bareminimumstudios.rootandremedy.client.AlembicRenderer
 import com.bareminimumstudios.rootandremedy.client.CauldronRenderer
 import com.bareminimumstudios.rootandremedy.client.HiveRenderer
+import com.bareminimumstudios.rootandremedy.client.KettleRenderer
 import com.bareminimumstudios.rootandremedy.client.MortarRenderer
 import com.bareminimumstudios.rootandremedy.client.PreparationRendering
 import com.bareminimumstudios.rootandremedy.client.RackRenderer
+import com.bareminimumstudios.rootandremedy.client.RemedyDisplayRenderer
+import com.bareminimumstudios.rootandremedy.client.ServingRenderer
 import com.bareminimumstudios.rootandremedy.compat.viewer.GuidePayload
 import com.bareminimumstudios.rootandremedy.herb.Herbs
 import com.bareminimumstudios.rootandremedy.station.PreparationStations
+import com.bareminimumstudios.rootandremedy.station.TeaBlend
 import net.fabricmc.api.ClientModInitializer
 import net.fabricmc.fabric.api.blockrenderlayer.v1.BlockRenderLayerMap
 import net.fabricmc.fabric.api.client.item.v1.ItemTooltipCallback
@@ -24,8 +28,12 @@ import net.minecraft.client.renderer.blockentity.BlockEntityRenderers
 object RootAndRemedyFabricClient : ClientModInitializer {
     override fun onInitializeClient() {
         ClientPlayNetworking.registerGlobalReceiver(GuidePayload.TYPE) { payload, _ -> payload.receive() }
+        PreparationRendering.registerHerbModels()
+        KettleRenderer.registerCups()
+        TeaBlend.drinkware.forEach { ColorProviderRegistry.ITEM.register(KettleRenderer::tint, Medicine.item(it)) }
         Medicine.kinds.forEach { ColorProviderRegistry.ITEM.register(Medicine::tint, Medicine.item(it)) }
         ModelLoadingPlugin.register {
+            it.addModels(*KettleRenderer.parts.toTypedArray())
             it.addModels(PreparationRendering.pestle, PreparationRendering.stirrer,
                 PreparationRendering.bellowsBase, PreparationRendering.bellowsTop)
         }
@@ -40,6 +48,13 @@ object RootAndRemedyFabricClient : ClientModInitializer {
                 val models = Minecraft.getInstance().modelManager as FabricBakedModelManager
                 models.getModel(PreparationRendering.pestle)
             }
+        }
+        BlockEntityRenderers.register(PreparationStations.kettle) {
+            KettleRenderer { (Minecraft.getInstance().modelManager as FabricBakedModelManager).getModel(it) }
+        }
+        BlockEntityRenderers.register(PreparationStations.display) { RemedyDisplayRenderer() }
+        BlockEntityRenderers.register(PreparationStations.serving) {
+            ServingRenderer { (Minecraft.getInstance().modelManager as FabricBakedModelManager).getModel(it) }
         }
         BlockEntityRenderers.register(PreparationStations.alembic) { AlembicRenderer() }
         BlockEntityRenderers.register(PreparationStations.hive) { HiveRenderer() }

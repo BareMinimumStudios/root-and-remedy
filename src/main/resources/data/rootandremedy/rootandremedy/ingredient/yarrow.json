@@ -1,0 +1,8 @@
+{
+  "ingredient": {
+    "tag": "c:herbs/yarrow"
+  },
+  "dry_ticks": 800,
+  "strokes_per_stage": 2,
+  "priority": 10
+}

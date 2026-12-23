@@ -5,6 +5,10 @@
     {
       "id": "herbsandharvest:fresh_mint",
       "required": false
+    },
+    {
+      "id": "#c:crops/mint",
+      "required": false
     }
   ]
 }

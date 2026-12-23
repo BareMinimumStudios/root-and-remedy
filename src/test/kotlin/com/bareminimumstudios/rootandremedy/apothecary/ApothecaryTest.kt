@@ -9,6 +9,19 @@ class ApothecaryTest {
     private fun uniform(score: Int) = Performance(score, score, score, score, score)
 
     @Test
+    fun configuredPractice() {
+        fun xp(repeats: Int, penalty: Int = 18) =
+            Mastery.reward(45, 45, 50, Quality.STANDARD, repeats, 500, penalty, 15)
+        assertTrue(xp(0) > xp(3) && xp(3) > xp(6))
+        assertEquals(xp(0), xp(6, 0))
+        assertEquals(0, Mastery.reward(60, 45, 50, Quality.MASTERWORK, 0, 500, 18, 15))
+        assertEquals(0, Mastery.reward(100, 99, 100, Quality.MASTERWORK, 0, 500))
+        assertEquals(1, Mastery.maxBatch(19, 20))
+        assertEquals(2, Mastery.maxBatch(20, 20))
+        assertEquals(4, Mastery.maxBatch(100, 20))
+    }
+
+    @Test
     fun `batch limits follow the current apothecary`() {
         assertEquals(listOf(1, 1, 2, 2, 3, 3, 4, 4), listOf(1, 24, 25, 49, 50, 74, 75, 100).map(Mastery::maxBatch))
     }

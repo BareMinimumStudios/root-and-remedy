@@ -20,6 +20,12 @@
     },
     {
       "tag": "c:herbs/foxglove"
+    },
+    {
+      "tag": "c:herbs/hibiscus"
+    },
+    {
+      "tag": "c:herbs/valerian"
     }
   ],
   "dry_ticks": 800,

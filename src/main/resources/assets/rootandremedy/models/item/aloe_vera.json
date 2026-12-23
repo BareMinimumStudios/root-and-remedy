@@ -1,6 +1,53 @@
 {
   "parent": "minecraft:item/generated",
   "textures": {
-    "layer0": "minecraft:block/bamboo_stage0"
-  }
+    "layer0": "rootandremedy:item/herb/aloe_vera"
+  },
+  "overrides": [
+    {
+      "predicate": {
+        "rootandremedy:dried": 1
+      },
+      "model": "rootandremedy:item/dried/aloe_vera"
+    },
+    {
+      "predicate": {
+        "rootandremedy:ground": 0.25
+      },
+      "model": "rootandremedy:item/ground/aloe_vera_coarse"
+    },
+    {
+      "predicate": {
+        "rootandremedy:ground": 0.25,
+        "rootandremedy:dried": 1
+      },
+      "model": "rootandremedy:item/ground/aloe_vera_coarse_dried"
+    },
+    {
+      "predicate": {
+        "rootandremedy:ground": 0.5
+      },
+      "model": "rootandremedy:item/ground/aloe_vera_medium"
+    },
+    {
+      "predicate": {
+        "rootandremedy:ground": 0.5,
+        "rootandremedy:dried": 1
+      },
+      "model": "rootandremedy:item/ground/aloe_vera_medium_dried"
+    },
+    {
+      "predicate": {
+        "rootandremedy:ground": 0.75
+      },
+      "model": "rootandremedy:item/ground/aloe_vera_fine"
+    },
+    {
+      "predicate": {
+        "rootandremedy:ground": 0.75,
+        "rootandremedy:dried": 1
+      },
+      "model": "rootandremedy:item/ground/aloe_vera_fine_dried"
+    }
+  ]
 }

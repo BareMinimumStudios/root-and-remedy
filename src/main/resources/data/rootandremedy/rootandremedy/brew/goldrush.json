@@ -1,0 +1,69 @@
+{
+  "kind": "tonic",
+  "mastery": 70,
+  "difficulty": 78,
+  "effect": "minecraft:haste",
+  "duration": 600,
+  "color": 15181641,
+  "yield": 1,
+  "max_batch": 1,
+  "additions": [
+    {
+      "ingredient": {
+        "tag": "rootandremedy:cups"
+      },
+      "tea": "rootandremedy:dark_coffee",
+      "step": {
+        "temperature": 65,
+        "ticks": 240,
+        "window": 10,
+        "stir_interval": 24,
+        "reaction": 0,
+        "missed_stirs": 1
+      }
+    },
+    {
+      "ingredient": {
+        "tag": "c:herbs/rosemary"
+      },
+      "dried": true,
+      "grind": 2,
+      "step": {
+        "temperature": 80,
+        "ticks": 260,
+        "window": 10,
+        "stir_interval": 26,
+        "reaction": 4,
+        "missed_stirs": 1
+      }
+    },
+    {
+      "ingredient": {
+        "tag": "rootandremedy:golden_coffee_beans"
+      },
+      "step": {
+        "temperature": 80,
+        "ticks": 240,
+        "window": 10,
+        "stir_interval": 24,
+        "reaction": 4,
+        "missed_stirs": 1
+      }
+    },
+    {
+      "ingredient": {
+        "item": "rootandremedy:honey_jar"
+      },
+      "honey": "rootandremedy:golden_blossom",
+      "step": {
+        "temperature": 65,
+        "ticks": 260,
+        "window": 10,
+        "stir_interval": 26,
+        "reaction": -7,
+        "missed_stirs": 1
+      }
+    }
+  ],
+  "amplifier": 1
+}

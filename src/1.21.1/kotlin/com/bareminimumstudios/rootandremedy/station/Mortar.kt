@@ -1,11 +1,12 @@
 package com.bareminimumstudios.rootandremedy.station
 
+import com.bareminimumstudios.rootandremedy.RootAndRemedy
 import com.bareminimumstudios.rootandremedy.apothecary.Consistency
 import com.bareminimumstudios.rootandremedy.apothecary.Grinding
 import com.bareminimumstudios.rootandremedy.apothecary.GroundHerb
+import com.bareminimumstudios.rootandremedy.apothecary.Medicine
 import com.bareminimumstudios.rootandremedy.apothecary.RemedyComponents
 import java.util.UUID
-import kotlin.math.hypot
 import net.minecraft.core.BlockPos
 import net.minecraft.core.HolderLookup
 import net.minecraft.nbt.CompoundTag
@@ -14,10 +15,17 @@ import net.minecraft.server.level.ServerLevel
 import net.minecraft.server.level.ServerPlayer
 import net.minecraft.sounds.SoundEvents
 import net.minecraft.world.entity.player.Player
+import net.minecraft.world.item.ItemStack
+import net.minecraft.world.item.Items
 import net.minecraft.world.level.block.state.BlockState
 import net.minecraft.world.phys.BlockHitResult
 
 class Mortar(pos: BlockPos, state: BlockState) : StationInventory(PreparationStations.mortar, pos, state, 1) {
+    companion object {
+        // Original kit units. The bowl, tool, ingredient and camera share this scale.
+        const val SCALE = 0.65
+    }
+
     var grind = Grinding()
         private set
     var previousSector = -1
@@ -31,10 +39,22 @@ class Mortar(pos: BlockPos, state: BlockState) : StationInventory(PreparationSta
     private fun preserveGrind() {
         if (grind.turns == 0 || items[0].isEmpty) return
         val (index, accuracy) = grind.grade(strokesPerStage)
-        items[0].set(RemedyComponents.ground, GroundHerb(Consistency.entries[index], accuracy))
+        val crushed = when (items[0].item) {
+            Items.SUNFLOWER -> "crushed_sunflower"
+            Items.PUMPKIN_SEEDS -> "crushed_seeds"
+            else -> null
+        }
+        if (crushed != null && grind.turns >= strokesPerStage && !items[0].has(RemedyComponents.dried)) {
+            items[0] = ItemStack(Medicine.item(crushed))
+        } else items[0].set(RemedyComponents.ground, GroundHerb(Consistency.entries[index], accuracy))
     }
 
     override fun use(level: ServerLevel, player: Player, hit: BlockHitResult) {
+        handle(level, player, player.isShiftKeyDown)
+    }
+
+    fun handle(level: ServerLevel, player: Player, takeOnly: Boolean) {
+        if (takeOnly && items[0].isEmpty) return
         val held = player.mainHandItem
         val now = level.gameTime
         if (items[0].isEmpty) {
@@ -52,10 +72,10 @@ class Mortar(pos: BlockPos, state: BlockState) : StationInventory(PreparationSta
             strokesPerStage = strokes
             lastStroke = now
             player.displayClientMessage(Component.translatable("mortar.rootandremedy.begin", strokes), true)
-        } else if (owner != player.uuid && now - lastStroke in 0..199) {
+        } else if (owner != player.uuid && now - lastStroke in 0L until RootAndRemedy.config.mortarReservationSeconds.get() * 20L) {
             player.displayClientMessage(Component.translatable("station.rootandremedy.busy"), true)
             return
-        } else if (player.isShiftKeyDown && held.isEmpty) {
+        } else if (takeOnly) {
             resolveCue(level, player, false, ::miss)
             preserveGrind()
             take(0, player)
@@ -77,15 +97,11 @@ class Mortar(pos: BlockPos, state: BlockState) : StationInventory(PreparationSta
     override fun moveTool(player: ServerPlayer, x: Double, z: Double, action: Int) {
         val level = player.serverLevel()
         val now = level.gameTime
-        if (items[0].isEmpty || owner != player.uuid && now - lastStroke in 0..199) return
-        if (action == ToolPayload.PRESS) {
-            if (owner == player.uuid) resolveCue(level, player, true, ::miss)
-            return
-        }
+        if (items[0].isEmpty || owner != player.uuid && now - lastStroke in 0L until RootAndRemedy.config.mortarReservationSeconds.get() * 20L) return
         if (action !in ToolPayload.START..ToolPayload.MOVE) return
-        if (!path.sample(now, x, z, action == ToolPayload.START, true) || now - lastStroke < 4) return
-        val scale = 0.2 / hypot(x, z)
-        val next = grind.stroke(x * scale, z * scale)
+        if (cue >= 0 && owner == player.uuid) checkAim(level, player, x, z, ::miss)
+        else if (cue >= 0) advanceCue(level, player, false, ::miss)
+        val next = path.grind(grind, now, lastStroke, x, z, action == ToolPayload.START, cue >= 0)
         if (next == grind) return
         owner = player.uuid
         grind = next

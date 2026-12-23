@@ -5,6 +5,7 @@ import math
 from pathlib import Path
 import re
 import shutil
+import subprocess
 import tomllib
 from zipfile import ZipFile
 
@@ -71,18 +72,118 @@ def verify_herbs(jar):
     names = json.loads(jar.read(assets + "lang/en_us.json"))
     crops = json.loads(jar.read("data/minecraft/tags/block/crops.json"))
     require(not crops["replace"], "Crop tags must preserve other mods")
+    require(len(set(crops["values"])) == 22, "Missing standalone crops")
+
+    for crop in crops["values"]:
+        species = crop.split(":")[1]
+        common = json.loads(jar.read(f"data/c/tags/item/herbs/{species}.json"))
+        require(f"tag.item.c.herbs.{species}" in names, f"Missing herb label for {species}")
+        if species != "coffee_beans":
+            require({"id": f"#c:crops/{species}", "required": False} in common["values"],
+                    f"Missing optional shared crop for {species}")
+
+    # Verify the whole path from native crop to kettle, including optional partner substitutions.
+    for species, tag in (("yerba_mate", "mate"), ("rooibos", "rooibos")):
+        recipe = json.loads(jar.read(data + f"{MOD_ID}/tea/{species}.json"))
+        require(recipe["base"] == {"tag": f"{MOD_ID}:{tag}"}, f"Incorrect kettle input for {species}")
+        leaves = json.loads(jar.read(data + f"tags/item/{tag}.json"))
+        require(f"#c:herbs/{species}" in leaves["values"], f"Missing standalone kettle input for {species}")
+        common = json.loads(jar.read(f"data/c/tags/item/herbs/{species}.json"))
+        require(f"{MOD_ID}:{species}" in common["values"] and f"{MOD_ID}:{species}" in crops["values"],
+                f"No standalone source for {species}")
+        require({"id": f"herbalbrews:{species}_leaf", "required": False} in common["values"],
+                f"Invalid optional leaf for {species}")
+
+    def sprite(model, key, expected):
+        texture = model["textures"][key]
+        require(texture == f"{MOD_ID}:{expected}", f"Expected {expected}, found {texture}")
+        png = jar.read(assets + f"textures/{expected}.png")
+        require(png[:8] == b"\x89PNG\r\n\x1a\n" and png[16:24] == (16).to_bytes(4, "big") * 2,
+                f"Expected a 16x16 herb sprite for {expected}")
+        return png
+
+    harvests = set()
+    for leaf, tag in (("oolong_leaves", "oolong"), ("black_tea_leaves", "black_leaves")):
+        model = json.loads(jar.read(assets + f"models/item/{leaf}.json"))
+        harvests.add(sprite(model, "layer0", f"item/{leaf}"))
+        values = json.loads(jar.read(data + f"tags/item/{tag}.json"))["values"]
+        require(f"{MOD_ID}:{leaf}" in values, f"Missing native tea ingredient for {tag}")
+    require(len(harvests) == 2, "Oolong and black tea must have distinct sprites")
+    for item in ("tea_cutting", "coffee_cherry", "light_roast", "roasted_coffee", "dark_roast",
+                 "burnt_coffee", "golden_coffee_beans"):
+        model = json.loads(jar.read(assets + f"models/item/{item}.json"))
+        pixels = sprite(model, "layer0", f"item/{item}")
+        require(pixels not in harvests, f"Duplicate harvest icon for {item}")
+        harvests.add(pixels)
+    for path, name, partners in (
+        ("data/c/tags/item/herbs/", "coffee_beans", ("rusticdelight", "herbalbrews")),
+        (data + "tags/item/", "golden_coffee_beans", ("rusticdelight",)),
+    ):
+        tag = json.loads(jar.read(path + name + ".json"))
+        require(not tag["replace"] and f"{MOD_ID}:{name}" in tag["values"], f"Missing standalone {name}")
+        for partner in partners:
+            require({"id": f"{partner}:{name}", "required": False} in tag["values"],
+                    f"Missing optional {partner} support for {name}")
+    goldrush = json.loads(jar.read(data + f"{MOD_ID}/brew/goldrush.json"))
+    require(any(stage["ingredient"] == {"tag": f"{MOD_ID}:golden_coffee_beans"}
+                for stage in goldrush["additions"]), "Goldrush must accept shared golden beans")
+    for prefix in ("light_", "", "dark_"):
+        for kind in ("coffee", "milk_coffee", "sweet_coffee"):
+            require(f"tea.{MOD_ID}.{prefix}{kind}" in names, f"Missing drink name for {prefix}{kind}")
+    pulp = json.loads(jar.read(data + "recipe/pulp_coffee_cherry.json"))
+    require(pulp["ingredients"] == [{"item": f"{MOD_ID}:coffee_cherry"}] and
+            pulp["result"]["id"] == f"{MOD_ID}:coffee_beans" and pulp["result"].get("count", 1) == 1,
+            "One cherry must produce one plantable bean")
     for crop in crops["values"]:
         name = crop.split(":")[1]
+        profile = json.loads(jar.read(data + f"{MOD_ID}/ingredient/{name}.json"))
+        require(profile["ingredient"]["tag"] == f"c:herbs/{name}" and profile["priority"] > 8,
+                f"Missing species-specific processing for {name}")
+        require(profile["dry_ticks"] > 0 and (profile["strokes_per_stage"] > 0 or name in ("tea_leaf", "coffee_beans")),
+                f"Invalid drying or grinding cost for {name}")
+        patch = json.loads(jar.read(data + f"worldgen/placed_feature/patch_{name}.json"))
+        guard = patch["placement"][0]
+        require(guard["type"] == f"{MOD_ID}:wild_herbs" and guard.get("species") == name,
+                f"Missing species filter for {name}")
+        require(any(step["type"] == "minecraft:rarity_filter" and step["chance"] > 0
+                    for step in patch["placement"]), f"Missing spawn rate for {name}")
         for variant in (name, "potted_" + name):
             require(f"block.{MOD_ID}.{variant}" in names, f"Missing translation for {variant}")
             states = json.loads(jar.read(assets + f"blockstates/{variant}.json"))["variants"]
             if variant == name:
                 require(set(states) == {f"age={i}" for i in range(4)}, f"Missing stage for {name}")
-            for state in states.values():
+            stages = set()
+            for key, state in states.items():
                 model = state["model"].removeprefix(MOD_ID + ":")
-                jar.getinfo(assets + f"models/{model}.json")
+                definition = json.loads(jar.read(assets + f"models/{model}.json"))
+                if variant == name:
+                    suffix = "" if key == "age=3" else "_" + key[-1]
+                    stages.add(sprite(definition, "cross", f"block/herb/{name}{suffix}"))
+                else:
+                    sprite(definition, "plant", f"block/herb/{name}")
+            if variant == name:
+                require(len(stages) == 4, f"Duplicate growth stages for {name}")
             jar.getinfo(data + f"loot_table/blocks/{variant}.json")
-        jar.getinfo(assets + f"models/item/{name}.json")
+        fresh = json.loads(jar.read(assets + f"models/item/{name}.json"))
+        dried = json.loads(jar.read(assets + f"models/item/dried/{name}.json"))
+        override = {"predicate": {f"{MOD_ID}:dried": 1}, "model": f"{MOD_ID}:item/dried/{name}"}
+        # Minecraft uses the last matching override. A dried grind must win over
+        # both the whole dried sprig and the corresponding fresh grind.
+        overrides = [override]
+        variants = [(fresh, f"herb/{name}"), (dried, f"herb/{name}_dried")]
+        for step, grade in enumerate(("coarse", "medium", "fine"), start=1):
+            for suffix in ("", "_dried"):
+                path = f"ground/{name}_{grade}{suffix}"
+                predicates = {f"{MOD_ID}:ground": step / 4}
+                if suffix:
+                    predicates[f"{MOD_ID}:dried"] = 1
+                overrides.append({"predicate": predicates, "model": f"{MOD_ID}:item/{path}"})
+                variants.append((json.loads(jar.read(assets + f"models/item/{path}.json")), path))
+        require(fresh["overrides"] == overrides, f"Wrong herb model override order for {name}")
+        for model, path in variants:
+            pixels = sprite(model, "layer0", f"item/{path}")
+            require(pixels not in harvests, f"Duplicate harvest icon for {path}")
+            harvests.add(pixels)
         for kind in ("placed_feature", "configured_feature"):
             jar.getinfo(data + f"worldgen/{kind}/patch_{name}.json")
         jar.getinfo(data + f"tags/worldgen/biome/has_herb/{name}.json")
@@ -93,6 +194,12 @@ def verify_progression(recipes):
     # Optional partners must never be required to bridge a gap in the base game.
     core = {key: recipe for key, recipe in recipes.items() if "requires_item" not in recipe}
     unlocks = {recipe["mastery"] for recipe in core.values()}
+    # Test the shortest configurable training window at Standard quality.
+    training = [recipe["mastery"] for recipe in core.values()
+                if recipe["kind"] not in ("beeswax", "pressed_oil", "medicinal_tea")]
+    for level in range(1, 100):
+        require(sum(0 <= level - start < 15 for start in training) >= 2,
+                f"Fewer than two standalone training choices at mastery {level}")
     missing = {1, *range(15, 101, 5)} - unlocks
     require(not missing, f"Missing standalone mastery milestones: {sorted(missing)}")
     for name, level in {"clear_sight": 20, "wayfarer": 25, "miners_remedy": 50, "highstep": 65,
@@ -126,16 +233,112 @@ def verify_gable(parts):
                     f"Mushroom hive gable pierces the roof at x={x}")
 
 
+def verify_station_size(jar, name, factor):
+    assets = f"assets/{MOD_ID}/"
+    model = f"{MOD_ID}:block/{name}"
+    variants = json.loads(jar.read(assets + f"blockstates/{name}.json"))["variants"]
+    for facing, rotation in (("south", 0), ("west", 90), ("north", 180), ("east", 270)):
+        for section, expected in (("single", model), ("base", model + "_placed"),
+                                  ("end", f"{MOD_ID}:block/station_extension")):
+            variant = variants[f"section={section},facing={facing}"]
+            require(variant["model"] == expected and variant.get("y", 0) == rotation,
+                    f"Wrong {section} model or orientation on {name}")
+    loot = json.loads(jar.read(f"data/{MOD_ID}/loot_table/blocks/{name}.json"))
+    require(any(c["condition"] == "minecraft:inverted" and c["term"].get("block") == f"{MOD_ID}:{name}"
+                and c["term"]["properties"].get("section") == "end"
+                for c in loot["pools"][0]["conditions"]), f"Extension can duplicate {name}")
+    compact = json.loads(jar.read(assets + f"models/block/{name}.json"))["elements"]
+    placed = json.loads(jar.read(assets + f"models/block/{name}_placed.json"))
+    require(placed["parent"] == model, f"Lost material bindings for {name}")
+    # NeoForge can extrapolate AO outside its source block on the extended faces.
+    require(placed.get("ambientocclusion") is False, f"Unsafe lighting on {name}")
+    parts = placed["elements"]
+    if name == "alembic":
+        for part in parts:
+            for face, side in part["faces"].items():
+                if side["texture"] != "#2":
+                    continue
+                if face == "up":
+                    require(min(side["uv"][1::2]) >= 3, "Clay surface samples the kit's open firebox")
+                axes = (0, 2) if face in ("up", "down") else (2 if face in ("east", "west") else 0, 1)
+                for i, axis in enumerate(axes):
+                    span = part["to"][axis] - part["from"][axis]
+                    pixels = abs(side["uv"][i + 2] - side["uv"][i]) * 4
+                    require(abs(span - pixels) <= 0.5, f"Stretched clay on {face}")
+    if name == "mushroom_log_hive":
+        verify_gable(parts)
+    # Check the transform of every corner, including the board, spouts and rotated shingle pivots.
+    for old, new in zip(compact, parts, strict=True):
+        label = old.get("name")
+        require(label == new.get("name") and old["faces"] == new["faces"], f"Material drift on {name} {label}")
+        pairs = [(old[key], new[key]) for key in ("from", "to")]
+        if "rotation" in old:
+            pairs.append((old["rotation"]["origin"], new["rotation"]["origin"]))
+        for (x, y, z), point in pairs:
+            if name == "alembic":
+                target = (16 + (x - 8.05) * factor, y * factor, 8 + (z - 8) * factor)
+            else:
+                # Only the log gains extra trunk length, below its chamber.
+                lift = 1.7 if name == "mushroom_log_hive" and y >= 7 else 0
+                target = (8 + (x - 8) * factor, y * factor + lift, 8 + (z - 8) * factor)
+            require(math.dist(point, target) < 0.0001 and all(-16 <= v <= 32 for v in point),
+                    f"Distorted {name} {label} at {point}")
+    axis = 0 if name == "alembic" else 1
+    size = max(p["to"][axis] for p in parts) - min(p["from"][axis] for p in parts)
+    require(31.5 <= size <= 32, f"{name} should span two blocks, measured {size / 16:.2f}")
+
+
+def verify_bellows(jar, assets):
+    variants = json.loads(jar.read(assets + "blockstates/brewing_cauldron.json"))["variants"]
+    for i, facing in enumerate(("south", "west", "north", "east")):
+        state = variants[f"facing={facing}"]
+        require(state["model"] == "rootandremedy:block/brewing_cauldron" and state.get("y", 0) == 90 * i,
+                f"Cauldron tap points away from front support ({facing})")
+    pot = json.loads(jar.read(assets + "models/block/brewing_cauldron.json"))["elements"]
+    require(all(part["to"][2] <= 16 or part.get("name") in ("Socket", "Tap", "Spout") for part in pot),
+            "Idle cauldron projects a permanent support")
+    base = json.loads(jar.read(assets + "models/block/bellows_base.json"))["elements"]
+    require(not any(part.get("name") in ("Mount", "Runner", "Crosspiece") for part in base),
+            "Bellows still have an iron bracket")
+    floor = min(part["from"][1] for part in base)
+    feet = [part for part in base if part["from"][1] == floor]
+    require(len(feet) == 3, "Bellows need three level feet")
+
+    # Transform all four corners of each foot into cauldron coordinates.
+    mount = PACKAGE.replace("/", ".") + ".client.BellowsMount"
+    bytecode = subprocess.check_output(["javap", "-constants", "-classpath", jar.filename, mount], text=True)
+    values = {key: float(value) for key, value in re.findall(r"float (\w+) = (-?[\d.]+)f", bytecode)}
+    angle = math.radians(values["YAW"])
+    scale = values["SCALE"]
+    require(abs(values["Y"] + floor * scale) < 1e-5, "Bellows feet must be flush with the floor")
+    for foot in feet:
+        for x in (foot["from"][0], foot["to"][0]):
+            for z in (foot["from"][2], foot["to"][2]):
+                px = values["X"] + scale * (x * math.cos(angle) + z * math.sin(angle))
+                pz = values["Z"] + scale * (z * math.cos(angle) - x * math.sin(angle))
+                require(0 <= px <= 16 and 16 <= pz <= 32, f"Bellows foot off front support at {px}, {pz}")
+
+
 def verify_apothecary(jar):
+    for name, factor in (("wooden_hive", 1.22), ("mushroom_log_hive", 1.35), ("birch_hive", 1.615), ("alembic", 2.12)):
+        verify_station_size(jar, name, factor)
     data = f"data/{MOD_ID}/"
     assets = f"assets/{MOD_ID}/"
     names = json.loads(jar.read(assets + "lang/en_us.json"))
     for tool in ("pestle", "stirrer", "bellows_base", "bellows_top"):
         jar.getinfo(assets + f"models/block/{tool}.json")
 
+    verify_bellows(jar, assets)
+
     # A solid block across the opening would hide the ingredient and the moving pestle.
     mortar = json.loads(jar.read(assets + "models/block/mortar_and_pestle.json"))["elements"]
     rim = max(part["to"][1] for part in mortar)
+    for axis in (0, 2):
+        left = min(part["from"][axis] for part in mortar)
+        right = max(part["to"][axis] for part in mortar)
+        require(math.isclose(right - left, 9.1) and math.isclose(left + right, 16),
+                "Countertop mortar must match its centered hitbox")
+    require(math.isclose(rim, 5.85), "Mortar rim must match the interaction plane")
     for x, z in ((8, 8), (5, 8), (11, 8), (8, 5), (8, 11)):
         floor = max((part["to"][1] for part in mortar
                      if part["from"][0] <= x <= part["to"][0] and part["from"][2] <= z <= part["to"][2]),
@@ -186,6 +389,20 @@ def verify_apothecary(jar):
         require(sum(part.get("name") == "Landing board" for part in hive) == 1, f"Missing rear board on {name}")
         if name == "mushroom_log_hive":
             verify_gable(hive)
+        recess = next(part for part in hive if part.get("name") == "Recess")
+        require(recess["faces"]["south"]["texture"] == "#lining" and recess["to"][2] < 15.22,
+                f"Missing wood behind honey in {name}")
+        for part in hive:
+            if part.get("name") not in ("Willow tie", "Rear binding", "Hoop"):
+                continue
+            for face, side in part["faces"].items():
+                if face in ("up", "down"):
+                    continue
+                u, v, right, bottom = side["uv"]
+                axis = 0 if face in ("north", "south") else 2
+                width = part["to"][axis] - part["from"][axis]
+                require(abs(right - u) <= math.ceil(width * 1.35) and abs(bottom - v) <= 1,
+                        f"Compressed binding on {name} {face}")
         passage = next(part for part in hive if part.get("name") == "Passage")
         depth = passage["from"][2]
         require(3 <= depth <= 5.5, f"Missing entrance recess on {name}")
@@ -235,7 +452,74 @@ def verify_apothecary(jar):
             require(not overlaps or e <= 1 or b >= height, f"Obstructed {station} bottle")
         require(y - height >= 1.5, f"Insufficient space under {station} spout")
 
-    stations = ("mortar_and_pestle", "drying_rack", "brewing_cauldron", "alembic", *hives)
+    kettles = ("iron_kettle", "copper_kettle")
+    drinkware = ("teacup", "mug", "tea_glass", "jug")
+    for medicine in ("tonic", "salve", "tincture", "antidote", "infusion", "oil", "honey_jar", "spirit", "medicinal_tea"):
+        states = json.loads(jar.read(assets + f"blockstates/{medicine}.json"))
+        require(states["variants"][""]["model"] == f"{MOD_ID}:block/remedy_display",
+                f"Missing placed display for {medicine}")
+    jar.getinfo(assets + "models/block/stoneware_lid.json")
+    for vessel in (*drinkware, "service_pot", "service_jug"):
+        placed = json.loads(jar.read(assets + f"models/block/{vessel}.json"))
+        require(placed.get("render_type") == "minecraft:cutout",
+                f"Transparent handles or rims would render solid on NeoForge for {vessel}")
+        for texture in set(placed["textures"].values()):
+            if texture.startswith(f"{MOD_ID}:"):
+                jar.getinfo(assets + "textures/" + texture.split(":", 1)[1] + ".png")
+    for kettle in kettles:
+        parts = {}
+        for part in ("body", "lid", "handle"):
+            model = json.loads(jar.read(assets + f"models/block/{kettle}_{part}.json"))
+            parts[part] = model["elements"]
+            require(model["elements"], f"Empty kettle {part}")
+            if part == "handle":
+                require(all(abs(el["from"][2] + el["to"][2] - 16) < 0.01 for el in model["elements"]),
+                        f"Off-center handle on {kettle}")
+            for texture in set(model["textures"].values()):
+                if texture == "minecraft:block/cauldron_inner":
+                    continue  # Vanilla supplies the kettle lining.
+                jar.getinfo(assets + "textures/" + texture.split(":")[1] + ".png")
+        # The bail folds around X, so its horizontal clearance holds for the entire swing.
+        lip = [e for e in parts["body"] if "rotation" in e and e["from"][1] >= 8]
+        require(len(lip) == 4, f"Incomplete spout rim on {kettle}")
+        def right_edge(e):
+            rotation = e["rotation"]
+            ox, oy, _ = rotation["origin"]
+            angle = math.radians(rotation["angle"])
+            return ox + (e["to"][0] - ox) * math.cos(angle) - (e["from"][1] - oy) * math.sin(angle)
+
+        edge = max(map(right_edge, lip))
+        supports = [e for e in parts["body"] if "rotation" not in e and e["to"][1] > 8.5]
+        require(len(supports) == 2 and min(e["from"][0] for e in supports + parts["handle"]) >= edge + 0.125,
+                f"Handle or hinge obstructs the spout on {kettle}")
+        item = json.loads(jar.read(assets + f"models/item/{kettle}.json"))
+        require(item["elements"] == parts["body"] + parts["handle"] + parts["lid"],
+                f"Inventory kettle differs from the placed {kettle}")
+    for vessel in drinkware:
+        definition = json.loads(jar.read(assets + f"models/item/{vessel}.json"))
+        for index, entry in enumerate(definition["overrides"], 1):
+            require(entry["predicate"][f"{MOD_ID}:filled"] == index / 32,
+                    f"Unexpected garnish order for {vessel}")
+            path = entry["model"].split(":")[1]
+            model = json.loads(jar.read(assets + f"models/{path}.json"))
+            layers = model["textures"]
+            if index > 1:
+                require(model["parent"] == f"{MOD_ID}:item/{vessel}_full" and "layer2" in layers,
+                        f"Missing garnish or base for {path}")
+                garnish = path.removeprefix(f"item/{vessel}_")
+                prefix = "tea_" if vessel == "jug" else "tea_floating/"
+                require(layers["layer2"] == f"{MOD_ID}:item/{prefix}{garnish}",
+                        f"Incorrect garnish placement for {path}")
+                base = json.loads(jar.read(assets + f"models/item/{vessel}_full.json"))
+                layers = {**base["textures"], **layers}
+            require("layer1" in layers, f"No tea tint layer for {path}")
+            for texture in layers.values():
+                icon = jar.read(assets + "textures/" + texture.split(":")[1] + ".png")
+                require(icon[16:24] == (16).to_bytes(4, "big") * 2, f"Invalid icon size for {texture}")
+    jar.getinfo(assets + "textures/block/teaware/infusion.png")
+    jar.getinfo(assets + "textures/block/teaware/tableware.png")
+    stations = ("mortar_and_pestle", "drying_rack", "brewing_cauldron", "alembic", *hives,
+                *kettles, *drinkware, "teapot")
     for station in stations:
         for path in (f"recipe/{station}", f"loot_table/blocks/{station}"):
             jar.getinfo(data + path + ".json")
@@ -256,11 +540,15 @@ def verify_apothecary(jar):
         if path.startswith(item_tags) and path.endswith(".json"):
             tag = path.removeprefix(item_tags).removesuffix(".json").replace("/", ".")
             require(f"tag.item.{MOD_ID}.{tag}" in names, f"Missing item tag translation for {tag}")
-        for category in ("brew", "honey"):
+        for category in ("brew", "honey", "tea"):
             if not path.startswith(data + f"{MOD_ID}/{category}/") or not path.endswith(".json"):
                 continue
             name = Path(path).stem
             require(f"{category}.{MOD_ID}.{name}" in names, f"Missing translation for {name}")
+            if category == "tea":
+                fields = set(json.loads(jar.read(path)))
+                require({"base", "color", "heat", "ticks"} <= fields <=
+                        {"base", "color", "heat", "ticks", "dried", "grind"}, f"Unexpected kettle data in {name}")
             if category == "brew":
                 recipe = json.loads(jar.read(path))
                 recipes[name] = recipe

@@ -1,0 +1,110 @@
+{
+  "parent": "minecraft:item/generated",
+  "textures": {
+    "layer0": "rootandremedy:item/teacup"
+  },
+  "overrides": [
+    {
+      "predicate": {
+        "rootandremedy:filled": 0.03125
+      },
+      "model": "rootandremedy:item/teacup_full"
+    },
+    {
+      "predicate": {
+        "rootandremedy:filled": 0.0625
+      },
+      "model": "rootandremedy:item/teacup_sprig"
+    },
+    {
+      "predicate": {
+        "rootandremedy:filled": 0.09375
+      },
+      "model": "rootandremedy:item/teacup_flower"
+    },
+    {
+      "predicate": {
+        "rootandremedy:filled": 0.125
+      },
+      "model": "rootandremedy:item/teacup_berry"
+    },
+    {
+      "predicate": {
+        "rootandremedy:filled": 0.15625
+      },
+      "model": "rootandremedy:item/teacup_mint"
+    },
+    {
+      "predicate": {
+        "rootandremedy:filled": 0.1875
+      },
+      "model": "rootandremedy:item/teacup_green"
+    },
+    {
+      "predicate": {
+        "rootandremedy:filled": 0.21875
+      },
+      "model": "rootandremedy:item/teacup_lavender"
+    },
+    {
+      "predicate": {
+        "rootandremedy:filled": 0.25
+      },
+      "model": "rootandremedy:item/teacup_chamomile"
+    },
+    {
+      "predicate": {
+        "rootandremedy:filled": 0.28125
+      },
+      "model": "rootandremedy:item/teacup_ginger"
+    },
+    {
+      "predicate": {
+        "rootandremedy:filled": 0.3125
+      },
+      "model": "rootandremedy:item/teacup_black"
+    },
+    {
+      "predicate": {
+        "rootandremedy:filled": 0.34375
+      },
+      "model": "rootandremedy:item/teacup_oolong"
+    },
+    {
+      "predicate": {
+        "rootandremedy:filled": 0.375
+      },
+      "model": "rootandremedy:item/teacup_nettle"
+    },
+    {
+      "predicate": {
+        "rootandremedy:filled": 0.40625
+      },
+      "model": "rootandremedy:item/teacup_lemon"
+    },
+    {
+      "predicate": {
+        "rootandremedy:filled": 0.4375
+      },
+      "model": "rootandremedy:item/teacup_valerian"
+    },
+    {
+      "predicate": {
+        "rootandremedy:filled": 0.46875
+      },
+      "model": "rootandremedy:item/teacup_mate"
+    },
+    {
+      "predicate": {
+        "rootandremedy:filled": 0.5
+      },
+      "model": "rootandremedy:item/teacup_hibiscus"
+    },
+    {
+      "predicate": {
+        "rootandremedy:filled": 0.53125
+      },
+      "model": "rootandremedy:item/teacup_rooibos"
+    }
+  ]
+}

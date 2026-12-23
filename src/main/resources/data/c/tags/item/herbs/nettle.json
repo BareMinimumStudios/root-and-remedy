@@ -1,0 +1,10 @@
+{
+  "replace": false,
+  "values": [
+    "rootandremedy:nettle",
+    {
+      "id": "#c:crops/nettle",
+      "required": false
+    }
+  ]
+}

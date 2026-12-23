@@ -1,0 +1,23 @@
+{
+  "kind": "beeswax",
+  "mastery": 1,
+  "difficulty": 5,
+  "effect": "rootandremedy:beeswax",
+  "color": 15050034,
+  "yield": 1,
+  "max_batch": 4,
+  "additions": [
+    {
+      "ingredient": {
+        "item": "minecraft:honeycomb"
+      },
+      "step": {
+        "temperature": 65,
+        "ticks": 140,
+        "window": 22,
+        "stir_interval": 32,
+        "reaction": 0
+      }
+    }
+  ]
+}

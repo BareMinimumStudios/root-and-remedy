@@ -1,0 +1,10 @@
+{
+  "replace": false,
+  "values": [
+    "rootandremedy:black_tea_leaves",
+    {
+      "id": "herbalbrews:dried_black_tea",
+      "required": false
+    }
+  ]
+}

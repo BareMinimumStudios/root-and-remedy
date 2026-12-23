@@ -1,0 +1,10 @@
+{
+  "replace": false,
+  "values": [
+    "rootandremedy:golden_coffee_beans",
+    {
+      "id": "rusticdelight:golden_coffee_beans",
+      "required": false
+    }
+  ]
+}

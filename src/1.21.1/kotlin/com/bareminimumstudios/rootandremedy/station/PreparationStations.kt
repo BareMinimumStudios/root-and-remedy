@@ -1,7 +1,16 @@
 package com.bareminimumstudios.rootandremedy.station
 
+import com.bareminimumstudios.rootandremedy.apothecary.Medicine
 import com.bareminimumstudios.rootandremedy.remedyId
 import net.minecraft.core.registries.BuiltInRegistries
+import net.minecraft.world.item.context.BlockPlaceContext
+import net.minecraft.world.level.block.state.BlockState
+import net.minecraft.world.level.block.state.StateDefinition
+import net.minecraft.world.level.block.state.properties.BlockStateProperties.HORIZONTAL_FACING
+import net.minecraft.world.level.block.Rotation
+import net.minecraft.world.level.block.Mirror
+import net.minecraft.world.item.BlockItem
+import net.minecraft.world.item.Item
 import net.minecraft.world.item.ItemStack
 import net.minecraft.world.level.block.Block
 import net.minecraft.world.level.block.Blocks
@@ -13,27 +22,59 @@ object PreparationStations {
 
     val hives = listOf("wooden_hive", "mushroom_log_hive", "birch_hive")
 
-    private fun hiveBlock() = Workstation(BlockBehaviour.Properties.ofFullCopy(Blocks.BEEHIVE),
-        Block.box(0.0, 0.0, 0.0, 16.0, 16.0, 16.0), ::WoodenHive, true)
+    private fun hiveBlock() = PairedStation(BlockBehaviour.Properties.ofFullCopy(Blocks.BEEHIVE),
+        Block.box(0.0, 0.0, 0.0, 16.0, 16.0, 16.0), ::WoodenHive, vertical = true)
 
     val blocks = linkedMapOf(
         "mortar_and_pestle" to {
-            Workstation(BlockBehaviour.Properties.ofFullCopy(Blocks.STONE), Block.box(2.4, 0.0, 2.4, 13.6, 7.2, 13.6), ::Mortar)
+            val half = 7 * Mortar.SCALE
+            object : Workstation(BlockBehaviour.Properties.ofFullCopy(Blocks.STONE),
+                Block.box(8 - half, 0.0, 8 - half, 8 + half, 9 * Mortar.SCALE, 8 + half), ::Mortar) {
+                override fun createBlockStateDefinition(builder: StateDefinition.Builder<Block, BlockState>) {
+                    builder.add(HORIZONTAL_FACING)
+                }
+                override fun getStateForPlacement(context: BlockPlaceContext) =
+                    defaultBlockState().setValue(HORIZONTAL_FACING, context.horizontalDirection.opposite)
+                override fun rotate(state: BlockState, rotation: Rotation) =
+                    state.setValue(HORIZONTAL_FACING, rotation.rotate(state.getValue(HORIZONTAL_FACING)))
+                override fun mirror(state: BlockState, mirror: Mirror) = rotate(state, mirror.getRotation(state.getValue(HORIZONTAL_FACING)))
+            }
         },
-        "brewing_cauldron" to {
-            Workstation(BlockBehaviour.Properties.ofFullCopy(Blocks.CAULDRON),
-                Block.box(0.0, 0.0, 0.0, 16.0, 16.0, 16.0), ::BrewingCauldron, true)
-        },
+        "brewing_cauldron" to { CauldronBlock() },
         "alembic" to {
-            Workstation(BlockBehaviour.Properties.ofFullCopy(Blocks.COPPER_BLOCK),
-                Block.box(0.0, 0.0, 3.0, 16.0, 10.0, 13.0), ::Alembic, true)
+            PairedStation(BlockBehaviour.Properties.ofFullCopy(Blocks.COPPER_BLOCK),
+                Block.box(0.0, 0.0, 3.0, 16.0, 10.0, 13.0), ::Alembic, vertical = false)
         },
         "drying_rack" to {
             Workstation(BlockBehaviour.Properties.ofFullCopy(Blocks.OAK_PLANKS), Block.box(0.0, 0.0, 4.0, 16.0, 16.0, 12.0), ::DryingRack, true)
         }
-    ).apply { hives.forEach { name -> put(name, ::hiveBlock) } }
+    ).apply {
+        hives.forEach { name -> put(name, ::hiveBlock) }
+        TeaBlend.kettles.forEach { name -> put(name) {
+            KettleBlock(BlockBehaviour.Properties.ofFullCopy(Blocks.COPPER_BLOCK))
+        } }
+        TeaBlend.vessels.forEach { name -> put(name) {
+            val properties = BlockBehaviour.Properties.ofFullCopy(Blocks.DECORATED_POT)
+            when (name) {
+                "jug" -> TablewareBlock(properties, 4.25, 9.0)
+                "tea_glass" -> CupBlock(properties, 5.0)
+                in TeaBlend.cups -> CupBlock(properties)
+                else -> TablewareBlock(properties, 5.5, 6.5)
+            }
+        } }
+    }
+
+    fun item(name: String, block: Block) = if (name in TeaBlend.cups) CupItem(block)
+        else if (name == "jug" || name == "teapot") DrinkwareItem(block) else BlockItem(block, Item.Properties())
+
     fun block(name: String): Block = BuiltInRegistries.BLOCK.get(remedyId(name))
 
+    lateinit var display: BlockEntityType<RemedyDisplay>
+        private set
+    lateinit var kettle: BlockEntityType<TeaKettle>
+        private set
+    lateinit var serving: BlockEntityType<Serving>
+        private set
     lateinit var mortar: BlockEntityType<Mortar>
         private set
     lateinit var cauldron: BlockEntityType<BrewingCauldron>
@@ -47,6 +88,15 @@ object PreparationStations {
 
     @Suppress("NULLABILITY_MISMATCH_BASED_ON_JAVA_ANNOTATIONS") // No vanilla data fixer exists for mod data.
     val entities: Map<String, () -> BlockEntityType<*>> = mapOf(
+        "remedy_display" to {
+            BlockEntityType.Builder.of(::RemedyDisplay, *Medicine.kinds.map(::block).toTypedArray()).build(null).also { display = it }
+        },
+        "tea_kettle" to {
+            BlockEntityType.Builder.of(::TeaKettle, *TeaBlend.kettles.map(::block).toTypedArray()).build(null).also { kettle = it }
+        },
+        "serving" to {
+            BlockEntityType.Builder.of(::Serving, *TeaBlend.vessels.map(::block).toTypedArray()).build(null).also { serving = it }
+        },
         "mortar_and_pestle" to {
             BlockEntityType.Builder.of(::Mortar, block("mortar_and_pestle")).build(null).also { mortar = it }
         },

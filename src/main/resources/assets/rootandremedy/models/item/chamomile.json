@@ -1,6 +1,53 @@
 {
   "parent": "minecraft:item/generated",
   "textures": {
-    "layer0": "minecraft:block/oxeye_daisy"
-  }
+    "layer0": "rootandremedy:item/herb/chamomile"
+  },
+  "overrides": [
+    {
+      "predicate": {
+        "rootandremedy:dried": 1
+      },
+      "model": "rootandremedy:item/dried/chamomile"
+    },
+    {
+      "predicate": {
+        "rootandremedy:ground": 0.25
+      },
+      "model": "rootandremedy:item/ground/chamomile_coarse"
+    },
+    {
+      "predicate": {
+        "rootandremedy:ground": 0.25,
+        "rootandremedy:dried": 1
+      },
+      "model": "rootandremedy:item/ground/chamomile_coarse_dried"
+    },
+    {
+      "predicate": {
+        "rootandremedy:ground": 0.5
+      },
+      "model": "rootandremedy:item/ground/chamomile_medium"
+    },
+    {
+      "predicate": {
+        "rootandremedy:ground": 0.5,
+        "rootandremedy:dried": 1
+      },
+      "model": "rootandremedy:item/ground/chamomile_medium_dried"
+    },
+    {
+      "predicate": {
+        "rootandremedy:ground": 0.75
+      },
+      "model": "rootandremedy:item/ground/chamomile_fine"
+    },
+    {
+      "predicate": {
+        "rootandremedy:ground": 0.75,
+        "rootandremedy:dried": 1
+      },
+      "model": "rootandremedy:item/ground/chamomile_fine_dried"
+    }
+  ]
 }

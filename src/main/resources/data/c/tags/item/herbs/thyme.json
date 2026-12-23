@@ -5,6 +5,10 @@
     {
       "id": "herbsandharvest:fresh_thyme",
       "required": false
+    },
+    {
+      "id": "#c:crops/thyme",
+      "required": false
     }
   ]
 }

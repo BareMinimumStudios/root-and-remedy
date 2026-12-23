@@ -1,0 +1,8 @@
+{
+  "ingredient": {
+    "tag": "c:herbs/mint"
+  },
+  "dry_ticks": 1300,
+  "strokes_per_stage": 2,
+  "priority": 10
+}

@@ -1,0 +1,6 @@
+{
+  "parent": "minecraft:item/generated",
+  "textures": {
+    "layer0": "rootandremedy:item/ground/aloe_vera_medium_dried"
+  }
+}

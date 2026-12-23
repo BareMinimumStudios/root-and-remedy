@@ -42,6 +42,7 @@ cloche {
     metadata {
         modId = "rootandremedy"
         name = "Root & Remedy"
+        icon = "assets/rootandremedy/icon.png"
         description = "The art of the apothecary."
         license = "BML-1.1"
         author("Bare Minimum Studios")
@@ -116,6 +117,7 @@ cloche {
         }
         metadata {
             modLoader = "kotlinforforge"
+            blurLogo = false
             loaderVersion { start = libs.versions.neoforge.language.kotlin.get() }
             dependencies {
                 dependency { modId = "neoforge"; version(libs.versions.neoforge.loader.get()) }
@@ -124,6 +126,10 @@ cloche {
             }
         }
     }
+}
+
+if (providers.gradleProperty("farmersDelight").map(String::toBoolean).getOrElse(false)) {
+    apply(from = "gradle/farmers-delight.gradle.kts")
 }
 
 // Cloche resolves the common server variant for both loaders.

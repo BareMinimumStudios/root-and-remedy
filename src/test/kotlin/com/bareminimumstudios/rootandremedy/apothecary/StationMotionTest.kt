@@ -9,6 +9,19 @@ import kotlin.test.assertTrue
 
 class StationMotionTest {
     @Test
+    fun `drying follows each hook and resumes from a saved countdown`() {
+        assertEquals(0f, StationMotion.drying(800, 800, 0, 0f))
+        assertEquals(0.5f, StationMotion.drying(800, 800, 400, 0f))
+        assertEquals(0.25f, StationMotion.drying(2400, 1800, 0, 0f))
+        assertEquals(0.5f, StationMotion.drying(2400, 1800, 600, 0f))
+        assertEquals(0.75f, StationMotion.drying(2, 1, 0, 0.5f))
+        assertEquals(1f, StationMotion.drying(800, 0, 0, 0f))
+        assertEquals(1f, StationMotion.drying(800, 12, 99, 0f))
+        assertEquals(0f, StationMotion.drying(800, 800, -1, 0f))
+        assertEquals(0f, StationMotion.drying(0, 1, 0, 0f))
+    }
+
+    @Test
     fun `the lens settles at the same speed across frame rates and releases fully`() {
         fun zoom(fps: Int): Double {
             val lens = FocusMotion()

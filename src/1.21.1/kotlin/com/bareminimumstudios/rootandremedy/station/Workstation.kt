@@ -1,6 +1,8 @@
 package com.bareminimumstudios.rootandremedy.station
 
+import com.bareminimumstudios.rootandremedy.RootAndRemedy
 import com.bareminimumstudios.rootandremedy.apothecary.Pressure
+import com.bareminimumstudios.rootandremedy.apothecary.SteadyHand
 import com.bareminimumstudios.rootandremedy.apothecary.ToolPath
 import net.minecraft.core.BlockPos
 import net.minecraft.core.HolderLookup
@@ -35,7 +37,7 @@ import net.minecraft.world.phys.HitResult
 import net.minecraft.world.phys.shapes.CollisionContext
 import net.minecraft.world.phys.shapes.VoxelShape
 
-class Workstation(
+open class Workstation(
     properties: Properties,
     private val bounds: VoxelShape,
     private val factory: (BlockPos, BlockState) -> StationInventory,
@@ -45,9 +47,9 @@ class Workstation(
     override fun animateTick(state: BlockState, level: Level, pos: BlockPos, random: RandomSource) {
         when (val station = level.getBlockEntity(pos)) {
             is WoodenHive -> if (station.residents > 0 && level.isDay && !level.isRaining &&
-                random.nextInt(12) < station.residents) {
+                random.nextInt(4 * station.capacity) < station.residents) {
                 level.playLocalSound(pos, SoundEvents.BEE_LOOP, SoundSource.BLOCKS,
-                    0.035f * station.residents, 1.05f + random.nextFloat() * 0.16f, false)
+                    0.045f + 0.06f * station.residents / station.capacity, 1.05f + random.nextFloat() * 0.16f, false)
             }
             is BrewingCauldron -> if (station.burning && random.nextInt(4) == 0) {
                 level.playLocalSound(pos, SoundEvents.CAMPFIRE_CRACKLE, SoundSource.BLOCKS,
@@ -56,7 +58,7 @@ class Workstation(
         }
     }
 
-    override fun newBlockEntity(pos: BlockPos, state: BlockState) = factory(pos, state)
+    override fun newBlockEntity(pos: BlockPos, state: BlockState): StationInventory? = factory(pos, state)
     override fun getShape(state: BlockState, level: BlockGetter, pos: BlockPos, context: CollisionContext) = bounds
 
     override fun <T : BlockEntity> getTicker(level: Level, state: BlockState, type: BlockEntityType<T>): BlockEntityTicker<T>? {
@@ -85,8 +87,10 @@ class Workstation(
         if (level !is ServerLevel || player.isSpectator || !player.mayBuild() || !level.mayInteract(player, pos)) return
         if (hit.blockPos != pos || !player.canInteractWithBlock(pos, 0.0)) return
         val point = hit.location
-        if (!bounds.bounds().inflate(0.0001).contains(point.x - pos.x, point.y - pos.y, point.z - pos.z)) return
-        (level.getBlockEntity(pos) as? StationInventory)?.use(level, player, hit)
+        if (!level.getBlockState(pos).getShape(level, pos).bounds().inflate(0.0001).contains(point.x - pos.x, point.y - pos.y, point.z - pos.z)) return
+        val anchor = PairedStation.anchor(level, pos)
+        if (anchor != pos && (!level.mayInteract(player, anchor) || !player.canInteractWithBlock(anchor, 0.0))) return
+        (level.getBlockEntity(anchor) as? StationInventory)?.use(level, player, hit)
     }
 
     override fun onRemove(state: BlockState, level: Level, pos: BlockPos, next: BlockState, moving: Boolean) {
@@ -108,7 +112,7 @@ abstract class StationInventory(
     fun targetedBy(player: Player): Boolean {
         if (player.isSpectator || player.distanceToSqr(blockPos.center) >= 36) return false
         val hit = player.pick(player.blockInteractionRange().coerceAtMost(6.0), 1f, false)
-        return hit is BlockHitResult && hit.type == HitResult.Type.BLOCK && hit.blockPos == blockPos
+        return hit is BlockHitResult && hit.type == HitResult.Type.BLOCK && PairedStation.anchor(player.level(), hit.blockPos) == blockPos
     }
 
     protected fun sound(level: ServerLevel, event: SoundEvent, volume: Float, pitch: Float) {
@@ -134,16 +138,29 @@ abstract class StationInventory(
     var hitCue = false
         private set
 
+    val pressureGrace get() = RootAndRemedy.config.pressureGrace.get()
+    private var hold: SteadyHand? = null
+
+    protected fun checkAim(level: ServerLevel, player: Player, x: Double, z: Double, miss: () -> Unit) {
+        if (cue < 0) return
+        val grip = hold ?: SteadyHand().also { hold = it }
+        if (Pressure.expired(cue, level.gameTime, pressureGrace)) resolveCue(level, player, false, miss)
+        else if (grip.sample(cue, level.gameTime, this is Mortar, x, z, pressureGrace)) resolveCue(level, player, true, miss)
+    }
+
     protected fun advanceCue(level: ServerLevel, player: Player, due: Boolean, miss: () -> Unit) {
-        if (Pressure.expired(cue, level.gameTime)) resolveCue(level, player, false, miss)
-        if (due && cue < 0) cue = level.gameTime
+        if (Pressure.expired(cue, level.gameTime, pressureGrace)) resolveCue(level, player, false, miss)
+        if (due && cue < 0) {
+            cue = level.gameTime
+            sound(level, SoundEvents.NOTE_BLOCK_HAT.value(), 0.32f, 1.4f)
+        }
     }
 
     open fun moveTool(player: ServerPlayer, x: Double, z: Double, action: Int) = Unit
 
     protected fun resolveCue(level: ServerLevel, player: Player, pressed: Boolean, miss: () -> Unit) {
         if (cue < 0) return
-        val success = pressed && Pressure.hit(cue, level.gameTime)
+        val success = pressed && Pressure.hit(cue, level.gameTime, pressureGrace)
         hitCue = success
         sound(level, if (success) SoundEvents.NOTE_BLOCK_CHIME.value() else SoundEvents.NOTE_BLOCK_BASS.value(),
             0.38f, if (success) 1.4f else 0.78f)

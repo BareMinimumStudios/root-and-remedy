@@ -1,0 +1,43 @@
+{
+  "parent": "rootandremedy:tea/kettle",
+  "display": {
+    "icon": {
+      "id": "rootandremedy:teapot"
+    },
+    "title": {
+      "translate": "advancement.rootandremedy.service"
+    },
+    "description": {
+      "translate": "advancement.rootandremedy.service.desc"
+    },
+    "frame": "task"
+  },
+  "criteria": {
+    "teapot": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": "rootandremedy:teapot"
+          }
+        ]
+      }
+    },
+    "jug": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": "rootandremedy:jug"
+          }
+        ]
+      }
+    }
+  },
+  "requirements": [
+    [
+      "teapot",
+      "jug"
+    ]
+  ]
+}

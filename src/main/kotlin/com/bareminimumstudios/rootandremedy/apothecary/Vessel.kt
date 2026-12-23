@@ -4,13 +4,13 @@ package com.bareminimumstudios.rootandremedy.apothecary
 enum class Vessel(val capacity: Float, vararg val profile: Float) {
     // Bottle sections are square. A change of width forms a horizontal step at that height.
     HONEY(3.8f, 0f, 2.25f, 3.87f, 2.14f, 4.44f, 2.25f, 4.75f, 2.25f),
-    TONIC(3.5f, 0f, 1.5f, 0.75f, 2.25f, 3f, 1.5f, 3.75f, 0.75f, 4.92f, 0.97f, 5.25f, 0.97f),
+    TONIC(3.5f, 0f, 1.55f, 0.55f, 2f, 2.85f, 1.45f, 3.75f, 0.75f, 4.92f, 0.97f, 5.25f, 0.97f),
     ANTIDOTE(3.75f, 0f, 1f, 1f, 1.5f, 2f, 2f, 3f, 1.5f, 4f, 1f, 4.68f, 1.22f, 5f, 1.22f),
     SALVE(2f, 0f, 2.5f, 2f, 2.25f, 2.68f, 2.47f, 3f, 2.47f),
     OIL(4f, 0f, 1.75f, 2.5f, 1.25f, 3.5f, 0.75f, 5.67f, 0.97f, 6f, 0.97f),
     INFUSION(4f, 0f, 2f, 3.75f, 1.5f, 4.92f, 1.72f, 5.25f, 1.72f),
     SPIRIT(4.5f, 0f, 1.5f, 4.25f, 1f, 5.92f, 1.22f, 6.25f, 1.22f),
-    TINCTURE(3.25f, 0f, 1.25f, 3.25f, 0.75f, 4.42f, 0.97f, 4.75f, 0.97f),
+    TINCTURE(3.25f, 0f, 1.45f, 2.85f, 1.12f, 3.45f, 0.75f, 4.42f, 0.97f, 4.75f, 0.97f),
     BOILER(3f, 0f, 2.5f, 3.25f, 2f, 3.75f, 2.25f, 4f, 2.25f),
     RECEIVER(3.5f, 0f, 2f, 3.25f, 1.25f, 3.75f, 1f, 4.08f, 1f);
 
@@ -36,10 +36,10 @@ enum class Vessel(val capacity: Float, vararg val profile: Float) {
         fun liquidTint(color: Int, layer: Int): Int {
             val strength = when (layer) {
                 0 -> 207 // body
-                1 -> 154 // shaded edge
-                2 -> 106 // foot
-                3 -> 226 // surface
-                4 -> 242 // reflected light
+                1 -> 145 // shaded edge
+                2 -> 94 // foot
+                3 -> 229 // surface
+                4 -> 247 // reflected light
                 else -> return -1
             }
             return tone(color, strength) or -0x1000000

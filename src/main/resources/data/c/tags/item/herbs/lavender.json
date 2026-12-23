@@ -5,6 +5,10 @@
     {
       "id": "herbalbrews:lavender_blossom",
       "required": false
+    },
+    {
+      "id": "#c:crops/lavender",
+      "required": false
     }
   ]
 }

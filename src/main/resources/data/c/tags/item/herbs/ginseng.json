@@ -1,6 +1,10 @@
 {
   "replace": false,
   "values": [
-    "rootandremedy:ginseng"
+    "rootandremedy:ginseng",
+    {
+      "id": "#c:crops/ginseng",
+      "required": false
+    }
   ]
 }

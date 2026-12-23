@@ -2,6 +2,6 @@
   "parent": "minecraft:block/cross",
   "render_type": "minecraft:cutout",
   "textures": {
-    "cross": "minecraft:block/red_tulip"
+    "cross": "rootandremedy:block/herb/foxglove"
   }
 }

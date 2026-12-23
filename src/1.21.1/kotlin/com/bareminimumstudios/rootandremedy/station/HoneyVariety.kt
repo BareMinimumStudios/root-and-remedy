@@ -9,6 +9,8 @@ import com.google.gson.JsonElement
 import com.mojang.serialization.Codec
 import com.mojang.serialization.JsonOps
 import com.mojang.serialization.codecs.RecordCodecBuilder
+import java.util.IdentityHashMap
+import net.minecraft.world.level.block.state.BlockState
 import net.minecraft.core.BlockPos
 import net.minecraft.core.registries.Registries
 import net.minecraft.resources.ResourceLocation
@@ -29,6 +31,8 @@ data class HoneyVariety(
     val biomeTag = biome.takeIf { it.isNotEmpty() }?.let { TagKey.create(Registries.BIOME, ResourceLocation.parse(it)) }
 
     companion object {
+        private val weights = DoubleArray(16 * 16 + 1) { Pollination.weight(it) }
+        private val hiveBlocks by lazy { PreparationStations.hives.map(PreparationStations::block) }
         private val wildflower = remedyId("wildflower")
         private val codec = RecordCodecBuilder.create<HoneyVariety> { builder ->
             builder.group(
@@ -44,7 +48,7 @@ data class HoneyVariety(
         @Volatile var varieties: Map<ResourceLocation, HoneyVariety> = emptyMap()
             private set
 
-        data class Bloom(val id: ResourceLocation, val duration: Int, val residents: Int)
+        data class Bloom(val id: ResourceLocation, val fullTicks: Int, val places: Int)
 
         fun survey(level: ServerLevel, pos: BlockPos): Bloom? {
             val config = RootAndRemedy.config
@@ -55,7 +59,10 @@ data class HoneyVariety(
             var competitors = 0
             var total = 0.0
             val scores = mutableMapOf<ResourceLocation, Double>()
-            val hives = PreparationStations.hives.map(PreparationStations::block)
+            // Tag membership is identical for repeat states within a survey. Keep this
+            // local so changing flowers, seasons or datapacks never leaves stale results.
+            val matches = IdentityHashMap<BlockState, List<ResourceLocation>>()
+            val hives = hiveBlocks
             // Resolve each intersecting chunk once. Never load a neighbour to survey its flowers.
             val minX = (pos.x - radius) shr 4
             val minZ = (pos.z - radius) shr 4
@@ -71,21 +78,21 @@ data class HoneyVariety(
                 val state = chunk.getBlockState(spot)
                 if (state.isAir) continue
                 if (state.block in hives) {
-                    competitors++
+                    if (!PairedStation.extension(state)) competitors++
                     continue
                 }
                 val block = state.block
                 if (block is HerbBlock && !block.isMaxAge(state)) continue
                 if (state.hasProperty(BlockStateProperties.DOUBLE_BLOCK_HALF) &&
                     state.getValue(BlockStateProperties.DOUBLE_BLOCK_HALF) == DoubleBlockHalf.UPPER) continue
-                val weight = Pollination.weight(distance)
-                var flower = state.`is`(BlockTags.FLOWERS) || block is HerbBlock
-                for ((id, type) in local) {
-                    if (type.flowerTag == null || !state.`is`(type.flowerTag)) continue
-                    flower = true
-                    scores[id] = (scores[id] ?: 0.0) + weight
+                val weight = weights[distance]
+                val types = matches.getOrPut(state) {
+                    local.mapNotNull { (id, type) ->
+                        if (type.flowerTag != null && state.`is`(type.flowerTag)) id else null
+                    }
                 }
-                if (flower) {
+                for (id in types) scores[id] = (scores[id] ?: 0.0) + weight
+                if (types.isNotEmpty() || state.`is`(BlockTags.FLOWERS) || block is HerbBlock) {
                     total += weight
                     count++
                 }
@@ -97,8 +104,11 @@ data class HoneyVariety(
             val region = local.entries.firstOrNull { it.value.flowerTag == null && it.value.biomeTag != null }
             val id = winner ?: region?.key ?: wildflower
             val definition = local[id] ?: return null
-            return Bloom(id, Pollination.ticks(definition.ticks, count, competitors, config.honeySpeed.get()),
-                Pollination.residents(count, competitors))
+            val capacity = config.hiveCapacity.get()
+            val pressure = Pollination.competition(count, competitors, config.minimumFlowers.get(), capacity)
+            val places = Pollination.residents(count, pressure, capacity)
+            val fullTicks = Pollination.ticks(definition.ticks, count, pressure, config.honeySpeed.get())
+            return Bloom(id, fullTicks, places)
         }
     }
 

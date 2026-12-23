@@ -1,0 +1,14 @@
+{
+  "replace": false,
+  "values": [
+    "rootandremedy:coffee_beans",
+    {
+      "id": "herbalbrews:coffee_beans",
+      "required": false
+    },
+    {
+      "id": "rusticdelight:coffee_beans",
+      "required": false
+    }
+  ]
+}

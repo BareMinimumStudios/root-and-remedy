@@ -2,11 +2,12 @@
   "feature": "rootandremedy:patch_foxglove",
   "placement": [
     {
-      "type": "rootandremedy:wild_herbs"
+      "type": "rootandremedy:wild_herbs",
+      "species": "foxglove"
     },
     {
       "type": "minecraft:rarity_filter",
-      "chance": 14
+      "chance": 13
     },
     {
       "type": "minecraft:in_square"

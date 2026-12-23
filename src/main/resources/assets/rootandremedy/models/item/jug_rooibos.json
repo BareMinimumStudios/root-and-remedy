@@ -1,0 +1,6 @@
+{
+  "parent": "rootandremedy:item/jug_full",
+  "textures": {
+    "layer2": "rootandremedy:item/tea_rooibos"
+  }
+}

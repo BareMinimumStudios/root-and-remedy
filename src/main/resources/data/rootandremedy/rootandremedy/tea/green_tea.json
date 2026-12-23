@@ -1,0 +1,9 @@
+{
+  "base": {
+    "tag": "c:herbs/tea_leaf"
+  },
+  "color": 10925132,
+  "heat": 75,
+  "ticks": 100,
+  "dried": true
+}

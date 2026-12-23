@@ -1,0 +1,36 @@
+{
+  "parent": "rootandremedy:tea/kettle",
+  "display": {
+    "icon": {
+      "id": "rootandremedy:roasted_coffee"
+    },
+    "title": {
+      "translate": "advancement.rootandremedy.roast"
+    },
+    "description": {
+      "translate": "advancement.rootandremedy.roast.desc"
+    },
+    "frame": "task"
+  },
+  "criteria": {
+    "roasted_coffee": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": [
+              "rootandremedy:light_roast",
+              "rootandremedy:roasted_coffee",
+              "rootandremedy:dark_roast"
+            ]
+          }
+        ]
+      }
+    }
+  },
+  "requirements": [
+    [
+      "roasted_coffee"
+    ]
+  ]
+}

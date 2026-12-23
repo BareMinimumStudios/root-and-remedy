@@ -1,6 +1,7 @@
 package com.bareminimumstudios.rootandremedy.mixin
 
 import com.bareminimumstudios.rootandremedy.RootAndRemedy
+import com.bareminimumstudios.rootandremedy.compat.CoffeeRecipes
 import com.bareminimumstudios.rootandremedy.remedyId
 import com.google.gson.JsonElement
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation
@@ -18,9 +19,10 @@ abstract class KettleRecipeMixin {
         at = [At(value = "INVOKE", target = "Ljava/util/Map;entrySet()Ljava/util/Set;")]
     )
     private fun remedyKettle(
-        recipes: Map<ResourceLocation, JsonElement>,
+        input: Map<ResourceLocation, JsonElement>,
         original: Operation<Set<Map.Entry<ResourceLocation, JsonElement>>>
     ): Set<Map.Entry<ResourceLocation, JsonElement>> {
+        val recipes = CoffeeRecipes.apply(input)
         val id = remedyId("kettle_brewing/lavender_tea")
         if (!RootAndRemedy.mode.integrated || id in recipes) return original.call(recipes)
         val tea = recipes[ResourceLocation.parse("herbalbrews:kettle_brewing/lavender_tea")]

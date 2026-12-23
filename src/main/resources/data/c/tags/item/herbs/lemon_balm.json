@@ -1,0 +1,10 @@
+{
+  "replace": false,
+  "values": [
+    "rootandremedy:lemon_balm",
+    {
+      "id": "#c:crops/lemon_balm",
+      "required": false
+    }
+  ]
+}

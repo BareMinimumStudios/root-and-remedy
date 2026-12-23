@@ -1,0 +1,14 @@
+{
+  "replace": false,
+  "values": [
+    "rootandremedy:yerba_mate",
+    {
+      "id": "herbalbrews:yerba_mate_leaf",
+      "required": false
+    },
+    {
+      "id": "#c:crops/yerba_mate",
+      "required": false
+    }
+  ]
+}

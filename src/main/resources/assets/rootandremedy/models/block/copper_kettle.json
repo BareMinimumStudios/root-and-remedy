@@ -1,0 +1,12 @@
+{
+  "textures": {
+    "copper": "rootandremedy:block/teaware/copper",
+    "iron": "rootandremedy:block/teaware/iron",
+    "clay": "rootandremedy:block/teaware/clay",
+    "cream": "rootandremedy:block/teaware/cream",
+    "jade": "rootandremedy:block/teaware/jade",
+    "walnut": "rootandremedy:block/teaware/walnut",
+    "particle": "rootandremedy:block/teaware/copper"
+  },
+  "elements": []
+}

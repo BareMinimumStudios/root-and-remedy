@@ -1,0 +1,10 @@
+{
+  "replace": false,
+  "values": [
+    "rootandremedy:oolong_leaves",
+    {
+      "id": "herbalbrews:dried_oolong_tea",
+      "required": false
+    }
+  ]
+}

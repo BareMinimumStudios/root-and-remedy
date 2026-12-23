@@ -1,0 +1,87 @@
+{
+  "kind": "tincture",
+  "mastery": 85,
+  "difficulty": 100,
+  "effect": "minecraft:haste",
+  "duration": 600,
+  "color": 6461573,
+  "yield": 1,
+  "max_batch": 1,
+  "additions": [
+    {
+      "ingredient": {
+        "tag": "rootandremedy:cups"
+      },
+      "tea": "rootandremedy:oolong",
+      "step": {
+        "temperature": 65,
+        "ticks": 240,
+        "window": 9,
+        "stir_interval": 24,
+        "reaction": 0,
+        "missed_stirs": 1
+      }
+    },
+    {
+      "ingredient": {
+        "tag": "c:herbs/wormwood"
+      },
+      "dried": true,
+      "grind": 2,
+      "step": {
+        "temperature": 80,
+        "ticks": 260,
+        "window": 9,
+        "stir_interval": 26,
+        "reaction": 4,
+        "missed_stirs": 1
+      }
+    },
+    {
+      "ingredient": {
+        "item": "rootandremedy:spirit"
+      },
+      "step": {
+        "temperature": 80,
+        "ticks": 240,
+        "window": 9,
+        "stir_interval": 24,
+        "reaction": 4,
+        "missed_stirs": 1
+      }
+    },
+    {
+      "ingredient": {
+        "item": "minecraft:amethyst_shard"
+      },
+      "step": {
+        "temperature": 80,
+        "ticks": 260,
+        "window": 9,
+        "stir_interval": 26,
+        "reaction": 4,
+        "missed_stirs": 1
+      }
+    },
+    {
+      "ingredient": {
+        "item": "rootandremedy:honey_jar"
+      },
+      "honey": "rootandremedy:forest",
+      "step": {
+        "temperature": 65,
+        "ticks": 240,
+        "window": 9,
+        "stir_interval": 24,
+        "reaction": -7,
+        "missed_stirs": 1
+      }
+    }
+  ],
+  "secondary": "minecraft:speed",
+  "cuts": [
+    160,
+    360,
+    9
+  ]
+}

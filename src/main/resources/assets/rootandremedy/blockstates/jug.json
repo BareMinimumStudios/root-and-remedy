@@ -1,0 +1,19 @@
+{
+  "variants": {
+    "facing=south": {
+      "model": "rootandremedy:block/jug"
+    },
+    "facing=west": {
+      "model": "rootandremedy:block/jug",
+      "y": 90
+    },
+    "facing=north": {
+      "model": "rootandremedy:block/jug",
+      "y": 180
+    },
+    "facing=east": {
+      "model": "rootandremedy:block/jug",
+      "y": 270
+    }
+  }
+}

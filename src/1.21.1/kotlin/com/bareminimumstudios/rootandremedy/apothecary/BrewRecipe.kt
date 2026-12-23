@@ -1,7 +1,10 @@
 package com.bareminimumstudios.rootandremedy.apothecary
 
 import com.bareminimumstudios.rootandremedy.RootAndRemedy
+import com.bareminimumstudios.rootandremedy.compat.CoffeeBeans
 import com.bareminimumstudios.rootandremedy.compat.IngredientBridge
+import com.bareminimumstudios.rootandremedy.herb.Herbs
+import com.bareminimumstudios.rootandremedy.station.TeaBlend
 import com.google.gson.Gson
 import com.google.gson.JsonElement
 import com.mojang.serialization.Codec
@@ -18,13 +21,18 @@ import net.minecraft.world.item.ItemStack
 import net.minecraft.world.item.crafting.Ingredient
 
 data class Addition(
-    val ingredient: Ingredient, val dried: Boolean, val grind: Int, val step: BrewStep, val honey: String
+    val ingredient: Ingredient, val dried: Boolean, val grind: Int, val step: BrewStep, val honey: String,
+    val tea: String = ""
 ) {
+    private val drink = tea.takeIf { it.isNotEmpty() }?.let(ResourceLocation::parse)
     private val variety = honey.takeIf { it.isNotEmpty() }?.let(ResourceLocation::parse)
 
     fun matches(stack: ItemStack): Boolean =
         (!stack.`is`(Medicine.item("honey_jar")) || stack.has(RemedyComponents.honey)) &&
         (!stack.`is`(Medicine.item("spirit")) || stack.get(RemedyComponents.batch)?.quality?.let { it != Quality.RUINED } == true) &&
+        (drink == null || TeaBlend.cup(stack) && stack.get(RemedyComponents.batch)?.let {
+            it.recipe == drink && it.quality >= Quality.STANDARD
+        } == true) &&
         (variety == null || stack.get(RemedyComponents.honey) == variety) &&
         IngredientBridge.accepts(stack) && ingredient.test(stack) && (stack.get(RemedyComponents.dried) == true) == dried &&
             (stack.get(RemedyComponents.ground)?.consistency?.ordinal ?: -1) == grind
@@ -40,8 +48,11 @@ data class Addition(
     }
 
     fun description(): Component {
+        if (drink != null) return Component.translatableWithFallback(drink.toLanguageKey("tea"), drink.path)
         if (variety != null) return Component.translatableWithFallback(variety.toLanguageKey("honey"), variety.path)
-        val options = ingredient.items.filter(IngredientBridge::accepts)
+        val options = ingredient.items.filter(IngredientBridge::accepts).sortedBy { stack ->
+            CoffeeBeans.hidden(stack) || Herbs.shared.keys.any { Herbs.usePartner(it) && stack.`is`(Herbs.ingredient(it)) }
+        }
         val name = if (options.any { it.`is`(Medicine.item("honey_jar")) } && options.any(Medicine::isHoney)) {
             Component.translatable("brew.rootandremedy.any_honey")
         } else options.firstOrNull()?.hoverName ?: Component.translatable("brew.rootandremedy.unavailable")
@@ -69,7 +80,8 @@ data class Addition(
                 Codec.BOOL.optionalFieldOf("dried", false).forGetter(Addition::dried),
                 Codec.intRange(-1, 2).optionalFieldOf("grind", -1).forGetter(Addition::grind),
                 stepCodec.fieldOf("step").forGetter(Addition::step),
-                Codec.STRING.optionalFieldOf("honey", "").forGetter(Addition::honey)
+                Codec.STRING.optionalFieldOf("honey", "").forGetter(Addition::honey),
+                Codec.STRING.optionalFieldOf("tea", "").forGetter(Addition::tea)
             ).apply(builder, ::Addition)
         }
     }
@@ -79,7 +91,7 @@ data class BrewRecipe(
     val kind: String, val mastery: Int, val difficulty: Int, val additions: List<Addition>,
     val effect: ResourceLocation, val duration: Int, val amplifier: Int, val healing: Int,
     val color: Int, val yield: Int, val maxBatch: Int, val weights: List<Int>, val thresholds: List<Int>,
-    val cuts: List<Int>, val charges: Int
+    val cuts: List<Int>, val charges: Int, val secondary: String = ""
 ) {
     val scoring = Scoring(weights, thresholds)
     val distillation = if (cuts.isEmpty()) null else Distillation(cuts[0], cuts[1], cuts[2])
@@ -87,6 +99,7 @@ data class BrewRecipe(
         private set
 
     fun bottle(id: ResourceLocation, result: Result, distilled: Boolean = false): ItemStack {
+        if (kind == "beeswax" || kind == "pressed_oil") return ItemStack(Medicine.item(kind))
         val unfinished = distillation != null && !distilled
         val stack = ItemStack(Medicine.item(if (unfinished) "infusion" else kind))
         stack.set(RemedyComponents.batch, Batch(id, result.quality, result.accuracy, color))
@@ -95,18 +108,41 @@ data class BrewRecipe(
             return stack
         }
         if (kind == "oil") {
-            stack.set(RemedyComponents.coating, Coating(effect, duration, amplifier, result.quality.scale(charges)))
+            val config = RootAndRemedy.config
+            val uses = (result.quality.scale(charges) * config.oilCharges.get() / 100).coerceIn(1, 4096)
+            val ticks = (duration * config.oilDuration.get() / 100).coerceIn(1, 72000)
+            stack.set(RemedyComponents.coating, Coating(effect, ticks, amplifier, uses))
             return stack
         }
+        if (kind == "medicinal_tea" && result.quality < Quality.REFINED) return stack
+        if (secondary.isNotEmpty()) stack.set(RemedyComponents.secondary, ResourceLocation.parse(secondary))
         stack.set(RemedyComponents.dose, Dose(effect, result.quality.scale(duration), amplifier,
             (healing * result.quality.instantPotency).toFloat()))
         return stack
     }
 
     private fun validateDose(id: ResourceLocation) {
+        if (kind == "beeswax" || kind == "pressed_oil") {
+            require(distillation == null && yield * maxBatch <= 16)
+            return
+        }
         if (kind == "oil") {
             require(effect in WeaponOils.effects && duration > 0 && healing == 0) { "Invalid coating in $id" }
             return
+        }
+        if (kind == "medicinal_tea") {
+            require(mastery >= 40 && difficulty >= 60 && additions.size >= 4 && additions.first().tea.isNotEmpty() &&
+                additions.any { it.grind >= 0 } && additions.any { it.honey.isNotEmpty() } &&
+                additions.all { it.step.window <= 12 } && scoring.thresholds[3] >= 80 && duration > 0 && yield * maxBatch == 1) {
+                "Medicinal tea $id needs an advanced, single-serving recipe with brewed tea, ground herbs and specific honey"
+            }
+        }
+        if (secondary.isNotEmpty()) {
+            val second = ResourceLocation.parse(secondary)
+            require(kind == "tincture" && mastery >= 75 && duration in 1..1200 && second != effect &&
+                BuiltInRegistries.MOB_EFFECT.getHolder(second).orElse(null)?.value()?.isInstantenous == false) {
+                "Invalid secondary effect for compound $id"
+            }
         }
         val target = BuiltInRegistries.MOB_EFFECT.getHolder(effect).orElseThrow {
             IllegalArgumentException("Unknown effect $effect in $id")
@@ -142,7 +178,8 @@ data class BrewRecipe(
                 Codec.INT.listOf().optionalFieldOf("weights", Scoring().weights).forGetter(BrewRecipe::weights),
                 Codec.INT.listOf().optionalFieldOf("thresholds", Scoring().thresholds).forGetter(BrewRecipe::thresholds),
                 Codec.INT.listOf(3, 3).optionalFieldOf("cuts", emptyList()).forGetter(BrewRecipe::cuts),
-                Codec.intRange(1, 512).optionalFieldOf("charges", 8).forGetter(BrewRecipe::charges)
+                Codec.intRange(1, 512).optionalFieldOf("charges", 8).forGetter(BrewRecipe::charges),
+                Codec.STRING.optionalFieldOf("secondary", "").forGetter(BrewRecipe::secondary)
             ).apply(builder, ::BrewRecipe)
         }
         @Volatile var recipes: Map<ResourceLocation, BrewRecipe> = emptyMap()
@@ -156,7 +193,7 @@ data class BrewRecipe(
                 RootAndRemedy.mode.integrated && BuiltInRegistries.ITEM.containsKey(ResourceLocation.parse(required))
             }.mapValues { (id, json) ->
                 val recipe = codec.parse(JsonOps.INSTANCE, json).getOrThrow { IllegalArgumentException("$id: $it") }
-                require(recipe.kind in Medicine.medicines || recipe.kind == "oil") { "Unknown preparation type in $id" }
+                require(recipe.kind in Medicine.medicines || recipe.kind in listOf("oil", "pressed_oil", "beeswax")) { "Unknown preparation type in $id" }
                 require(recipe.kind != "tincture" || recipe.distillation != null) { "Missing distillation cuts in $id" }
                 require(recipe.distillation == null || recipe.yield * recipe.maxBatch == 1) {
                     "Distilled preparations yield one infusion per batch in $id"

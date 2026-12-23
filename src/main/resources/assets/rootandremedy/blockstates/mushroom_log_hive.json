@@ -1,7 +1,52 @@
 {
   "variants": {
-    "": {
-      "model": "rootandremedy:block/mushroom_log_hive"
+    "section=single,facing=south": {
+      "model": "rootandremedy:block/mushroom_log_hive",
+      "y": 0
+    },
+    "section=single,facing=west": {
+      "model": "rootandremedy:block/mushroom_log_hive",
+      "y": 90
+    },
+    "section=single,facing=north": {
+      "model": "rootandremedy:block/mushroom_log_hive",
+      "y": 180
+    },
+    "section=single,facing=east": {
+      "model": "rootandremedy:block/mushroom_log_hive",
+      "y": 270
+    },
+    "section=base,facing=south": {
+      "model": "rootandremedy:block/mushroom_log_hive_placed",
+      "y": 0
+    },
+    "section=base,facing=west": {
+      "model": "rootandremedy:block/mushroom_log_hive_placed",
+      "y": 90
+    },
+    "section=base,facing=north": {
+      "model": "rootandremedy:block/mushroom_log_hive_placed",
+      "y": 180
+    },
+    "section=base,facing=east": {
+      "model": "rootandremedy:block/mushroom_log_hive_placed",
+      "y": 270
+    },
+    "section=end,facing=south": {
+      "model": "rootandremedy:block/station_extension",
+      "y": 0
+    },
+    "section=end,facing=west": {
+      "model": "rootandremedy:block/station_extension",
+      "y": 90
+    },
+    "section=end,facing=north": {
+      "model": "rootandremedy:block/station_extension",
+      "y": 180
+    },
+    "section=end,facing=east": {
+      "model": "rootandremedy:block/station_extension",
+      "y": 270
     }
   }
 }

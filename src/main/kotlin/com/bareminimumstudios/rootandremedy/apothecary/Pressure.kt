@@ -1,11 +1,48 @@
 package com.bareminimumstudios.rootandremedy.apothecary
 
-/** Shared by the server and the needle on the workstation. All times are server ticks. */
+import kotlin.math.PI
+import kotlin.math.cos
+import kotlin.math.sin
+
+/** Shared by the server and the moving ring on the workstation. All times are server ticks. */
 object Pressure {
-    const val SWEEP = 20
-    const val WIDTH = 8
+    const val SWEEP = 46
+    const val WIDTH = 32
+
+    fun angle(cue: Long) = ((cue xor (cue shr 4)) and 7) * PI / 4
+    fun radius(cue: Long, grinding: Boolean) =
+        (if (grinding) 0.155 else 0.225) * (if (cue and 8L == 0L) 1.0 else 0.65)
+
+    fun inside(cue: Long, grinding: Boolean, x: Double, z: Double): Boolean {
+        val r = radius(cue, grinding)
+        val dx = x - cos(angle(cue)) * r
+        val dz = z - sin(angle(cue)) * r
+        val tolerance = if (grinding) 0.085 else 0.105
+        return dx * dx + dz * dz <= tolerance * tolerance
+    }
 
     fun start(cue: Long) = 5 + (cue % 4).toInt()
-    fun hit(cue: Long, now: Long) = cue >= 0 && now - cue in start(cue) until start(cue) + WIDTH
-    fun expired(cue: Long, now: Long) = cue >= 0 && now - cue >= start(cue) + WIDTH
+    fun hit(cue: Long, now: Long, grace: Int = 0) = cue >= 0 && now - cue in start(cue) until start(cue) + WIDTH + grace.coerceIn(0, 20)
+    fun expired(cue: Long, now: Long, grace: Int = 0) = cue >= 0 && now - cue >= start(cue) + WIDTH + grace.coerceIn(0, 20)
+}
+
+
+/** Only consecutive server ticks inside the target count. A burst of input packets cannot finish a hold. */
+class SteadyHand {
+    private var last = -1L
+    private var since = -1L
+    private var current = -1L
+
+    fun sample(cue: Long, now: Long, grinding: Boolean, x: Double, z: Double, grace: Int = 0): Boolean {
+        if (now <= last || !Pressure.hit(cue, now, grace)) return false
+        if (current != cue || now != last + 1) since = -1
+        current = cue
+        last = now
+        if (!Pressure.inside(cue, grinding, x, z)) {
+            since = -1
+            return false
+        }
+        if (since < 0) since = now
+        return now - since >= 2
+    }
 }

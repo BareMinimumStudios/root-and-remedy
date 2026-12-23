@@ -34,10 +34,14 @@ class HandMotion {
         targetZ = v * scale
     }
 
-    fun advance(dt: Double) {
+    fun advance(dt: Double, grinding: Boolean) {
         val oldX = x
         val oldZ = z
-        val follow = 1 - exp(-dt * if (dragging) 36 else 16)
+        val follow = when {
+            !dragging -> 1 - exp(-dt * 16)
+            grinding -> 1.0
+            else -> 1 - exp(-dt * 36)
+        }
         x += (targetX - x) * follow
         z += (targetZ - z) * follow
         // Let the grip trail the tip through direction changes and settle as the player lets go.

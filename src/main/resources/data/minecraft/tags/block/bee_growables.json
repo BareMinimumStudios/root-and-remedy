@@ -12,6 +12,16 @@
     "rootandremedy:rosemary",
     "rootandremedy:ginseng",
     "rootandremedy:aloe_vera",
-    "rootandremedy:foxglove"
+    "rootandremedy:foxglove",
+    "rootandremedy:hibiscus",
+    "rootandremedy:ginger",
+    "rootandremedy:valerian",
+    "rootandremedy:nettle",
+    "rootandremedy:lemon_balm",
+    "rootandremedy:wormwood",
+    "rootandremedy:tea_leaf",
+    "rootandremedy:coffee_beans",
+    "rootandremedy:yerba_mate",
+    "rootandremedy:rooibos"
   ]
 }

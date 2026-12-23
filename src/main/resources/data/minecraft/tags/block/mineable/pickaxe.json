@@ -3,6 +3,13 @@
   "values": [
     "rootandremedy:mortar_and_pestle",
     "rootandremedy:brewing_cauldron",
-    "rootandremedy:alembic"
+    "rootandremedy:alembic",
+    "rootandremedy:copper_kettle",
+    "rootandremedy:iron_kettle",
+    "rootandremedy:teacup",
+    "rootandremedy:mug",
+    "rootandremedy:jug",
+    "rootandremedy:teapot",
+    "rootandremedy:tea_glass"
   ]
 }

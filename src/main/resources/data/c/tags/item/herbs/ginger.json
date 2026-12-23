@@ -1,0 +1,18 @@
+{
+  "replace": false,
+  "values": [
+    "rootandremedy:ginger",
+    {
+      "id": "herbsandharvest:ginger_root",
+      "required": false
+    },
+    {
+      "id": "#c:crops/ginger",
+      "required": false
+    },
+    {
+      "id": "ubesdelight:ginger",
+      "required": false
+    }
+  ]
+}

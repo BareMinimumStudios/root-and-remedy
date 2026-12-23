@@ -5,6 +5,10 @@
     {
       "id": "herbsandharvest:fresh_sage",
       "required": false
+    },
+    {
+      "id": "#c:crops/sage",
+      "required": false
     }
   ]
 }

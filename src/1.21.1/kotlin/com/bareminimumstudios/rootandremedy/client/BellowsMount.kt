@@ -6,11 +6,12 @@ import kotlin.math.sin
 
 /** The grip and its hit target share the board's pivot in model pixels. */
 internal object BellowsMount {
-    const val X = 14.25f
-    const val Y = 2.286f
-    const val Z = 19.1f
+    const val X = 11.1f
+    const val Z = 18.95f
     const val SCALE = 0.36f
-    const val YAW = -27f
+    // The three feet are 6.35 model pixels below the pivot.
+    const val Y = 6.35f * SCALE
+    const val YAW = -32f
     const val HINGE = -3.8f
 
     fun angle(stroke: Float) = 17f - stroke * 13f

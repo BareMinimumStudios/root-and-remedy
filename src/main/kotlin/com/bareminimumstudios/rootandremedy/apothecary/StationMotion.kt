@@ -9,6 +9,14 @@ object StationMotion {
         return t * t * (3 - 2 * t)
     }
 
+    // The server counts loaded ticks. Interpolate only from the latest rack snapshot.
+    fun drying(total: Int, remaining: Int, elapsed: Long, partial: Float): Float {
+        if (remaining <= 0) return 1f
+        if (total <= 0) return 0f
+        val left = remaining - elapsed.coerceIn(0, remaining.toLong()) - partial.coerceIn(0f, 1f)
+        return (1f - left / total).coerceIn(0f, 1f)
+    }
+
     // Each accepted stroke contributes one turn. Overlapping strokes add momentum.
     fun turn(age: Double): Double = (ease(age / 12.0) - 1.0) * 2 * PI
 

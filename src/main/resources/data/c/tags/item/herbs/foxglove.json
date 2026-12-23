@@ -1,6 +1,10 @@
 {
   "replace": false,
   "values": [
-    "rootandremedy:foxglove"
+    "rootandremedy:foxglove",
+    {
+      "id": "#c:crops/foxglove",
+      "required": false
+    }
   ]
 }

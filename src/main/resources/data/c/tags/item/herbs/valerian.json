@@ -1,0 +1,10 @@
+{
+  "replace": false,
+  "values": [
+    "rootandremedy:valerian",
+    {
+      "id": "#c:crops/valerian",
+      "required": false
+    }
+  ]
+}

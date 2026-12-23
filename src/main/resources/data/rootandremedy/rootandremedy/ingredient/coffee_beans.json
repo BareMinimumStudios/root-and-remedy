@@ -1,0 +1,8 @@
+{
+  "ingredient": {
+    "tag": "c:herbs/coffee_beans"
+  },
+  "dry_ticks": 2000,
+  "strokes_per_stage": 0,
+  "priority": 10
+}

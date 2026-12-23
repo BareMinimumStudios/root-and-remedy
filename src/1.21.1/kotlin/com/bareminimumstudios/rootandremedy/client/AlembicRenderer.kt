@@ -3,7 +3,9 @@ package com.bareminimumstudios.rootandremedy.client
 import com.bareminimumstudios.rootandremedy.apothecary.StationMotion
 import com.bareminimumstudios.rootandremedy.apothecary.Vessel
 import com.bareminimumstudios.rootandremedy.station.Alembic
+import com.bareminimumstudios.rootandremedy.station.PairedStation
 import com.mojang.blaze3d.vertex.PoseStack
+import net.minecraft.client.Minecraft
 import com.mojang.math.Axis
 import kotlin.math.sin
 import net.minecraft.client.renderer.MultiBufferSource
@@ -13,6 +15,7 @@ class AlembicRenderer : BlockEntityRenderer<Alembic> {
     override fun render(
         still: Alembic, partial: Float, pose: PoseStack, buffers: MultiBufferSource, light: Int, overlay: Int
     ) {
+        (Minecraft.getInstance().screen as? StationFocus)?.renderFolio(still, pose, buffers, light)
         val now = still.level?.gameTime ?: return
         val age = now - still.pourAt + partial
         val pouring = age in 0f..28f && !still.active
@@ -28,6 +31,14 @@ class AlembicRenderer : BlockEntityRenderer<Alembic> {
         val color = if (pouring) still.pourColor else still.color
         pose.pushPose()
         pose.scale(0.0625f, 0.0625f, 0.0625f)
+        if (PairedStation.expanded(still.blockState)) {
+            val scale = PairedStation.scale(still.blockState)
+            pose.translate(8f, 0f, 8f)
+            pose.mulPose(Axis.YP.rotationDegrees(-PairedStation.facing(still.blockState).toYRot()))
+            pose.translate(8f, 0f, 0f)
+            pose.scale(scale, scale, scale)
+            pose.translate(-8.05f, 0f, -8f)
+        }
         val tap = PourRendering(pose, buffers, light, overlay)
         val glass = tap.glass
         pose.pushPose()

@@ -1,0 +1,6 @@
+{
+  "type": "neoforge:add_features",
+  "biomes": "#rootandremedy:has_herb/yerba_mate",
+  "features": "rootandremedy:patch_yerba_mate",
+  "step": "vegetal_decoration"
+}

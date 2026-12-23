@@ -1,0 +1,10 @@
+{
+  "replace": false,
+  "values": [
+    "rootandremedy:wormwood",
+    {
+      "id": "#c:crops/wormwood",
+      "required": false
+    }
+  ]
+}

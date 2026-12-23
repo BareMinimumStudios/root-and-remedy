@@ -1,0 +1,14 @@
+{
+  "replace": false,
+  "values": [
+    "rootandremedy:tea_leaf",
+    {
+      "id": "herbalbrews:green_tea_leaf",
+      "required": false
+    },
+    {
+      "id": "#c:crops/tea_leaf",
+      "required": false
+    }
+  ]
+}

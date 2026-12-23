@@ -18,6 +18,9 @@ cloche = { id = "earth.terrarium.cloche", version.ref = "cloche" }
 mixinmcp-decompile = { id = "dev.mixinmcp.decompile", version.ref = "mixinmcp" }
 
 [libraries]
+fabric-tweaker = { module = "net.fabricmc:class-tweaker", version = "0.3.0" }
+tiny-remapper = { module = "net.fabricmc:tiny-remapper", version = "0.14.0" }
+farmers-delight-fabric = { module = "maven.modrinth:farmers-delight-refabricated", version = "wbVXT4Ua" }
 emi-fabric = { module = "maven.modrinth:emi", version = "on5GT1qh" }
 emi-neoforge = { module = "maven.modrinth:emi", version = "5sIPA1To" }
 jei-fabric = { module = "maven.modrinth:jei", version = "f27XokoP" }

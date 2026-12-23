@@ -1,6 +1,7 @@
 package com.bareminimumstudios.rootandremedy.compat.viewer
 
 import com.bareminimumstudios.rootandremedy.apothecary.Medicine
+import com.bareminimumstudios.rootandremedy.station.TeaBlend
 import me.shedaniel.rei.api.client.plugins.REIClientPlugin
 import me.shedaniel.rei.api.client.registry.display.DisplayRegistry
 import me.shedaniel.rei.api.client.registry.entry.EntryRegistry
@@ -13,12 +14,12 @@ import net.minecraft.world.item.ItemStack
 open class RemedyReiPlugin : REIClientPlugin {
     override fun registerItemComparators(registry: ItemComparatorRegistry) {
         val comparator = EntryComparator<ItemStack> { _, stack -> GuidePayload.subtype(stack).hashCode().toLong() }
-        Medicine.kinds.forEach { registry.register(comparator, Medicine.item(it)) }
+        (Medicine.kinds + TeaBlend.drinkware).forEach { registry.register(comparator, Medicine.item(it)) }
     }
 
     override fun registerEntries(registry: EntryRegistry) {
         for (page in GuidePayload.pages) {
-            if (page.stack.item is Medicine) registry.addEntry(EntryStacks.of(page.stack))
+            if (GuidePayload.extra(page.stack)) registry.addEntry(EntryStacks.of(page.stack))
         }
     }
 

@@ -1,6 +1,10 @@
 {
   "replace": false,
   "values": [
-    "rootandremedy:calendula"
+    "rootandremedy:calendula",
+    {
+      "id": "#c:crops/calendula",
+      "required": false
+    }
   ]
 }

@@ -1,0 +1,6 @@
+{
+  "parent": "rootandremedy:item/teacup_full",
+  "textures": {
+    "layer2": "rootandremedy:item/tea_floating/mate"
+  }
+}

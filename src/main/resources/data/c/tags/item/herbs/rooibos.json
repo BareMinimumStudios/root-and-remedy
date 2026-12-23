@@ -1,0 +1,14 @@
+{
+  "replace": false,
+  "values": [
+    "rootandremedy:rooibos",
+    {
+      "id": "herbalbrews:rooibos_leaf",
+      "required": false
+    },
+    {
+      "id": "#c:crops/rooibos",
+      "required": false
+    }
+  ]
+}

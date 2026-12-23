@@ -1,0 +1,8 @@
+{
+  "ingredient": {
+    "tag": "c:herbs/foxglove"
+  },
+  "dry_ticks": 1300,
+  "strokes_per_stage": 4,
+  "priority": 10
+}

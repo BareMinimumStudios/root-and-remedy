@@ -1,0 +1,6 @@
+{
+  "parent": "rootandremedy:item/mug_full",
+  "textures": {
+    "layer2": "rootandremedy:item/tea_floating/lavender"
+  }
+}

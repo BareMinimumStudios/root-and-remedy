@@ -1,0 +1,32 @@
+{
+  "parent": "rootandremedy:tea/kettle",
+  "display": {
+    "icon": {
+      "id": "rootandremedy:black_tea_leaves"
+    },
+    "title": {
+      "translate": "advancement.rootandremedy.oxidation"
+    },
+    "description": {
+      "translate": "advancement.rootandremedy.oxidation.desc"
+    },
+    "frame": "task"
+  },
+  "criteria": {
+    "black_tea_leaves": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": "rootandremedy:black_tea_leaves"
+          }
+        ]
+      }
+    }
+  },
+  "requirements": [
+    [
+      "black_tea_leaves"
+    ]
+  ]
+}

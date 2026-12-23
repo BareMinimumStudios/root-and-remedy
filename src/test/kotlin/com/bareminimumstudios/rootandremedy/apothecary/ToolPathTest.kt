@@ -21,6 +21,38 @@ class ToolPathTest {
     }
 
     @Test
+    fun `brisk grinding keeps moving during pressure without overshooting a grade`() {
+        for (sign in listOf(-1, 1)) {
+            val path = ToolPath()
+            var state = Grinding()
+            var last = -10L
+            for (tick in 0L..30L) {
+                val angle = sign * tick * PI / 12
+                val updated = path.grind(state, tick, last, 0.15 * cos(angle), 0.15 * sin(angle),
+                    start = tick == 0L, pressing = tick in 13L..24L)
+                if (updated != state) last = tick
+                state = updated
+                if (tick in 12L..29L) assertEquals(2, state.turns)
+            }
+            assertEquals(3, state.turns)
+            assertEquals(0, state.error)
+            assertEquals(sign, state.direction)
+        }
+    }
+
+    @Test
+    fun `rapid input retains a quarter stroke but cannot bank repeated credit`() {
+        val path = ToolPath()
+        val idle = Grinding()
+        assertEquals(idle, path.grind(idle, 0, 0, 0.2, 0.0, true, false))
+        assertEquals(idle, path.grind(idle, 1, 0, 0.14, 0.14, false, false))
+        assertEquals(idle, path.grind(idle, 2, 0, 0.0, 0.2, false, false))
+        val first = path.grind(idle, 3, 0, 0.0, 0.2, false, false)
+        assertEquals(1, first.turns)
+        for (tick in 3L..12L) assertEquals(first, path.grind(first, tick, 3, 0.0, 0.2, false, false))
+    }
+
+    @Test
     fun `jitter taps jumps and stale or invalid positions never count`() {
         for (grinding in listOf(true, false)) {
             val path = ToolPath()

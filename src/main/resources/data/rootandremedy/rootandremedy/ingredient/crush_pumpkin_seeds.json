@@ -1,0 +1,7 @@
+{
+  "ingredient": {
+    "item": "minecraft:pumpkin_seeds"
+  },
+  "strokes_per_stage": 2,
+  "priority": 15
+}

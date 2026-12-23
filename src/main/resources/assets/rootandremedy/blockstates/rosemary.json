@@ -1,13 +1,13 @@
 {
   "variants": {
     "age=0": {
-      "model": "rootandremedy:block/herb_stage0"
+      "model": "rootandremedy:block/rosemary_0"
     },
     "age=1": {
-      "model": "rootandremedy:block/herb_stage1"
+      "model": "rootandremedy:block/rosemary_1"
     },
     "age=2": {
-      "model": "rootandremedy:block/herb_stage2"
+      "model": "rootandremedy:block/rosemary_2"
     },
     "age=3": {
       "model": "rootandremedy:block/rosemary"

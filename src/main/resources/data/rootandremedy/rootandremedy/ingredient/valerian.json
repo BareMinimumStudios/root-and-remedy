@@ -1,0 +1,8 @@
+{
+  "ingredient": {
+    "tag": "c:herbs/valerian"
+  },
+  "dry_ticks": 1600,
+  "strokes_per_stage": 4,
+  "priority": 10
+}

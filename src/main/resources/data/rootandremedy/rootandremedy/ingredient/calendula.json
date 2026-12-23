@@ -1,0 +1,8 @@
+{
+  "ingredient": {
+    "tag": "c:herbs/calendula"
+  },
+  "dry_ticks": 900,
+  "strokes_per_stage": 2,
+  "priority": 10
+}

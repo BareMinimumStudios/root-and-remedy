@@ -1,0 +1,8 @@
+{
+  "ingredient": {
+    "tag": "c:herbs/chamomile"
+  },
+  "dry_ticks": 700,
+  "strokes_per_stage": 2,
+  "priority": 10
+}

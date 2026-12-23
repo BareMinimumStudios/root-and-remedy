@@ -1,18 +1,25 @@
 package com.bareminimumstudios.rootandremedy.client
 
+import com.bareminimumstudios.rootandremedy.RootAndRemedy
 import com.bareminimumstudios.rootandremedy.apothecary.FocusMotion
+import com.bareminimumstudios.rootandremedy.apothecary.KettlePour
 import com.bareminimumstudios.rootandremedy.apothecary.Pressure
 import com.bareminimumstudios.rootandremedy.apothecary.RemedyComponents
+import com.bareminimumstudios.rootandremedy.apothecary.Roast
 import com.bareminimumstudios.rootandremedy.station.Alembic
 import com.bareminimumstudios.rootandremedy.station.BrewingCauldron
 import com.bareminimumstudios.rootandremedy.station.DryingRack
 import com.bareminimumstudios.rootandremedy.station.Mortar
+import com.bareminimumstudios.rootandremedy.station.PairedStation
 import com.bareminimumstudios.rootandremedy.station.StationInventory
+import com.bareminimumstudios.rootandremedy.station.TeaBlend
+import com.bareminimumstudios.rootandremedy.station.TeaKettle
 import com.bareminimumstudios.rootandremedy.station.ToolPayload
 import com.bareminimumstudios.rootandremedy.station.WoodenHive
 import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.math.atan
+import kotlin.math.atan2
 import kotlin.math.cos
 import kotlin.math.exp
 import kotlin.math.roundToInt
@@ -23,6 +30,21 @@ import net.minecraft.client.gui.GuiGraphics
 import net.minecraft.client.gui.screens.Screen
 import net.minecraft.core.Direction
 import net.minecraft.network.chat.Component
+import net.minecraft.network.chat.contents.TranslatableContents
+import com.bareminimumstudios.rootandremedy.compat.viewer.GuidePayload
+import net.minecraft.resources.ResourceLocation
+import com.mojang.math.Axis
+import com.bareminimumstudios.rootandremedy.compat.viewer.GuidePage
+import net.minecraft.world.item.ItemStack
+import net.minecraft.world.item.Items
+import org.joml.Vector3f
+import net.minecraft.util.FormattedCharSequence
+import com.mojang.blaze3d.systems.RenderSystem
+import com.mojang.blaze3d.vertex.PoseStack
+import net.minecraft.client.renderer.MultiBufferSource
+import org.joml.Quaternionf
+import org.joml.Vector4f
+import net.minecraft.sounds.SoundEvents
 import net.minecraft.network.protocol.common.ServerboundCustomPayloadPacket
 import net.minecraft.network.protocol.game.ServerboundPlayerCommandPacket
 import net.minecraft.world.InteractionHand
@@ -30,6 +52,7 @@ import net.minecraft.world.level.ClipContext
 import net.minecraft.world.phys.BlockHitResult
 import net.minecraft.world.phys.HitResult
 import net.minecraft.world.phys.Vec3
+import org.lwjgl.glfw.GLFW
 
 /** The camera moves independently. The player stays at the workstation and retains normal reach. */
 class StationFocus(val station: StationInventory) : Screen(station.blockState.block.name) {
@@ -37,32 +60,50 @@ class StationFocus(val station: StationInventory) : Screen(station.blockState.bl
     private val lens = FocusMotion()
     val hand = HandMotion()
     private var pouring = 0.0
-    val yaw = if (station is WoodenHive) 197f else 180f
+    private var roastingView = 0.0
+    private var pitcherView = 0.0
+    var pitcherPreview = 0.0
+        private set
+    private val expanded = PairedStation.expanded(station.blockState)
+    private val facing = if (station is BrewingCauldron) station.facing else PairedStation.facing(station.blockState)
+    val yaw = if (station is WoodenHive) 197f + facing.toYRot() else 180f + facing.toYRot()
     private val bearing = (yaw - 180) * PI / 180
     val pitch get() = when (station) {
         is WoodenHive -> 21f
         is DryingRack -> 33f
         is Alembic -> 32f
+        is TeaKettle -> (40 + 21 * roastingView).toFloat()
         is Mortar -> 56f
         else -> (37 - 7 * pouring).toFloat()
     }
     private val tilt get() = pitch * PI / 180
     private val elevation get() = when (station) {
-        is WoodenHive -> 0.82
+        is WoodenHive -> if (expanded) 1.025 else 0.82
         is DryingRack -> 0.62
-        is Alembic -> 0.38
-        is Mortar -> 0.30
+        is Alembic -> if (expanded) 0.81 else 0.38
+        is TeaKettle -> 0.425 + 0.145 * pouring + 0.27 * pitcherView
+        is Mortar -> 0.375 * Mortar.SCALE
         else -> 0.58 + 0.04 * pouring
     }
     private val framing get() = when (station) {
-        is WoodenHive -> 2.93
+        is WoodenHive -> if (expanded) 3.84 else 2.93
         is DryingRack -> 1.95
-        is Mortar -> 1.62
-        is Alembic -> 2.08
+        is TeaKettle -> 1.95 + 0.25 * pouring + 0.60 * pitcherView - 0.55 * roastingView
+        is Mortar -> 2.025 * Mortar.SCALE
+        is Alembic -> if (expanded) maxOf(4.35, 3.65 * height / width.coerceAtLeast(1)) else 2.08
         else -> 2.87 - 0.22 * pouring
     }
-    private val front get() = if (station is WoodenHive) 0.32 else if (station is BrewingCauldron) 0.115 + pouring * 0.235 else 0.0
-    private val focus get() = station.blockPos.center.add(0.0, elevation - 0.5, front)
+    private val front get() = when (station) {
+        is WoodenHive -> 0.32 * PairedStation.scale(station.blockState)
+        is BrewingCauldron -> 0.31 + pouring * 0.04
+        else -> 0.0
+    }
+    private val focus get(): Vec3 {
+        val across = if (expanded && station is Alembic) 0.5 else -0.12 * pitcherView
+        val side = facing.counterClockWise
+        return station.blockPos.center.add(front * facing.stepX + across * side.stepX, elevation - 0.5,
+            front * facing.stepZ + across * side.stepZ)
+    }
     private val direction get() = Vec3(-sin(bearing) * cos(tilt), sin(tilt), cos(bearing) * cos(tilt))
     private var clearance = 4.0
     private val distance get() = minOf(clearance, framing)
@@ -85,26 +126,57 @@ class StationFocus(val station: StationInventory) : Screen(station.blockState.bl
         val now = System.nanoTime()
         val dt = ((now - previous) * 1e-9).coerceIn(0.0, 0.1)
         previous = now
-        hand.advance(dt)
-        compression += (position / 100f - compression) * (1 - exp(-dt * 28)).toFloat()
+        hand.advance(dt, station is Mortar)
+        // Bridge the handoff from a drag to the synchronized pour without lowering the kettle twice.
+        releaseHold = (releaseHold - dt).coerceAtLeast(0.0)
+        val pouringStart = station is TeaKettle && (station.level?.gameTime ?: 0) - station.pourAt in 0..6
+        if (lifting || (releaseHold == 0.0 && !pouringStart)) {
+            kettleLift += (liftTarget - kettleLift) * (1 - exp(-dt * 17)).toFloat()
+        }
+        val depth = lens.advance(if (closing) 0.0 else 1.0, dt)
         if (station is BrewingCauldron) {
+            val opening = if (steadyView) 1f else depth.toFloat()
+            val targetStroke = 1f + (position / 100f - 1f) * opening
+            compression += (targetStroke - compression) * (1 - exp(-dt * 28)).toFloat()
+        }
+        if (station is BrewingCauldron || station is TeaKettle) {
             val elapsed = (station.level?.gameTime ?: 0) - station.pourAt
-            val target = if (elapsed in 0..33) 1.0 else 0.0
+            val target = if (elapsed in 0..31) 1.0 else kettleLift.toDouble()
             pouring += (target - pouring) * (1 - exp(-dt * 8))
+            if (station is TeaKettle) {
+                val roasting = if (station.roastTicks >= 0) 1.0 else 0.0
+                roastingView += (roasting - roastingView) * (1 - exp(-dt * 6))
+                val pitcher = if (elapsed in 0..31) station.pourKind == "jug" || station.pourKind == "teapot"
+                    else station.pitcher || game.player?.mainHandItem?.let(TeaBlend::teapot) == true
+                // Continue a drag into the server animation. Reverse the same path on cancellation.
+                val step = dt * 20 / KettlePour.TRAVEL_TICKS
+                pitcherPreview = when {
+                    !pitcher || elapsed in 9..31 -> 0.0
+                    lifting || releaseHold > 0.0 || (elapsed in 0..8 && pitcherPreview > 0.0) ->
+                        (pitcherPreview + step).coerceAtMost(1.0)
+                    else -> (pitcherPreview - step).coerceAtLeast(0.0)
+                }
+                val aim = if (pitcher) target else 0.0
+                pitcherView += (aim - pitcherView) * (1 - exp(-dt * 10))
+            }
+        }
+        if (steadyView) {
+            pouring = 0.0
+            roastingView = 0.0
+            pitcherView = if (station is TeaKettle) 0.85 else 0.0
         }
         checkClearance()
-        val depth = lens.advance(if (closing) 0.0 else 1.0, dt)
-        return if (game.options.fovEffectScale().get() == 0.0) 1f else depth.toFloat()
+        return if (steadyView) 1f else depth.toFloat()
     }
 
-    fun fieldOfView(original: Double) = if (game.options.fovEffectScale().get() == 0.0) angle
+    fun fieldOfView(original: Double) = if (steadyView) angle
         else original + (angle - original) * lens.depth
     private var previous = System.nanoTime()
     private var closing = false
     private var hint: Component = Component.empty()
     private var hintTicks = 0
     private var startDrag = false
-    private var keyHeld = false
+    private var valveY = 0.0
     private val centerX get() = width / 2
     private val centerY get() = height / 2
     private val barX get() = centerX - 90
@@ -125,9 +197,28 @@ class StationFocus(val station: StationInventory) : Screen(station.blockState.bl
             game.setScreen(null)
             return
         }
-        if (gripButton >= 0 && !closing && abs(position) <= 20 && station.level?.gameTime?.rem(10L) == 0L) {
+        if (firstFocus) toggleBook()
+        if (book && !closing && ++bookTicks % 10 == 0) {
+            // Refresh promptly after an inventory or batch change, but leave idle stations quiet.
+            val state = when (station) {
+                is BrewingCauldron -> listOf(station.fill, station.guideStage, station.bottles, station.guideRecipe)
+                is TeaKettle -> listOf(station.servings, station.addedAt, station.finished, station.blend)
+                else -> emptyList()
+            }
+            val inventory = player.inventory.items
+            if (bookTicks >= 100 || state != bookState || inventory.indices.any {
+                    it >= bookInventory.size || !ItemStack.matches(inventory[it], bookInventory[it])
+                }) {
+                bookState = state
+                bookInventory = inventory.map { it.copy() }
+                bookTicks = 0
+                send(ToolPayload.BOOK, 0)
+            }
+        }
+        if (station is BrewingCauldron && gripButton >= 0 && !closing && abs(position) <= 20 && station.level?.gameTime?.rem(10L) == 0L) {
             send(ToolPayload.BELLOWS, 0)
         }
+        keyboardTick()
         if (hand.dragging && !closing) {
             send(if (startDrag) ToolPayload.START else ToolPayload.MOVE)
             startDrag = false
@@ -136,17 +227,453 @@ class StationFocus(val station: StationInventory) : Screen(station.blockState.bl
         if (closing && lens.depth < 0.06) game.setScreen(null)
     }
 
+    override fun removed() {
+        if (station is TeaKettle && !station.running && !station.finished) send(ToolPayload.CLOSE_LID, 0)
+        super.removed()
+    }
+
     override fun onClose() {
-        if (closing || game.options.fovEffectScale().get() == 0.0) super.onClose()
+        if (closing || steadyView) super.onClose()
         else closing = true
     }
 
+    private val steadyView get() = RootAndRemedy.config.reducedStationMotion.get() || game.options.fovEffectScale().get() == 0.0
+    private val contrast get() = RootAndRemedy.config.contrastCues.get()
+    private var dragSlot = -1
+    private var carrying = false
+    private var bookX = 0
+    private var bookY = 0
+    private var movingBook = false
+    private var dropping = false
+    private var pendingStir = false
+    private var dragStartX = 0.0
+    private var dragStartY = 0.0
+    private var book = false
+    private var page = 0
+    private var details = 0
+    private var openedAt = 0L
+    private fun toggleBook() {
+        search = false
+        firstFocus = false
+        book = !book
+        if (book) {
+            bookTicks = 0
+            openedAt = System.nanoTime()
+            details = 0
+            send(ToolPayload.BOOK, 0)
+            helpOpen = false
+        }
+    }
+    private var lastSource: List<GuidePage>? = null
+    private val descriptionCache = mutableMapOf<GuidePage, List<FormattedCharSequence>>()
+    private var lastLevel = -1
+    private var lastQuery = ""
+    private var cachedPages = emptyList<GuidePage>()
+    private val pages: List<GuidePage> get() {
+        val source = GuidePayload.pages
+        val locks = RootAndRemedy.config.bookLocks.get()
+        if (source === lastSource && showLocks == locks && lastLevel == GuidePayload.mastery && query == lastQuery) return cachedPages
+        if (source !== lastSource) descriptionCache.clear()
+        showLocks = locks
+        lastSource = source
+        lastLevel = GuidePayload.mastery
+        lastQuery = query
+        cachedPages = source.filter {
+            val path = it.id.path
+            val category = when (station) {
+                is BrewingCauldron -> path.startsWith("brew/")
+                is TeaKettle -> path.startsWith("tea/")
+                else -> true
+            }
+            category && (locks || it.mastery <= lastLevel) && (query.isBlank() || it.stack.hoverName.string.contains(query,true))
+        }.sortedBy { it.mastery }
+        return cachedPages
+    }
+
+    private fun turn(delta: Int) {
+        details = 0
+        page = Math.floorMod(page + delta, pages.size.coerceAtLeast(1))
+    }
+
+    private fun choose() {
+        val entry = pages.getOrNull(page) ?: return
+        if (entry.mastery > GuidePayload.mastery) return
+        val id = entry.id
+        BookMarks.remember(station, id)
+        if (station is BrewingCauldron && !station.active && station.bottles == 0) {
+            val key = ResourceLocation.tryParse(id.path.removePrefix("brew/").replaceFirst('/', ':')) ?: return
+            game.connection?.send(ServerboundCustomPayloadPacket(ToolPayload(station.blockPos, 0, 0, ToolPayload.SELECT, key)))
+        }
+        search = false
+    }
+
+    private val folio by lazy { RecipeBookModel() }
+    private var bookScale = 0f
+    private var spineX = 0f
+    private var spineY = 0f
+    private var cameraUnits = 1f
+    private var pointerX = -1
+    private var pointerY = -1
+    private var tip: Component? = null
+    private var search = false
+    private var query = ""
+    private var prior = 0
+    private var turnTime = 0L
+    private var directionOfTurn = 1
+    private var firstFocus = true
+    private var bookTicks = 0
+    private var bookInventory = emptyList<ItemStack>()
+    private var bookState = emptyList<Any?>()
+    private var restore = true
+    private var showLocks = false
+    private val spread get() = page / 12
+    private val sideSign get() = if (station is TeaKettle) 1 else -1
+    private val anchor by lazy {
+        val reach = when (station) {
+            is Mortar -> 0.46
+            is TeaKettle -> 0.63
+            is Alembic -> if (expanded) 1.35 else 0.71
+            is WoodenHive -> if (expanded) 1.24 else 0.97
+            is DryingRack -> 0.69
+            else -> 0.95
+        }
+        val side = sideSign * reach * 1.14
+        val ahead = reach * 0.31
+        focus.add(side * cos(bearing) - ahead * sin(bearing), reach * 0.47,
+            side * sin(bearing) + ahead * cos(bearing))
+    }
+
+    // Intersect the cursor ray with each inclined leaf, using the same fold as the renderer.
+    private fun locate(x: Double, y: Double): Boolean {
+        if (!book || bookScale <= 0f) return false
+        val px = (x - spineX) / bookScale
+        val py = (y - spineY) / bookScale
+        val slope = 0.1087
+        val depth = (cameraUnits - 16.3) / (cameraUnits + abs(px) * slope)
+        val u = px * depth / cos(0.1083)
+        pointerX = (90 + u).toInt()
+        pointerY = (60 + py * depth).toInt()
+        return pointerX in -6..185 && pointerY in -12..131
+    }
+
+    private fun flip(delta: Int) {
+        val total = ((pages.size + 11) / 12).coerceAtLeast(1)
+        if (total == 1) return
+        prior = page
+        page = Math.floorMod(spread + delta, total) * 12
+        directionOfTurn = delta
+        turnTime = System.nanoTime()
+        details = 0
+        game.player?.playSound(SoundEvents.BOOK_PAGE_TURN, 0.45f, 1f)
+    }
+
+    fun renderFolio(owner: StationInventory, pose: PoseStack, buffers: MultiBufferSource, light: Int) {
+        if (owner !== station || closing || !book) return
+        val now = System.nanoTime()
+        val time = if (steadyView) 0f else (now % 60_000_000_000L) / 1e9f
+        val wave = sin(time * PI * 0.8).toFloat()
+        val point = anchor.add(0.0, wave * 0.012, 0.0)
+        val camera = game.gameRenderer.mainCamera
+        val delta = point.subtract(camera.position)
+        val view = Vector4f(delta.x.toFloat(), delta.y.toFloat(), delta.z.toFloat(), 1f)
+        view.rotate(Quaternionf(camera.rotation()).conjugate())
+        val projection = RenderSystem.getProjectionMatrix()
+        val depth = -view.z
+        bookScale = 0f
+        if (depth <= 0.1f) return
+        val pixels = height * projection.m11() / (2f * depth)
+        val size = minOf(0.0042f * when (station) {
+            is Mortar -> 0.49f
+            is DryingRack, is TeaKettle -> 0.72f
+            else -> if (expanded) 1.42f else 1f
+        }, width * 0.30f / (200f * pixels), height * 0.43f / (155f * pixels))
+        if (size <= 0f) return
+        bookScale = pixels * size
+        cameraUnits = depth / size
+        val margin = 105f * bookScale + 4f
+        spineX = (width/2f + pixels * view.x + bookX).coerceIn(margin, width-margin)
+        spineY = (height/2f - pixels * view.y + bookY).coerceIn(85*bookScale+4, height-85*bookScale-27)
+        val offset = Vector3f((spineX-width/2f)/pixels, (height/2f-spineY)/pixels, -depth).rotate(camera.rotation())
+        val pos = station.blockPos
+        pose.pushPose()
+        pose.translate(camera.position.x + offset.x - pos.x, camera.position.y + offset.y - pos.y,
+            camera.position.z + offset.z - pos.z)
+        pose.mulPose(camera.rotation())
+        pose.scale(size,size,size)
+        val open = if (steadyView) 1f else ((now-openedAt)/310_000_000f).coerceIn(0f,1f)
+        val angle = 1.4625f * open * open * (3-2*open)
+        folio.render(pose,buffers,light,angle)
+        val list = pages
+        if (restore && list.isNotEmpty()) {
+            val saved = BookMarks.read(station)
+            page = list.indexOfFirst { it.id == saved }.coerceAtLeast(0)
+            restore = false
+        }
+        page = page.coerceIn(0,maxOf(0,list.lastIndex))
+        tip = null
+        val canvas = FolioPages(pose,buffers)
+        val tilt = PI.toFloat()/2 - angle
+        val t = if (steadyView) 1f else ((now-turnTime)/370_000_000f).coerceIn(0f,1f)
+        val forward = directionOfTurn > 0
+        fun sheet(left: Boolean, rotation: Float, index: Int, moving: Boolean) {
+            pose.pushPose()
+            pose.translate(0f,0f,(sin(angle)+0.09f)*15f + if (moving) 3f else 0f)
+            pose.mulPose(Axis.YP.rotation(rotation))
+            pose.translate(if (left) -90f else 0f,60f,0f)
+            pose.scale(1f,-1f,1f)
+            canvas.paper(left)
+            if (left) drawIndex(canvas, list, index, !moving)
+            else drawRecipe(canvas,list.getOrNull(index),!moving)
+            pose.popPose()
+        }
+        if (open > 0.12f) {
+            sheet(true,tilt,if (t<1 && forward) prior else page,false)
+            sheet(false,-tilt,page,false)
+            if (t < 1) {
+                val eased = t*t*(3-2*t)
+                val rotation = -tilt - 2*angle*(if (forward) eased else 1-eased)
+                if (rotation > -PI/2) sheet(false,rotation,if (forward) prior else page,true)
+                else sheet(true,rotation+PI.toFloat(),if (forward) page else prior,true)
+            }
+        }
+        pose.popPose()
+    }
+
+    private fun drawIndex(c: FolioPages, list: List<GuidePage>, index: Int, live: Boolean) {
+        val first = index / 12 * 12
+        if (search || query.isNotEmpty()) c.text(font.plainSubstrByWidth(query,65) + if (search) "_" else "",44,3)
+        for (i in first until minOf(first+12,list.size)) {
+            val x = 19 + i%3*24
+            val y = 22 + (i-first)/3*22
+            val hover = live && abs(pointerX-x)<=10 && abs(pointerY-y)<=10
+            val entry = list[i]
+            val locked = entry.mastery > GuidePayload.mastery
+            val mask = GuidePayload.available[entry.id]
+            val ready = mask != null && entry.inputs.isNotEmpty() && mask == (1 shl entry.inputs.size) - 1
+            val tint = when {
+                hover -> 0xd5ac58
+                locked -> 0xc6b39d
+                ready -> 0xb8ce96
+                else -> 0xeee1c1
+            }
+            c.rect(x-10,y-10,20,20,tint)
+            c.icon(entry.stack,x,y)
+            if (locked) {
+                c.rect(x+3,y+1,6,7,0x5b3a26,3f)
+                c.rect(x+4,y+2,4,4,0xffd681,3.2f)
+                c.rect(x+2,y+5,8,5,0x70472a,3.4f)
+            } else if (ready) c.rect(x-9,y+7,18,2,0x396346,3f)
+            if (i==index) c.rect(x-10,y-10,20,2,0x875122,3f)
+            if (hover) {
+                tip = when {
+                    locked -> Component.translatable("book.rootandremedy.lock",entry.stack.hoverName,entry.mastery)
+                    ready -> Component.translatable("book.rootandremedy.ready",entry.stack.hoverName)
+                    mask == -1 -> Component.translatable("book.rootandremedy.batch",entry.stack.hoverName)
+                    else -> entry.stack.hoverName
+                }
+                if (page != i) { page = i; details = 0 }
+            }
+        }
+        val total = maxOf(1,(list.size+11)/12)
+        c.text("◀",17,103)
+        c.text("${index/12+1}/$total",44,103)
+        c.text("▶",71,103)
+    }
+
+    private fun drawRecipe(c: FolioPages, entry: GuidePage?, live: Boolean) {
+        val x = pointerX - 90
+        c.rect(68,1,7,19,0x9b3329)
+        c.icon(ItemStack(Items.BOOK),13,9,12f)
+        c.icon(ItemStack(Items.SPYGLASS),29,9,12f)
+        if (live && pointerY in 0..16 && x in 4..37) tip = Component.translatable(
+            if (x < 21) "book.rootandremedy.open" else "gui.recipebook.search_hint")
+        if (entry == null) {
+            c.text("—",45,54)
+            return
+        }
+        c.icon(entry.stack,46,20,20f)
+        if (live && x in 36..57 && pointerY in 10..31) tip = entry.stack.hoverName
+        font.split(entry.stack.hoverName,76).take(2).forEachIndexed { i, line -> c.line(line,45,33+i*10) }
+        if (entry.mastery > GuidePayload.mastery) {
+            c.text("Lv ${GuidePayload.mastery} / ${entry.mastery}",45,66,0x863d26)
+            return
+        }
+        val supply = GuidePayload.available[entry.id]
+        val steps = entry.lines.filter {
+            val key = (it.contents as? TranslatableContents)?.key
+            key == "brew.rootandremedy.step" || key == "guide.rootandremedy.tea"
+        }
+        val count = entry.inputs.size
+        val pitch = minOf(17,74 / count.coerceAtLeast(1))
+        for ((i, input) in entry.inputs.withIndex()) {
+            val at = 45 + (2*i-count+1)*pitch/2
+            c.icon(input,at,61,minOf(15,pitch).toFloat())
+            if (supply != null && supply >= 0) {
+                val present = supply and (1 shl i) != 0
+                c.rect(at-5,69,10,1,if (present) 0x396346 else 0xa54530)
+            }
+            if (live && abs(x-at)<=pitch/2 && pointerY in 53..69) tip = steps.getOrNull(i) ?: input.hoverName
+        }
+        val lines = descriptionCache.getOrPut(entry) { entry.lines.flatMap { line ->
+            val text = line.contents as? TranslatableContents
+            val summary = when (text?.key) {
+                "brew.rootandremedy.guide" -> Component.translatable("book.rootandremedy.yield", text.args[2])
+                "brew.rootandremedy.step" -> Component.translatable("book.rootandremedy.step",
+                    text.args[0], text.args[1], text.args[3], text.args[2])
+                "guide.rootandremedy.tea" -> Component.translatable("book.rootandremedy.tea", text.args[1], text.args[3])
+                else -> line
+            }
+            font.split(summary,76)
+        } }
+        val top = if (count > 0) 72 else 54
+        val rows = (103-top)/10
+        val start = details.coerceIn(0,maxOf(0,lines.size-rows))
+        if (live) details = start
+        lines.drop(start).take(rows).forEachIndexed { i, line -> c.line(line,45,top+10*i) }
+        if (lines.size > rows) {
+            c.text("▲",11,106)
+            c.text("▼",79,106)
+        }
+        if (station is BrewingCauldron && !station.active && station.bottles==0)
+            c.text("✓",45,106,0x305625)
+        else c.text("Lv ${entry.mastery}",45,106,0x305625)
+    }
+
+    private fun drawBook(g: GuiGraphics, mouseX: Int, mouseY: Int) {
+        if (!locate(mouseX.toDouble(),mouseY.toDouble())) {
+            pointerX = -30
+            pointerY = -30
+        } else tip?.let { g.renderTooltip(font,font.split(it, minOf(185,width/2)),mouseX,mouseY) }
+    }
+
+    private var helpOpen = false
+    private var hook = 0
+    private var selectingHook = false
+    private var keyTurn = 0
+    private var keyHold = false
+    private var keyGrip = false
+    private var inner = false
+    private var pump = 0
+    private var pumpTicks = 0
+
+    private fun keyboardTick() {
+        if (closing) return
+        if (pumpTicks > 0) {
+            pumpTicks--
+            if (pumpTicks == 3) {
+                position = pump
+                send(ToolPayload.BELLOWS, pump)
+            } else if (pumpTicks == 0) {
+                position = 0
+                send(ToolPayload.RELEASE)
+            }
+        }
+        if (!keyGrip) return
+        val grinding = station is Mortar
+        if ((!keyHold && keyTurn == 0) || (station is Mortar && station[0].isEmpty) ||
+            (station is BrewingCauldron && !station.active)) {
+            hand.dragging = false
+            keyGrip = false
+            keyTurn = 0
+            keyHold = false
+            return
+        }
+        val radius = (if (grinding) 0.17 else 0.225) * (if (inner) 0.65 else 1.0)
+        val angle = atan2(hand.targetZ, hand.targetX) + keyTurn * PI / (if (grinding) 8 else 16)
+        hand.aim(cos(angle) * radius, sin(angle) * radius, radius)
+    }
+
+    override fun keyReleased(key: Int, scan: Int, modifiers: Int): Boolean {
+        when (key) {
+            GLFW.GLFW_KEY_LEFT -> if (keyTurn < 0) keyTurn = 0
+            GLFW.GLFW_KEY_RIGHT -> if (keyTurn > 0) keyTurn = 0
+            GLFW.GLFW_KEY_SPACE -> keyHold = false
+            else -> return super.keyReleased(key, scan, modifiers)
+        }
+        return true
+    }
+
+    private fun shortcut(key: Int): Boolean {
+        if (closing) return false
+        val right = key == GLFW.GLFW_KEY_RIGHT
+        val horizontal = right || key == GLFW.GLFW_KEY_LEFT
+        val up = key == GLFW.GLFW_KEY_UP
+        val vertical = up || key == GLFW.GLFW_KEY_DOWN
+        when {
+            key == GLFW.GLFW_KEY_L && station is TeaKettle -> send(ToolPayload.LID, 0)
+            key == GLFW.GLFW_KEY_H -> helpOpen = !helpOpen
+            key == GLFW.GLFW_KEY_ENTER || key == GLFW.GLFW_KEY_KP_ENTER -> {
+                val offset = when (station) {
+                    is DryingRack -> (hook - 1.5) / 4
+                    is TeaKettle -> if (station.finished) -0.4 else 0.0
+                    else -> 0.0
+                }
+                use(offset, 0.0, hasShiftDown())
+            }
+            horizontal && station is DryingRack -> {
+                selectingHook = true
+                hook = (hook + if (right) 1 else 3) % 4
+            }
+            vertical && station is Alembic -> send(ToolPayload.COOLING, if (up) 1 else -1)
+            key == GLFW.GLFW_KEY_F && station is BrewingCauldron -> send(ToolPayload.FUEL)
+            station is BrewingCauldron && station.active && (key == GLFW.GLFW_KEY_B || key == GLFW.GLFW_KEY_N) -> {
+                if (pumpTicks == 0 && gripButton < 0) {
+                    pump = if (key == GLFW.GLFW_KEY_B) 100 else -100
+                    pumpTicks = 5
+                    send(ToolPayload.BELLOWS, 0)
+                }
+            }
+            station is Mortar && !station[0].isEmpty || station is BrewingCauldron && station.active -> {
+                when {
+                    vertical -> inner = !up
+                    horizontal || key == GLFW.GLFW_KEY_SPACE -> {
+                        if (horizontal) keyTurn = if (right) 1 else -1
+                        else keyHold = true
+                        if (!keyGrip) startDrag = true
+                        keyGrip = true
+                        hand.dragging = true
+                    }
+                    else -> return false
+                }
+            }
+            else -> return false
+        }
+        return true
+    }
+
+    override fun charTyped(codePoint: Char, modifiers: Int): Boolean {
+        if (!search) return false
+        if (!codePoint.isISOControl() && query.length < 32) query += codePoint
+        page = 0
+        details = 0
+        return true
+    }
+
     override fun keyPressed(key: Int, scan: Int, modifiers: Int): Boolean {
-        if (game.options.keyJump.matches(key, scan)) {
-            if (!keyHeld && station.cue >= 0) send(ToolPayload.PRESS)
-            keyHeld = true
+        if (book && search) {
+            when (key) {
+                GLFW.GLFW_KEY_ESCAPE -> { search = false; query = "" }
+                GLFW.GLFW_KEY_ENTER -> search = false
+                GLFW.GLFW_KEY_BACKSPACE -> { query = query.dropLast(1); page = 0; details = 0 }
+            }
             return true
         }
+        if (key == GLFW.GLFW_KEY_R) {
+            toggleBook()
+            return true
+        }
+        if (book && pointerX >= 0 && (key in GLFW.GLFW_KEY_RIGHT..GLFW.GLFW_KEY_UP || key == GLFW.GLFW_KEY_ENTER)) {
+            when (key) {
+                GLFW.GLFW_KEY_UP -> details--
+                GLFW.GLFW_KEY_DOWN -> details++
+                GLFW.GLFW_KEY_LEFT -> turn(-1)
+                GLFW.GLFW_KEY_RIGHT -> turn(1)
+                GLFW.GLFW_KEY_ENTER -> choose()
+                else -> return super.keyPressed(key, scan, modifiers)
+            }
+            return true
+        }
+        if (shortcut(key)) return true
         val inventory = game.player?.inventory ?: return false
         for (slot in 0..8) {
             if (game.options.keyHotbarSlots[slot].matches(key, scan)) {
@@ -161,11 +688,6 @@ class StationFocus(val station: StationInventory) : Screen(station.blockState.bl
         return super.keyPressed(key, scan, modifiers)
     }
 
-    override fun keyReleased(key: Int, scan: Int, modifiers: Int): Boolean {
-        if (game.options.keyJump.matches(key, scan)) keyHeld = false
-        return super.keyReleased(key, scan, modifiers)
-    }
-
     private fun send(action: Int, x: Int = (hand.targetX * 320).roundToInt()) {
         val payload = ToolPayload(station.blockPos, x,
             (hand.targetZ * 320).roundToInt(), action)
@@ -175,9 +697,9 @@ class StationFocus(val station: StationInventory) : Screen(station.blockState.bl
     // Intersect the screen ray with the ingredient surface, compensating for perspective.
     private fun aim(x: Double, y: Double) {
         val dy = (y - centerY) / focalLength
-        val surface = if (station is Mortar) 0.232 else 0.87
+        val surface = if (station is Mortar) 0.29 * Mortar.SCALE else 0.87
         val ray = (distance * sin(tilt) + elevation - surface) / (sin(tilt) + dy * cos(tilt))
-        val scale = if (station is Mortar) 0.8 else 1.0
+        val scale = if (station is Mortar) Mortar.SCALE else 1.0
         val u = (x - centerX) / focalLength * ray
         val v = front + distance * cos(tilt) - ray * (cos(tilt) - dy * sin(tilt))
         hand.aim(u / scale, v / scale,
@@ -185,23 +707,80 @@ class StationFocus(val station: StationInventory) : Screen(station.blockState.bl
     }
 
     override fun mouseScrolled(x: Double, y: Double, horizontal: Double, vertical: Double): Boolean {
+        if (locate(x,y)) {
+            val delta = if (vertical > 0) -1 else 1
+            if (pointerX >= 90) details += delta else flip(delta)
+            return true
+        }
         game.player?.inventory?.swapPaint(vertical)
         return true
     }
 
     override fun mouseClicked(x: Double, y: Double, button: Int): Boolean {
         if (closing || button !in 0..1) return false
+        if (locate(x,y)) {
+            val u = pointerX
+            val v = pointerY
+            when {
+                v in 0..16 && u in 111..127 -> { search = !search; if (!search) query = "" }
+                v in 0..16 && u in 94..110 -> { search = false; query = ""; details = 0; page = 0 }
+                v in 0..20 && u in 156..168 -> toggleBook()
+                v in 12..97 && u in 8..78 -> {
+                    val i = spread*12 + (v-11)/22*3 + (u-7)/24
+                    if (i in pages.indices) { page = i; details = 0; choose() }
+                }
+                v in 98..118 && u in 6..82 -> flip(if (u < 44) -1 else 1)
+                v in 102..118 && u in 95..175 -> when {
+                    u < 112 -> details--
+                    u > 158 -> details++
+                    else -> choose()
+                }
+                u in 126..147 && v in 12..31 -> choose()
+                else -> movingBook = true
+            }
+            return true
+        }
+        search = false
         if (x >= barX && x < barX + 180 && y >= barY && y < barY + 20) {
-            game.player?.inventory?.selected = ((x - barX) / 20).toInt()
+            val slot = ((x - barX) / 20).toInt()
+            game.player?.inventory?.selected = slot
+            if (button == 0 && game.player?.mainHandItem?.isEmpty == false) dragSlot = slot
+            return true
+        }
+        if (station is TeaKettle && !station.finished && station.roast == null &&
+            (button == 1 || (x >= width - 78 && y in 7.0..24.0) || station.running && station.ready)) {
+            send(ToolPayload.LID, 0)
+            return true
+        }
+        if (station is Alembic && station.active && button == 1) {
+            valveY = y
+            gripButton = button
+            return true
+        }
+        if (station is TeaKettle && station.finished && !hasShiftDown() &&
+            station.canPour(game.player?.mainHandItem ?: return false)) {
+            if (near(project(8.0, 12.5, 8.0), x, y, 0.08)) lifting = true
+            else if (near(project(1.8, 8.15, 8.0), x, y, 0.09)) use(-0.4, 0.0, false)
             return true
         }
         if (grab(x, y, button)) return true
         val dx = (x - centerX) * distance / focalLength
         val dz = (y - centerY) * distance / focalLength
-        if (abs(dx) > 0.81 || abs(dz) > 0.92) return false
+        val horizontal = if (expanded) 1.27 else 0.81
+        val vertical = if (expanded) 1.5 else 0.92
+        if (abs(dx) > horizontal || abs(dz) > vertical) return false
         val canDrag = station is Mortar && !station[0].isEmpty ||
             station is BrewingCauldron && station.active && game.player?.mainHandItem?.isEmpty == true
+        if (!canDrag && station is BrewingCauldron && station.active && button == 0 && !hasShiftDown() && !dropping) {
+            pendingStir = true
+            dragStartX = x
+            dragStartY = y
+            return true
+        }
         if (canDrag && !hasShiftDown()) {
+            keyGrip = false
+            keyTurn = 0
+            keyHold = false
             hand.dragging = true
             startDrag = true
             aim(x, y)
@@ -212,20 +791,72 @@ class StationFocus(val station: StationInventory) : Screen(station.blockState.bl
     }
 
     override fun mouseReleased(x: Double, y: Double, button: Int): Boolean {
+        movingBook = false
+        if (button == 0 && pendingStir) {
+            pendingStir = false
+            if (!closing) use(0.0, 0.0, false)
+            return true
+        }
+        if (button == 0 && dragSlot >= 0) {
+            val drop = carrying && !closing && game.player?.inventory?.selected == dragSlot
+            dragSlot = -1
+            carrying = false
+            if (drop && y < barY && y > 26) {
+                dropping = true
+                try { mouseClicked(x, y, button) } finally { dropping = false }
+                if (gripButton == button || lifting) return mouseReleased(x, y, button)
+                hand.dragging = false
+            }
+            return true
+        }
+        if (lifting) {
+            lifting = false
+            liftTarget = 0f
+            if (x < centerX) {
+                releaseHold = 0.15
+                use(-0.4, 0.0, false)
+            }
+            return true
+        }
         if (button == gripButton) {
             gripButton = -1
             position = 0
-            send(ToolPayload.RELEASE)
+            if (station !is Alembic) send(ToolPayload.RELEASE)
             return true
         }
-        hand.dragging = false
+        if (!keyGrip) hand.dragging = false
         return super.mouseReleased(x, y, button)
     }
 
     override fun mouseDragged(x: Double, y: Double, button: Int, dx: Double, dy: Double): Boolean {
+        if (book && movingBook) {
+            val limitX = maxOf(0, width)
+            val limitY = maxOf(0, height)
+            bookX = (bookX + dx).roundToInt().coerceIn(-limitX, limitX)
+            bookY = (bookY + dy).roundToInt().coerceIn(-limitY, limitY)
+            return true
+        }
+        if (pendingStir && button == 0 && !closing) {
+            if (abs(x - dragStartX) + abs(y - dragStartY) < 3.0) return true
+            pendingStir = false
+            keyGrip = false
+            startDrag = true
+            hand.dragging = true
+        }
+        if (dragSlot >= 0 && button == 0) { carrying = true; return true }
         if (closing) return false
+        if (lifting) {
+            liftTarget = ((project(8.0, 12.5, 8.0).first - x) * distance / focalLength * 2.2).toFloat().coerceIn(0f, 1f)
+            return true
+        }
         if (gripButton >= 0 && button == gripButton) {
-            stroke(y)
+            if (station is Alembic) {
+                val step = maxOf(7.0, height * 0.035)
+                if (abs(y - valveY) >= step) {
+                    send(ToolPayload.COOLING, if (y < valveY) 1 else -1)
+                    valveY = y
+                }
+            } else stroke(y)
             return true
         }
         if (!hand.dragging) return false
@@ -234,6 +865,7 @@ class StationFocus(val station: StationInventory) : Screen(station.blockState.bl
     }
 
     override fun mouseMoved(x: Double, y: Double) {
+        selectingHook = false
         // Minecraft tracks only the most recently pressed drag button. Resume the held paddle after a right drag.
         if (hand.dragging && gripButton < 0 && !closing) aim(x, y)
     }
@@ -244,8 +876,16 @@ class StationFocus(val station: StationInventory) : Screen(station.blockState.bl
         val pos = station.blockPos
         if (station.isRemoved || level.getBlockEntity(pos) !== station || !player.canInteractWithBlock(pos, 0.0)) return
         val top = station.blockState.getShape(level, pos).max(Direction.Axis.Y)
-        val reach = if (station is Mortar) dx.coerceIn(-0.34, 0.34) else dx
-        val hit = BlockHitResult(Vec3(pos.x + 0.5 + reach, pos.y + top, pos.z + 0.5 + dz), Direction.UP, pos, false)
+        val reach = if (station is Mortar) dx.coerceIn(-0.42, 0.42) * Mortar.SCALE else dx
+        val side = facing.counterClockWise
+        val point = Vec3(pos.x + 0.5 + side.stepX * reach + facing.stepX * dz, pos.y + top,
+            pos.z + 0.5 + side.stepZ * reach + facing.stepZ * dz)
+        val hit = BlockHitResult(point, Direction.UP, pos, false)
+        if (sneak && (station is Mortar || station is DryingRack || station is WoodenHive ||
+                station is TeaKettle && station.roast != null)) {
+            send(ToolPayload.TAKE, ((point.x - pos.x) * 4).toInt().coerceIn(0, 3))
+            return
+        }
         val shift = sneak && player.mainHandItem.isEmpty && !player.isShiftKeyDown
         if (shift) player.connection.send(ServerboundPlayerCommandPacket(player, ServerboundPlayerCommandPacket.Action.PRESS_SHIFT_KEY))
         try {
@@ -265,9 +905,13 @@ class StationFocus(val station: StationInventory) : Screen(station.blockState.bl
         } else {
             caption(graphics, title, 8, 0xffedc274.toInt())
             val help = when (station) {
+                is TeaKettle -> if (pouringDose) null else "kettle_${station.hint}"
                 is Mortar -> if (station[0].isEmpty) "load" else "grind"
                 is DryingRack -> "rack"
                 is WoodenHive -> when {
+                    station.fullness < 5 && !station.open -> "lane"
+                    station.fullness < 5 && !station.hasFlowers -> "flowers"
+                    station.fullness < 5 && station.residents == 0 -> "bees"
                     station[0].isEmpty -> "hive"
                     station.dispensing || station[0].has(RemedyComponents.honey) -> null
                     station.fullness == 5 -> "tap"
@@ -290,14 +934,55 @@ class StationFocus(val station: StationInventory) : Screen(station.blockState.bl
             hearth(graphics, station, mouseX, mouseY)
         }
         if (station is WoodenHive) {
-            val count = Component.translatable("work.rootandremedy.residents", station.residents)
-            graphics.drawString(font, count, 8, 9, 0xffffdc98.toInt())
+            val count = Component.translatable("work.rootandremedy.residents", station.residents, station.capacity)
+            graphics.fill(6, 30, font.width(count) + 16, 45, 0xe021180d.toInt())
+            graphics.drawString(font, count, 11, 34, 0xffffdc98.toInt())
+        }
+        if (station is TeaKettle && !pouringDose) {
+            if (!station.finished && station.roast == null) {
+                val label = if (station.open) "close_lid" else "lift_lid"
+                graphics.fill(width - 78, 7, width - 5, 24, 0xe021180d.toInt())
+                graphics.drawCenteredString(font, Component.translatable("work.rootandremedy.$label"),
+                    width - 42, 11, 0xffffdc98.toInt())
+            }
+            val x = centerX - 52
+            val roast = station.roast
+            val line = if (roast != null) {
+                val end = Roast.BURNT.ticks
+                graphics.fill(x, 46, x + 104, 52, 0xff241b17.toInt())
+                for (stage in Roast.entries) {
+                    val left = x + 1 + 102 * stage.ticks / end
+                    val right = x + 1 + 102 * (stage.next?.ticks ?: end) / end
+                    if (right > left) graphics.fill(left, 47, right - 1, 51, stage.tint or (255 shl 24))
+                }
+                val marker = x + 102 * station.roastTicks / end
+                graphics.fill(marker, 45, marker + 2, 53, -1)
+                val next = roast.next
+                if (next == null) station[0].hoverName else Component.translatable("roast.rootandremedy.progress",
+                    station[0].hoverName, Component.translatable("roast.rootandremedy.${next.item}"),
+                    (next.ticks - station.roastTicks + 19) / 20)
+            } else if (station.running) {
+                val stage = station.steep
+                val progress = stage.progress(station.elapsed)
+                graphics.fill(x, 46, x + 104, 51, 0xc0271b16.toInt())
+                graphics.fill(x + 1, 47, x + 1 + 102 * progress / stage.bitterAt, 50, 0xffdda75e.toInt())
+                graphics.fill(x + 1 + 102 * stage.ticks / stage.bitterAt, 47, x + 103, 50, 0xff75a882.toInt())
+                val marker = x + 102 * progress / stage.bitterAt
+                graphics.fill(marker, 45, marker + 2, 52, -1)
+                Component.literal("${stage.temperature(station.elapsed)} °C  ·  ${(stage.ticks - progress).coerceAtLeast(0) / 2 / 10f}s")
+            } else if (station.finished) Component.translatable("tea.rootandremedy.servings", station.servings)
+            else station.ingredientProgress()
+                ?: station.blend?.let { Component.translatableWithFallback(it.toLanguageKey("tea"), it.path) }
+                ?: if (station.servings > 0) Component.translatable("tea.rootandremedy.quantity", station.servings) else null
+            if (line != null) caption(graphics, line, 34, 0xffffd69c.toInt())
+            if (lifting) caption(graphics, Component.translatable("work.rootandremedy.kettle_release"), height - 43, 0xffffd69c.toInt())
         }
         if (station.actor == player.id) timing(graphics, partial)
         if (station is DryingRack) {
             for (i in 0..3) {
                 val x = centerX + ((i - 1.5) * focalLength / (4 * distance)).toInt()
                 val y = centerY + (height * 0.16).toInt()
+                if (i == hook && (helpOpen || selectingHook)) graphics.fill(x - 9, y + 9, x + 9, y + 11, -1)
                 when {
                     station[i].isEmpty -> graphics.drawCenteredString(font, "+", x, y, 0xffedc274.toInt())
                     station.ready(i) -> {
@@ -320,12 +1005,13 @@ class StationFocus(val station: StationInventory) : Screen(station.blockState.bl
         }
         val message = when {
             station is DryingRack -> {
-                val slot = ((mouseX - centerX) * distance * 4 / focalLength + 2).toInt().coerceIn(0, 3)
+                val slot = if (selectingHook) hook else ((mouseX - centerX) * distance * 4 / focalLength + 2).toInt().coerceIn(0, 3)
                 val hovered = abs(mouseX - centerX) < focalLength * 0.5 / distance &&
                     abs(mouseY - centerY) < height * 0.23
-                if (hovered && !station[slot].isEmpty) {
+                if ((hovered || selectingHook) && !station[slot].isEmpty) {
                     val state = if (station.ready(slot)) "dry" else "drying"
-                    station[slot].hoverName.copy().append(" · ").append(Component.translatable("work.rootandremedy.$state"))
+                    station.teaHint(slot, station.level?.gameTime ?: 0L)
+                        ?: station[slot].hoverName.copy().append(" · ").append(Component.translatable("work.rootandremedy.$state"))
                 } else null
             }
             station is WoodenHive && station.dispensing -> Component.translatable("work.rootandremedy.pouring")
@@ -350,7 +1036,13 @@ class StationFocus(val station: StationInventory) : Screen(station.blockState.bl
                 is BrewingCauldron -> !station.active
                 else -> false
             }
-            caption(graphics, message, if (compact) 22 else height - 42, 0xfff9f4e7.toInt())
+            val tint = when ((message.contents as? TranslatableContents)?.key?.substringAfterLast('.')) {
+                "busy", "early", "locked", "changed", "spoiled", "miss" -> 0xffff9381.toInt()
+                "selected", "finish", "ready", "fueled" -> 0xff92efbe.toInt()
+                "need", "fuel", "choose", "water", "bottles" -> 0xffffd078.toInt()
+                else -> 0xfff9f4e7.toInt()
+            }
+            caption(graphics, message, if (compact) 22 else height - 42, tint)
         }
         for (slot in 0..8) {
             val x = barX + slot * 20
@@ -364,15 +1056,34 @@ class StationFocus(val station: StationInventory) : Screen(station.blockState.bl
                 graphics.renderTooltip(font, stack, mouseX, mouseY)
             }
         }
-        graphics.drawString(font, Component.translatable("work.rootandremedy.exit"), 6, height - 17, 0xffe0cfaf.toInt())
+        val exit = Component.translatable("work.rootandremedy.exit")
+        graphics.drawString(font, exit, 6, if (font.width(exit) + 10 < barX) height - 17 else height - 31, 0xffe0cfaf.toInt())
+        if (helpOpen) {
+            val key = when (station) {
+                is Mortar -> "mortar"
+                is BrewingCauldron -> "pot"
+                is Alembic -> "valve"
+                is DryingRack -> "rack"
+                else -> "use"
+            }
+            caption(graphics, Component.translatable("keys.rootandremedy.$key"), height - 94, -1)
+            caption(graphics, Component.translatable("keys.rootandremedy.common"), height - 81, -1)
+        }
+        if (carrying) graphics.renderItem(player.mainHandItem, mouseX - 8, mouseY - 8)
+        drawBook(graphics, mouseX, mouseY)
         graphics.pose().popPose()
     }
 
+    private var lifting = false
+    private var releaseHold = 0.0
+    private var liftTarget = 0f
+    var kettleLift = 0f
+        private set
     private var gripButton = -1
     private var grabY = 0.0
     private var position = 0
     private var sample = 0
-    var compression = 0f
+    var compression = 1f
         private set
 
     // Project the grip and the logs with the same camera used to aim the paddle.
@@ -468,36 +1179,60 @@ class StationFocus(val station: StationInventory) : Screen(station.blockState.bl
         val gold = 0xfff3c367.toInt()
         val mint = 0xff87e4bb.toInt()
         val red = 0xffff9479.toInt()
-        val key = game.options.keyJump.translatedKeyMessage
         val cue = station.cue
         val age = now - cue + partial
         val challenge = when {
             station is Mortar && !station[0].isEmpty -> Component.translatable("work.rootandremedy.grind_count",
-                station.grind.turns % station.strokesPerStage, station.strokesPerStage, key)
+                station.grind.turns % station.strokesPerStage, station.strokesPerStage)
             station is BrewingCauldron && station.active -> Component.translatable("work.rootandremedy.laps",
-                station.revolutions % 2, key)
+                station.revolutions % 2)
             station is Alembic && station.active && station.target > 0 -> {
+                cooling(graphics, station)
                 val window = station.tolerance.toFloat()
                 val lead = station.target - station.time(now, partial)
                 val half = maxOf(window * 3, 50f)
                 val ratio = window / half
                 track(graphics, (1 - lead / half) / 2, (1 - ratio) / 2, (1 + ratio) / 2, mint)
-                val prompt = if (station.collecting) "cut_end" else "cut_start"
+                val prompt = when {
+                    abs(lead) <= window -> if (station.collecting) "bottle_now" else "open_now"
+                    station.collecting -> "cut_end"
+                    else -> "cut_start"
+                }
                 caption(graphics, Component.translatable("work.rootandremedy.$prompt"), 35, mint)
                 return
             }
             else -> return
         }
         when {
-            cue >= 0 && !Pressure.expired(cue, now) -> {
-                val start = Pressure.start(cue)
-                val length = Pressure.SWEEP.toFloat()
-                val ready = Pressure.hit(cue, now)
-                track(graphics, age / length, start / length, (start + Pressure.WIDTH) / length, mint)
-                val prompt = if (ready) "press" else "wait"
-                caption(graphics, Component.translatable("work.rootandremedy.$prompt", key), 35, if (ready) mint else gold)
+            cue >= 0 && !Pressure.expired(cue, now, station.pressureGrace) -> {
+                val grinding = station is Mortar
+                val scale = if (grinding) Mortar.SCALE else 1.0
+                val radius = Pressure.radius(cue, grinding) * scale * 16
+                val angle = Pressure.angle(cue)
+                val (x, y) = project(8 + cos(angle) * radius, (if (grinding) 0.29 * scale else 0.87) * 16,
+                    8 + sin(angle) * radius)
+                val inside = hand.dragging && Pressure.inside(cue, grinding, hand.targetX, hand.targetZ)
+                val ready = Pressure.hit(cue, now, station.pressureGrace)
+                val color = if (!ready) 0xffdbd3c6.toInt() else if (contrast) -1 else if (inside) mint else gold
+                val cx = x.roundToInt()
+                val cy = y.roundToInt()
+                val span = if (inside) 2 else 5
+                graphics.fill(cx - span - 1, cy - 2, cx + span + 2, cy + 3, 0xff1c1511.toInt())
+                graphics.fill(cx - span, cy - 1, cx + span + 1, cy + 2, color)
+                if (!inside) graphics.fill(cx - 1, cy - span, cx + 2, cy + span + 1, color)
+                val duration = Pressure.start(cue) + Pressure.WIDTH + station.pressureGrace
+                val remaining = (duration - age) / duration
+                for (i in 0 until 24) {
+                    val a = i * PI / 12
+                    val u = (cx + sin(a) * 15).roundToInt()
+                    val v = (cy - cos(a) * 15).roundToInt()
+                    graphics.fill(u - 2, v - 2, u + 2, v + 2, 0xc0201814.toInt())
+                    if (i < remaining * 24) graphics.fill(u - 1, v - 1, u + 1, v + 1, color)
+                }
+                val prompt = if (inside && !ready) "steady" else if (inside) "hold" else if (grinding) "press_herbs" else "skim"
+                caption(graphics, Component.translatable("work.rootandremedy.$prompt"), 35, color)
             }
-            cue >= 0 && age <= 30 -> caption(graphics, Component.translatable("work.rootandremedy.miss"), 35, red)
+            cue >= 0 && age <= 30 + station.pressureGrace -> caption(graphics, Component.translatable("work.rootandremedy.miss"), 35, red)
             now - station.judgmentAt in 0..15 -> {
                 val success = station.hitCue
                 val result = if (success) "hit" else "miss"
@@ -505,8 +1240,28 @@ class StationFocus(val station: StationInventory) : Screen(station.blockState.bl
             }
             station is Mortar && station.grind.turns >= station.strokesPerStage * 3 ->
                 caption(graphics, Component.translatable("grind.rootandremedy.2"), 35, mint)
-            else -> caption(graphics, challenge, 35, gold)
+            else -> caption(graphics, challenge, 35, 0xffedc274.toInt())
         }
+    }
+
+    private fun cooling(graphics: GuiGraphics, still: Alembic) {
+        val x = width - 40
+        val y = height / 2
+        val matched = still.cooling == still.coolingTarget
+        val color = if (matched) 0xff87e4bb.toInt() else 0xffffc570.toInt()
+        graphics.fill(x - 34, y - 43, x + 34, y + 45, 0xdd261b16.toInt())
+        graphics.drawCenteredString(font, Component.translatable("work.rootandremedy.cooling"), x, y - 39, color)
+        for (i in 1..5) {
+            val row = y + (3 - i) * 10
+            if (i == still.coolingTarget) graphics.fill(x - 17, row - 4, x + 17, row + 4, 0xff65cba6.toInt())
+            graphics.fill(x - 14, row - 2, x + 14, row + 2, if (i <= still.cooling) 0xff599fd0.toInt() else 0xff62483f.toInt())
+            if (i == still.cooling) {
+                graphics.fill(x - 21, row - 2, x - 12, row + 2, -1)
+                graphics.fill(x + 12, row - 2, x + 21, row + 2, -1)
+            }
+        }
+        graphics.drawCenteredString(font, Component.translatable("work.rootandremedy.valve",
+            still.cooling, still.coolingTarget), x, y + 30, color)
     }
 
     private fun track(graphics: GuiGraphics, progress: Float, start: Float, end: Float, color: Int) {
@@ -529,6 +1284,10 @@ class StationFocus(val station: StationInventory) : Screen(station.blockState.bl
             graphics.fill(cap, 48, cap + 4, 55, 0xffce9458.toInt())
             graphics.fill(cap + 1, 50, cap + 3, 52, 0xff754734.toInt())
         }
+        // Bracket the target so its limits remain readable without relying on colour.
+        for (edge in listOf(x(start), x(end))) {
+            graphics.fill(edge - 1, 47, edge + 1, 56, 0xfffff3d7.toInt())
+        }
         val inside = progress >= start && progress < end
         graphics.fill(marker - 2, 45, marker + 3, 58, 0xff241508.toInt())
         graphics.fill(marker - 1, 46, marker + 2, 57, if (inside) color else 0xfffff3d7.toInt())
@@ -546,8 +1305,8 @@ class StationFocus(val station: StationInventory) : Screen(station.blockState.bl
         val pose = graphics.pose()
         pose.pushPose()
         pose.translate(centerX.toFloat(), y.toFloat(), 0f)
-        graphics.fill(-half, -2, half, 10, 0xad140d08.toInt())
-        graphics.drawCenteredString(font, label, 0, 0, color)
+        graphics.fill(-half, -2, half, 10, if (contrast) 0xff080808.toInt() else 0xd4140d08.toInt())
+        graphics.drawCenteredString(font, label, 0, 0, if (contrast) -1 else color)
         pose.popPose()
     }
 }

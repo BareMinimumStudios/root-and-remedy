@@ -1,0 +1,16 @@
+{
+  "variants": {
+    "age=0": {
+      "model": "rootandremedy:block/tea_leaf_0"
+    },
+    "age=1": {
+      "model": "rootandremedy:block/tea_leaf_1"
+    },
+    "age=2": {
+      "model": "rootandremedy:block/tea_leaf_2"
+    },
+    "age=3": {
+      "model": "rootandremedy:block/tea_leaf"
+    }
+  }
+}

@@ -1,0 +1,144 @@
+{
+  "parent": "minecraft:block/block",
+  "render_type": "minecraft:cutout",
+  "ambientocclusion": false,
+  "textures": {
+    "details": "rootandremedy:block/teaware/tableware",
+    "shell": "rootandremedy:block/teaware/tea_glass",
+    "particle": "#shell"
+  },
+  "elements": [
+    {
+      "from": [
+        6,
+        0,
+        6
+      ],
+      "to": [
+        10,
+        1,
+        10
+      ],
+      "faces": {
+        "north": {
+          "texture": "#shell",
+          "uv": [
+            4,
+            8,
+            8,
+            9
+          ]
+        },
+        "south": {
+          "texture": "#shell",
+          "uv": [
+            4,
+            8,
+            8,
+            9
+          ]
+        },
+        "east": {
+          "texture": "#shell",
+          "uv": [
+            4,
+            8,
+            8,
+            9
+          ]
+        },
+        "west": {
+          "texture": "#shell",
+          "uv": [
+            4,
+            8,
+            8,
+            9
+          ]
+        },
+        "up": {
+          "texture": "#shell",
+          "uv": [
+            4,
+            5,
+            8,
+            9
+          ]
+        },
+        "down": {
+          "texture": "#shell",
+          "uv": [
+            4,
+            5,
+            8,
+            9
+          ]
+        }
+      }
+    },
+    {
+      "from": [
+        11,
+        1.5,
+        8
+      ],
+      "to": [
+        13.45,
+        5.5,
+        8
+      ],
+      "faces": {
+        "south": {
+          "texture": "#details",
+          "uv": [
+            9,
+            0,
+            12,
+            4
+          ]
+        },
+        "north": {
+          "texture": "#details",
+          "uv": [
+            12,
+            0,
+            9,
+            4
+          ]
+        }
+      }
+    },
+    {
+      "from": [
+        4,
+        6.04,
+        7
+      ],
+      "to": [
+        5.5,
+        6.04,
+        9
+      ],
+      "faces": {
+        "up": {
+          "texture": "#shell",
+          "uv": [
+            13,
+            7,
+            16,
+            10
+          ]
+        },
+        "down": {
+          "texture": "#shell",
+          "uv": [
+            13,
+            7,
+            16,
+            10
+          ]
+        }
+      }
+    }
+  ]
+}

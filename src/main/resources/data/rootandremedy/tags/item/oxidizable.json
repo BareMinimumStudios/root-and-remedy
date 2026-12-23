@@ -1,0 +1,11 @@
+{
+  "replace": false,
+  "values": [
+    "#c:herbs/tea_leaf",
+    "rootandremedy:oolong_leaves",
+    {
+      "id": "herbalbrews:dried_green_tea",
+      "required": false
+    }
+  ]
+}

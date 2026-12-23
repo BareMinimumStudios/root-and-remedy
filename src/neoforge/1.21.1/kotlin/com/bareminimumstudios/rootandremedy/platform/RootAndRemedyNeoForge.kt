@@ -4,6 +4,7 @@ import com.bareminimumstudios.rootandremedy.MOD_ID
 import com.bareminimumstudios.rootandremedy.RemedyCommands
 import com.bareminimumstudios.rootandremedy.RootAndRemedy
 import com.bareminimumstudios.rootandremedy.apothecary.BrewRecipe
+import com.bareminimumstudios.rootandremedy.apothecary.Caffeinated
 import com.bareminimumstudios.rootandremedy.apothecary.Medicine
 import com.bareminimumstudios.rootandremedy.apothecary.RemedyComponents
 import com.bareminimumstudios.rootandremedy.compat.BrewingRestrictions
@@ -14,12 +15,17 @@ import com.bareminimumstudios.rootandremedy.remedyId
 import com.bareminimumstudios.rootandremedy.station.HoneyVariety
 import com.bareminimumstudios.rootandremedy.station.IngredientProperties
 import com.bareminimumstudios.rootandremedy.station.PreparationStations
+import com.bareminimumstudios.rootandremedy.station.RemedyDisplayBlock
+import com.bareminimumstudios.rootandremedy.station.TeaBlend
 import com.bareminimumstudios.rootandremedy.station.ToolPayload
 import java.util.function.Supplier
 import net.minecraft.core.registries.Registries
 import net.minecraft.server.level.ServerPlayer
 import net.minecraft.world.InteractionResult
 import net.minecraft.world.item.BlockItem
+import net.minecraft.network.chat.Component
+import net.minecraft.world.item.CreativeModeTab
+import net.minecraft.world.item.ItemStack
 import net.minecraft.world.item.CreativeModeTabs
 import net.minecraft.world.item.Item
 import net.minecraft.world.level.block.Blocks
@@ -65,14 +71,23 @@ class RootAndRemedyNeoForge(bus: IEventBus, container: ModContainer) {
         placements.register(bus)
         val blocks = DeferredRegister.create(Registries.BLOCK, MOD_ID)
         val items = DeferredRegister.create(Registries.ITEM, MOD_ID)
-        Medicine.kinds.forEach { kind -> items.register(kind, Supplier { Medicine(kind) }) }
+        val effects = DeferredRegister.create(Registries.MOB_EFFECT, MOD_ID)
+        effects.register("caffeinated", Supplier { Caffeinated() })
+        effects.register(bus)
+        items.register("tea_leaf", Supplier { Item(Item.Properties()) })
+        TeaBlend.ingredients.forEach { name -> items.register(name, Supplier { Item(Item.Properties()) }) }
+        Medicine.kinds.forEach { kind ->
+            val display = blocks.register(kind, Supplier { RemedyDisplayBlock() })
+            items.register(kind, Supplier { Medicine(kind, display.get()) })
+        }
         NeoForge.EVENT_BUS.addListener { event: AddReloadListenerEvent ->
+            event.addListener(TeaBlend.Loader())
             event.addListener(BrewRecipe.Loader())
             event.addListener(HoneyVariety.Loader())
         }
         PreparationStations.blocks.forEach { (name, create) ->
             val block = blocks.register(name, Supplier { create() })
-            items.register(name, Supplier { BlockItem(block.get(), Item.Properties()) })
+            items.register(name, Supplier { PreparationStations.item(name, block.get()) })
         }
         val entities = DeferredRegister.create(Registries.BLOCK_ENTITY_TYPE, MOD_ID)
         PreparationStations.entities.forEach { (name, create) -> entities.register(name, Supplier { create() }) }
@@ -80,18 +95,26 @@ class RootAndRemedyNeoForge(bus: IEventBus, container: ModContainer) {
         NeoForge.EVENT_BUS.addListener { event: AddReloadListenerEvent -> event.addListener(IngredientProperties.Loader()) }
         val emptyPot = Supplier { Blocks.FLOWER_POT as FlowerPotBlock }
         for (name in Herbs.species) {
-            val herb = blocks.register(name, Supplier { Herbs.crop() })
-            items.register(name, Supplier { BlockItem(herb.get(), Item.Properties()) })
+            val herb = blocks.register(name, Supplier { Herbs.crop(name) })
+            items.register(Herbs.plantingItem(name), Supplier { BlockItem(herb.get(), Item.Properties()) })
             blocks.register("potted_$name", Supplier { FlowerPotBlock(emptyPot, herb, Herbs.potProperties()) })
         }
         blocks.register(bus)
         items.register(bus)
+        val tabs = DeferredRegister.create(Registries.CREATIVE_MODE_TAB, MOD_ID)
+        tabs.register("main", Supplier { CreativeModeTab.builder()
+            .title(Component.translatable("itemGroup.rootandremedy"))
+            .icon { ItemStack(PreparationStations.block("brewing_cauldron")) }
+            .displayItems { _, output -> GuidePayload.populate(output) }.build() })
+        tabs.register(bus)
         bus.addListener { event: BuildCreativeModeTabContentsEvent ->
             if (event.tabKey == CreativeModeTabs.FUNCTIONAL_BLOCKS) {
                 PreparationStations.blocks.keys.forEach { event.accept(PreparationStations.block(it)) }
             }
             if (event.tabKey == CreativeModeTabs.NATURAL_BLOCKS) {
-                Herbs.species.forEach { event.accept(Herbs.block(it)) }
+                if (!Herbs.usePartner("tea_leaf")) event.accept(Herbs.ingredient("tea_leaf"))
+                TeaBlend.ingredients.forEach { event.accept(Medicine.item(it)) }
+                Herbs.species.filterNot(Herbs::usePartner).forEach { event.accept(Herbs.block(it)) }
             }
         }
         val components = DeferredRegister.create(Registries.DATA_COMPONENT_TYPE, MOD_ID)

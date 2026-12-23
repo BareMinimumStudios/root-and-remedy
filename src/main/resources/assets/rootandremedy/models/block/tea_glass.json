@@ -1,0 +1,112 @@
+{
+  "parent": "minecraft:block/block",
+  "render_type": "minecraft:cutout",
+  "ambientocclusion": false,
+  "textures": {
+    "details": "rootandremedy:block/teaware/tableware",
+    "shell": "rootandremedy:block/teaware/tea_glass",
+    "particle": "#shell"
+  },
+  "elements": [
+    {
+      "from": [
+        6.5,
+        0,
+        6.5
+      ],
+      "to": [
+        9.5,
+        0.48,
+        9.5
+      ],
+      "faces": {
+        "north": {
+          "texture": "#shell",
+          "uv": [
+            4,
+            8,
+            8,
+            9
+          ]
+        },
+        "south": {
+          "texture": "#shell",
+          "uv": [
+            4,
+            8,
+            8,
+            9
+          ]
+        },
+        "east": {
+          "texture": "#shell",
+          "uv": [
+            4,
+            8,
+            8,
+            9
+          ]
+        },
+        "west": {
+          "texture": "#shell",
+          "uv": [
+            4,
+            8,
+            8,
+            9
+          ]
+        },
+        "up": {
+          "texture": "#shell",
+          "uv": [
+            4,
+            5,
+            8,
+            9
+          ]
+        },
+        "down": {
+          "texture": "#shell",
+          "uv": [
+            4,
+            5,
+            8,
+            9
+          ]
+        }
+      }
+    },
+    {
+      "from": [
+        9.9,
+        1,
+        8
+      ],
+      "to": [
+        11.700000000000001,
+        4,
+        8
+      ],
+      "faces": {
+        "south": {
+          "texture": "#details",
+          "uv": [
+            6,
+            0,
+            8,
+            3
+          ]
+        },
+        "north": {
+          "texture": "#details",
+          "uv": [
+            8,
+            0,
+            6,
+            3
+          ]
+        }
+      }
+    }
+  ]
+}

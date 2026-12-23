@@ -1,0 +1,6 @@
+{
+  "type": "neoforge:add_features",
+  "biomes": "#rootandremedy:has_herb/hibiscus",
+  "features": "rootandremedy:patch_hibiscus",
+  "step": "vegetal_decoration"
+}

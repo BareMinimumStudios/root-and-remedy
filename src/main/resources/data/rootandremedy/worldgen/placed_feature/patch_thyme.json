@@ -2,11 +2,12 @@
   "feature": "rootandremedy:patch_thyme",
   "placement": [
     {
-      "type": "rootandremedy:wild_herbs"
+      "type": "rootandremedy:wild_herbs",
+      "species": "thyme"
     },
     {
       "type": "minecraft:rarity_filter",
-      "chance": 7
+      "chance": 6
     },
     {
       "type": "minecraft:in_square"

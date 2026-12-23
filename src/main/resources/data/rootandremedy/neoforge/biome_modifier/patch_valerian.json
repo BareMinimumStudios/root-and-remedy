@@ -1,0 +1,6 @@
+{
+  "type": "neoforge:add_features",
+  "biomes": "#rootandremedy:has_herb/valerian",
+  "features": "rootandremedy:patch_valerian",
+  "step": "vegetal_decoration"
+}

@@ -1,0 +1,53 @@
+{
+  "parent": "minecraft:item/generated",
+  "textures": {
+    "layer0": "rootandremedy:item/herb/ginger"
+  },
+  "overrides": [
+    {
+      "predicate": {
+        "rootandremedy:dried": 1
+      },
+      "model": "rootandremedy:item/dried/ginger"
+    },
+    {
+      "predicate": {
+        "rootandremedy:ground": 0.25
+      },
+      "model": "rootandremedy:item/ground/ginger_coarse"
+    },
+    {
+      "predicate": {
+        "rootandremedy:ground": 0.25,
+        "rootandremedy:dried": 1
+      },
+      "model": "rootandremedy:item/ground/ginger_coarse_dried"
+    },
+    {
+      "predicate": {
+        "rootandremedy:ground": 0.5
+      },
+      "model": "rootandremedy:item/ground/ginger_medium"
+    },
+    {
+      "predicate": {
+        "rootandremedy:ground": 0.5,
+        "rootandremedy:dried": 1
+      },
+      "model": "rootandremedy:item/ground/ginger_medium_dried"
+    },
+    {
+      "predicate": {
+        "rootandremedy:ground": 0.75
+      },
+      "model": "rootandremedy:item/ground/ginger_fine"
+    },
+    {
+      "predicate": {
+        "rootandremedy:ground": 0.75,
+        "rootandremedy:dried": 1
+      },
+      "model": "rootandremedy:item/ground/ginger_fine_dried"
+    }
+  ]
+}

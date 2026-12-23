@@ -12,9 +12,9 @@
     "iron": "minecraft:block/iron_block",
     "steel": "minecraft:block/netherite_block",
     "pipe": "minecraft:block/cut_copper",
-    "elbow": "minecraft:block/copper_bulb",
+    "elbow": "minecraft:block/cut_copper",
     "socket": "minecraft:block/chiseled_copper",
-    "lip": "minecraft:block/copper_door_bottom"
+    "lip": "minecraft:block/cut_copper"
   },
   "elements": [
     {
@@ -22,12 +22,12 @@
       "from": [3,9.96,16],
       "to": [5,12.24,16.5],
       "faces": {
-        "north": {"uv":[0,10,5,16],"texture":"#socket"},
-        "east": {"uv":[0,10,5,16],"texture":"#lip"},
-        "south": {"uv":[0,0,8,8],"texture":"#socket"},
-        "west": {"uv":[0,10,5,16],"texture":"#lip"},
-        "up": {"uv":[0,0,8,8],"texture":"#pipe"},
-        "down": {"uv":[4,3,7,7],"texture":"#elbow"}
+        "north": {"uv":[0,0,5,5],"texture":"#socket"},
+        "east": {"uv":[0,0,1,4],"texture":"#lip"},
+        "south": {"uv":[0,0,5,5],"texture":"#socket"},
+        "west": {"uv":[0,0,1,4],"texture":"#lip"},
+        "up": {"uv":[0,0,3,1],"texture":"#pipe"},
+        "down": {"uv":[0,0,3,1],"texture":"#elbow"}
       }
     },
     {
@@ -35,12 +35,12 @@
       "from": [3.4,10.6,16.5],
       "to": [4.6,11.6,18.8],
       "faces": {
-        "north": {"uv":[0,0,4,4],"texture":"#pipe"},
-        "east": {"uv":[2,12,8,16],"texture":"#lip"},
-        "south": {"uv":[0,0,4,4],"texture":"#pipe"},
-        "west": {"uv":[2,12,8,16],"texture":"#lip"},
-        "up": {"uv":[0,1,4,7],"texture":"#lip"},
-        "down": {"uv":[4,3,7,7],"texture":"#elbow"}
+        "north": {"uv":[0,0,2,2],"texture":"#pipe"},
+        "east": {"uv":[0,6,4,8],"texture":"#lip"},
+        "south": {"uv":[0,6,2,8],"texture":"#pipe"},
+        "west": {"uv":[0,6,4,8],"texture":"#lip"},
+        "up": {"uv":[0,0,2,4],"texture":"#lip"},
+        "down": {"uv":[0,0,2,4],"texture":"#elbow"}
       }
     },
     {
@@ -48,12 +48,12 @@
       "from": [3.3,10.0,18.8],
       "to": [4.7,11.7,20.2],
       "faces": {
-        "north": {"uv":[0,10,5,16],"texture":"#lip"},
-        "east": {"uv":[10,10,16,16],"texture":"#socket"},
-        "south": {"uv":[0,10,5,16],"texture":"#lip"},
-        "west": {"uv":[10,10,16,16],"texture":"#socket"},
-        "up": {"uv":[0,0,4,4],"texture":"#pipe"},
-        "down": {"uv":[4,3,7,7],"texture":"#elbow"}
+        "north": {"uv":[0,0,2,3],"texture":"#lip"},
+        "east": {"uv":[0,5,2,8],"texture":"#socket"},
+        "south": {"uv":[0,5,2,8],"texture":"#lip"},
+        "west": {"uv":[0,5,2,8],"texture":"#socket"},
+        "up": {"uv":[0,0,2,2],"texture":"#pipe"},
+        "down": {"uv":[0,0,2,2],"texture":"#elbow"}
       }
     },
     {
@@ -310,5 +310,6 @@
     }
   },
   "mcmodels": "6b53ac7bb10f6ed9a4b21181a2230651",
-  "render_type": "minecraft:cutout"
+  "render_type": "minecraft:cutout",
+  "ambientocclusion": false
 }

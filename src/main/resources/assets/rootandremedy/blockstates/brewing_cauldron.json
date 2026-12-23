@@ -1,7 +1,20 @@
 {
   "variants": {
-    "": {
-      "model": "rootandremedy:block/brewing_cauldron"
+    "facing=south": {
+      "model": "rootandremedy:block/brewing_cauldron",
+      "y": 0
+    },
+    "facing=west": {
+      "model": "rootandremedy:block/brewing_cauldron",
+      "y": 90
+    },
+    "facing=north": {
+      "model": "rootandremedy:block/brewing_cauldron",
+      "y": 180
+    },
+    "facing=east": {
+      "model": "rootandremedy:block/brewing_cauldron",
+      "y": 270
     }
   }
 }

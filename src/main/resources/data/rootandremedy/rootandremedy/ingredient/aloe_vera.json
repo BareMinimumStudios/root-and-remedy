@@ -1,0 +1,8 @@
+{
+  "ingredient": {
+    "tag": "c:herbs/aloe_vera"
+  },
+  "dry_ticks": 2500,
+  "strokes_per_stage": 4,
+  "priority": 10
+}

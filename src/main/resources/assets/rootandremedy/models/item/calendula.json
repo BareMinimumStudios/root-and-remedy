@@ -1,6 +1,53 @@
 {
   "parent": "minecraft:item/generated",
   "textures": {
-    "layer0": "minecraft:block/orange_tulip"
-  }
+    "layer0": "rootandremedy:item/herb/calendula"
+  },
+  "overrides": [
+    {
+      "predicate": {
+        "rootandremedy:dried": 1
+      },
+      "model": "rootandremedy:item/dried/calendula"
+    },
+    {
+      "predicate": {
+        "rootandremedy:ground": 0.25
+      },
+      "model": "rootandremedy:item/ground/calendula_coarse"
+    },
+    {
+      "predicate": {
+        "rootandremedy:ground": 0.25,
+        "rootandremedy:dried": 1
+      },
+      "model": "rootandremedy:item/ground/calendula_coarse_dried"
+    },
+    {
+      "predicate": {
+        "rootandremedy:ground": 0.5
+      },
+      "model": "rootandremedy:item/ground/calendula_medium"
+    },
+    {
+      "predicate": {
+        "rootandremedy:ground": 0.5,
+        "rootandremedy:dried": 1
+      },
+      "model": "rootandremedy:item/ground/calendula_medium_dried"
+    },
+    {
+      "predicate": {
+        "rootandremedy:ground": 0.75
+      },
+      "model": "rootandremedy:item/ground/calendula_fine"
+    },
+    {
+      "predicate": {
+        "rootandremedy:ground": 0.75,
+        "rootandremedy:dried": 1
+      },
+      "model": "rootandremedy:item/ground/calendula_fine_dried"
+    }
+  ]
 }

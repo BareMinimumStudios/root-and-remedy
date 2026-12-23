@@ -1,45 +1,45 @@
 # Changelog
 
-## [Unreleased]
+## [0.1.0-alpha.1]
 
-### Added
+**Root & Remedy for Minecraft 1.21.1 · Fabric and NeoForge**
 
-- Craft a Mushroom Log Hive or Raised Birch Hive from a Wooden Hive. Bees fly from a recessed entrance at the back. A handle above the window opens the tap.
-- Listen for the grind of the pestle, the click of a rack hook, the campfire, bubbling mixtures, valve clicks and the changing pitch as honey fills a jar. The bellows sit beside the fire.
-- Click the campfire under the cauldron with coal or charcoal. Drag the bellows down to raise the heat or lift to cool. Right-drag while holding the paddle. Fuel carries over to your next batch.
-- A thermometer marks the target temperature. The result panel shows grade, accuracy, earned XP and remaining doses.
-- Up to three resident bees take different flights from the rear landing board.
-- The paddle leaves a wake, and each bundle of herbs settles on its own hook. Watch colored streams taper into a final drop as bottles fill.
-- Time your pressure and distillation cuts with a moving marker. The pestle leans as you change direction and presses down on a successful cue.
-- Thin glass and shaded liquids make fill levels easier to see. Watch the distillate pass through the alembic into the receiver, or draw honey into an open jar beneath the thatched hive.
-- Honey jars have tied cloth covers. Other preparations have fitted corks. All eight have flat inventory icons. Temperatures display in °C. Moving dots under rack hooks turn into checkmarks as herbs dry.
-- The camera moves over each placed station, keeping the surrounding workshop in view. Select hotbar items directly and press Esc to leave. FOV Effects adjusts the zoom.
-- The enlarged mortar holds ingredients inside a recessed bowl. Drag the pestle in a continuous arc to grind herbs.
-- Watch herbs drop into the cauldron, follow the stirrer and sink. A stage indicator shows when to stir. Drag the paddle in full circles. Press Jump on cue while grinding or stirring to protect your score.
-- The wooden hive has a thatched roof, a honey gauge and a tap that fills a jar over 4½ seconds. Copper fittings and weathered handles mark the valves.
-- Brew Clear Sight at level 20 and Wayfarer’s Tonic at 25. Later unlocks include Miner’s Remedy, Highstep, Cavern Sight and Undertow.
-- Check the next unlock with `/rootandremedy mastery`. Recipe guides flag delicate stages and lower scorch limits.
-- Strict mode can optionally prevent players from drinking or throwing restricted potions and using selected modded consumables.
-- Pick up common ingredients to unlock the five workstation recipes in the vanilla recipe book.
-- Root & Remedy runs on Minecraft 1.21.1 with Fabric or NeoForge.
-- Gather twelve regional herbs, grow them on farmland or keep them in pots. Most regrow after picking. Dig up ginseng to harvest its roots.
-- Dry four ingredients at a time and grind flowers, leaves and roots by hand in the mortar.
-- Brew tonics, salves, antidotes and oils in the cauldron. Manage the flame, stir and add each ingredient on cue. Chimes mark the timing windows. Neglecting the mixture limits its quality.
-- Distill spirits and finish tinctures at the alembic. The opening and collection cuts both affect purity.
-- Collect ten varieties of honey. Nearby flowers, biomes and competing wooden hives shape production.
-- Coat weapons with seven oils or dip arrows in incendiary oil. Quality determines how many charges you get.
-- Check progression with `/rootandremedy mastery`. Use `/rootandremedy recipes` for ingredients and timing, or browse the server's guide in EMI, JEI or REI.
-- Enable partner recipes for Herbal Brews, Farmer's Delight, Mama's Herbs and Harvest and Floral Tonics and Tinctures. Brewing stand and enchantment restrictions are opt-in.
-- Tune the server with Fzzy Config and datapacks. Build scripts verify both jars and stage them with SHA-256 checksums.
+Grow a garden, dry your first harvest and brew at the workbench. Press **R** at a station to open the floating recipe book. It shows what you have, what you’re missing and which recipes you’ll unlock next. Drag ingredients straight from your hotbar to get started.
 
-### Fixed
+### From the garden to the table
 
-- Prepared herbs can no longer turn back into fresh plants through soil or flower pots.
-- Rocking the pestle between two spots costs accuracy. Repeatedly rushing a stir or leaving a stage cold caps quality at Crude and prevents mastery XP.
-- Hive surveys reuse loaded chunks. Station timers save progress without triggering comparator checks, and cauldrons keep dose and scoring data server-side.
-- Strict brewing now covers the three Turtle Master potions that grant Resistance.
-- A player taking over an idle cauldron now uses their own batch limit. Choosing a recipe or collecting a dose renews the reservation.
-- Wildflower and Meadow Honey now work in general honey recipes and the alembic. Honey stability rounds temperature changes to the nearest tenth of a degree.
-- Reconnecting no longer clears the shared medicine cooldown. Custom instant effects apply once. Incompatible dose fields now report the recipe ID on reload.
-- Batch selection skips sizes that no unlocked recipe can make. Poor and Crude batches give usable doses without mastery XP.
-- Recipe guides show timing tolerances. Datapacks can set different limits for scorching, missed stirs and spoilage at each stage.
+- Grow 22 crops with distinct habitats, growth stages and processing times. Take cuttings from tea plants and pulp coffee cherries for beans.
+- Hang up to four ingredients on a drying rack. Pick tea leaves early for green tea, wait for copper edges for oolong or let them darken for black tea. Grind herbs with the pestle and watch their texture change.
+- Brew over a campfire, fire, magma block or compatible stove. One water bottle makes one serving. A bucket makes three and needs three times the ingredients. Everyday teas have no status effects. Medicinal blends need extra ingredients and mastery.
+- Roast beans in a dry kettle. Light, medium and dark roasts trade mining speed against duration. Milk and sugar preserve the roast.
+- Serve hibiscus, rooibos and berry blends from a pitcher. Carry up to three servings in a stoneware teapot or place three matching drinks together to complete a table setting.
+
+### At the apothecary
+
+- Choose a recipe at the filled cauldron, work the bellows and stir with the mouse. Manage cooling and time your cuts at the alembic to finish tinctures.
+- Press oil from crushed seeds and recover wax from honeycomb for salves. Apply weapon oils from your inventory and get the empty bottle back.
+- Check your next unlock with `/rootandremedy mastery`. Preview locked recipes without losing your bookmark. Place up to three remedies together on a counter.
+- Leave room for the two-block-wide alembic and support the cauldron underneath and one block forward.
+
+### In the apiary
+
+- Choose a wooden, mushroom log or raised birch hive. Leave two blocks of height and an open flight path behind it. Plant nearby flowers and attract real bees, raise a new colony or guide a bee over with a flower.
+- Collect ten varieties of honey. Watch the window fill as the colony grows. Hives hold six bees by default, and smaller colonies produce honey more slowly.
+
+### Fixes since preview builds
+
+- Repeated portions of the same leaf keep their tea identity. Partially filled batches can be topped up after reloading.
+- Prepared herbs can no longer be replanted as fresh crops. Repeating tiny pestle movements costs accuracy.
+- Brewing reservations survive saves. A new brewer uses their own batch limits, and reconnecting preserves the medicine cooldown.
+- Strict brewing covers Turtle Master variants. Hive surveys reuse loaded chunks, and station timers retain progress across saves.
+
+### Installation and pack settings
+
+Install the matching jar on the client and server with Java 21.
+
+- **Fabric** requires Fabric API, Fabric Language Kotlin and Fzzy Config.
+- **NeoForge** requires Kotlin for Forge and Fzzy Config.
+
+Back up preview worlds before updating. Existing roasted beans count as medium roast. Use the kettle for new roasts.
+
+Server owners can tune mastery, brewing restrictions, combat, crop growth, bee size and hive capacity (3–20) in `config/rootandremedy/config.json5`. Root & Remedy beans take priority by default. Datapacks can define brews and honey varieties. Balance values may change during alpha.

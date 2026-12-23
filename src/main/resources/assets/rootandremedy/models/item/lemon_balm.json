@@ -1,0 +1,53 @@
+{
+  "parent": "minecraft:item/generated",
+  "textures": {
+    "layer0": "rootandremedy:item/herb/lemon_balm"
+  },
+  "overrides": [
+    {
+      "predicate": {
+        "rootandremedy:dried": 1
+      },
+      "model": "rootandremedy:item/dried/lemon_balm"
+    },
+    {
+      "predicate": {
+        "rootandremedy:ground": 0.25
+      },
+      "model": "rootandremedy:item/ground/lemon_balm_coarse"
+    },
+    {
+      "predicate": {
+        "rootandremedy:ground": 0.25,
+        "rootandremedy:dried": 1
+      },
+      "model": "rootandremedy:item/ground/lemon_balm_coarse_dried"
+    },
+    {
+      "predicate": {
+        "rootandremedy:ground": 0.5
+      },
+      "model": "rootandremedy:item/ground/lemon_balm_medium"
+    },
+    {
+      "predicate": {
+        "rootandremedy:ground": 0.5,
+        "rootandremedy:dried": 1
+      },
+      "model": "rootandremedy:item/ground/lemon_balm_medium_dried"
+    },
+    {
+      "predicate": {
+        "rootandremedy:ground": 0.75
+      },
+      "model": "rootandremedy:item/ground/lemon_balm_fine"
+    },
+    {
+      "predicate": {
+        "rootandremedy:ground": 0.75,
+        "rootandremedy:dried": 1
+      },
+      "model": "rootandremedy:item/ground/lemon_balm_fine_dried"
+    }
+  ]
+}

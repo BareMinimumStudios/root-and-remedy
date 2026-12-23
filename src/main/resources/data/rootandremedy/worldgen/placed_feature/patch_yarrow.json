@@ -2,11 +2,12 @@
   "feature": "rootandremedy:patch_yarrow",
   "placement": [
     {
-      "type": "rootandremedy:wild_herbs"
+      "type": "rootandremedy:wild_herbs",
+      "species": "yarrow"
     },
     {
       "type": "minecraft:rarity_filter",
-      "chance": 7
+      "chance": 5
     },
     {
       "type": "minecraft:in_square"

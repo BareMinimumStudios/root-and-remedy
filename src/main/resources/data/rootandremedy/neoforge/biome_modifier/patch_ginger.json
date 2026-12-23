@@ -1,0 +1,6 @@
+{
+  "type": "neoforge:add_features",
+  "biomes": "#rootandremedy:has_herb/ginger",
+  "features": "rootandremedy:patch_ginger",
+  "step": "vegetal_decoration"
+}

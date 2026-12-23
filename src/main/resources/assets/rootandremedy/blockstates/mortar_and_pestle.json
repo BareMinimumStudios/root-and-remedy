@@ -1,7 +1,20 @@
 {
   "variants": {
-    "": {
-      "model": "rootandremedy:block/mortar_and_pestle"
+    "facing=south": {
+      "model": "rootandremedy:block/mortar_and_pestle",
+      "y": 0
+    },
+    "facing=west": {
+      "model": "rootandremedy:block/mortar_and_pestle",
+      "y": 90
+    },
+    "facing=north": {
+      "model": "rootandremedy:block/mortar_and_pestle",
+      "y": 180
+    },
+    "facing=east": {
+      "model": "rootandremedy:block/mortar_and_pestle",
+      "y": 270
     }
   }
 }

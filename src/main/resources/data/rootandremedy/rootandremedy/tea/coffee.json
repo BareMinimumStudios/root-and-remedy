@@ -1,0 +1,9 @@
+{
+  "base": {
+    "item": "rootandremedy:roasted_coffee"
+  },
+  "color": 5450522,
+  "heat": 90,
+  "ticks": 120,
+  "grind": 1
+}

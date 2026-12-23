@@ -41,7 +41,7 @@ internal class PourRendering(
             material != null -> atlas.apply(material)
             else -> plain
         }
-        // Sample a full cut-copper tile, including its highlight and dark seam.
+        // Keep a single edge of the copper tile on the small rotating grips.
         val valve = material == metal
         val textured = honey || material != null
         val density = when (material) {
@@ -55,13 +55,13 @@ internal class PourRendering(
         fun face(i: Int, j: Int, k: Int, l: Int, nx: Float, ny: Float, nz: Float) {
             val columns = ((if (nx == 0f) w else d) * density).coerceIn(2f, 12f)
             val u1 = when {
-                valve -> side.getU(0.5f)
+                valve -> side.getU((columns / 8f).coerceAtMost(0.999f))
                 textured -> side.getU(0.19f + columns / 16)
                 else -> side.u1
             }
             val rows = if (material == pores && ny == 0f) 3f else (if (ny == 0f) h else d) * density
             val v1 = when {
-                valve -> side.getV(0.5f)
+                valve -> side.getV(rows.coerceIn(0.5f, 7.99f) / 8f)
                 textured -> side.getV((1f + scroll + rows).coerceAtMost(15.99f) / 16)
                 else -> side.v1
             }
@@ -174,10 +174,11 @@ internal class PourRendering(
             val bottom = base + tail
             box(-width / 2, bottom, -width / 2, width, jet, width, color, scroll = scroll,
                 taper = taper, material = stone)
+            val phase = progress * 3 % 1
             val glint = Vessel.tone(color, 235)
-            val shineY = jet * (0.13f + 0.62f * (1 - progress * 3 % 1))
+            val shineY = jet * (0.13f + 0.62f * (1 - phase))
             val shineZ = width / 2 - taper * (1 - shineY / jet)
-            box(-width * 0.22f, bottom + shineY, shineZ - 0.02f, width * 0.19f, jet * 0.18f, 0.055f, glint)
+            box(-width * 0.22f, bottom + shineY, shineZ - 0.02f, width * 0.19f, jet * 0.18f * sin(phase * 3.141593f), 0.055f, glint)
             if (tail > 0.06f) {
                 val drop = minOf(tail * 0.64f, width * 0.82f)
                 box(-drop / 2, base + (tail - drop) * (1 - split), -drop / 2, drop, drop, drop, glint)

@@ -1,0 +1,10 @@
+{
+  "replace": false,
+  "values": [
+    "rootandremedy:ginger",
+    {
+      "id": "ubesdelight:ginger",
+      "required": false
+    }
+  ]
+}

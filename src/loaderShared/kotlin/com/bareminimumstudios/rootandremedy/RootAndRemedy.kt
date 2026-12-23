@@ -12,6 +12,7 @@ object RootAndRemedy {
         private set
 
     val mode get() = if (::config.isInitialized) config.brewingMode.get() else BrewingMode.COEXISTENCE
+    val preferHerbalBrewsPlants get() = !::config.isInitialized || config.preferHerbalBrewsPlants.get()
     val restrictEnchantments get() = ::config.isInitialized && config.restrictEnchantments.get()
 
     fun initialize(loader: String, version: String) {

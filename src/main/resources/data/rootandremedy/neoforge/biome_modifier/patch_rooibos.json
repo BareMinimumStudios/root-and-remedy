@@ -1,0 +1,6 @@
+{
+  "type": "neoforge:add_features",
+  "biomes": "#rootandremedy:has_herb/rooibos",
+  "features": "rootandremedy:patch_rooibos",
+  "step": "vegetal_decoration"
+}

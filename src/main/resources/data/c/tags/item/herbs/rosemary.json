@@ -5,6 +5,10 @@
     {
       "id": "herbsandharvest:fresh_rosemary",
       "required": false
+    },
+    {
+      "id": "#c:crops/rosemary",
+      "required": false
     }
   ]
 }

@@ -1,0 +1,8 @@
+{
+  "ingredient": {
+    "tag": "c:herbs/ginseng"
+  },
+  "dry_ticks": 3000,
+  "strokes_per_stage": 6,
+  "priority": 10
+}

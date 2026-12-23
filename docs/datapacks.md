@@ -15,13 +15,21 @@ Files in [ingredient](../src/main/resources/data/rootandremedy/rootandremedy/ing
 
 The rack and mortar remember the selected rule once processing starts. Dry before grinding. A finished grind cannot go back through either station.
 
+Each tea stage uses the winning `dry_ticks` when that stage starts. The default `tea_leaf` rule handles fresh leaves and dried leaves of the same item. The `tea` rule handles oolong and Herbal Brews dried green tea. Both rules default to 900 ticks. Black tea ends the sequence. A zero duration stops the rack at the current leaf.
+
+## Kettle recipes
+
+Use [tea](../src/main/resources/data/rootandremedy/rootandremedy/tea) for drinks. Each file specifies a `base` ingredient, an integer RGB `color`, `heat` in Celsius (60–95) and `ticks` at temperature (40–600). Set `dried` to true to require drying. The default `grind` of −1 requires a whole ingredient. Use 0, 1 or 2 for coarse, medium or fine. Recipe IDs break ties in ascending order. Use the translation key `tea.namespace.path`.
+
+Kettle recipes have no effects. For a [medicinal tea](../src/main/resources/data/rootandremedy/rootandremedy/brew/hearth_tea.json), use a cauldron recipe with at least 40 mastery, 60 difficulty and four additions. The first addition must include a `tea` recipe ID and match a filled cup. Include a ground ingredient and a named honey. Limit all timing windows to 12 ticks, require at least 80 for Refined and specify a positive duration and a single serving. Lower grades cannot grant an effect.
+
 ## Brewing
 
 Use [brew](../src/main/resources/data/rootandremedy/rootandremedy/brew) for ordered preparations. The server checks the recipe at each addition. A changed or missing recipe spoils an active mixture. Finish valuable batches before reloading a pack. Sealed medicines carry their dose with them. An unfinished infusion must still match the recipe revision at the alembic.
 
 | Field | Meaning |
 | --- | --- |
-| `kind` | `tonic`, `tincture`, `salve`, `antidote` or `oil` |
+| `kind` | `tonic`, `tincture`, `salve`, `antidote`, `medicinal_tea` or `oil` |
 | `mastery`, `difficulty` | Minimum level and XP difficulty, both 1–100 |
 | `color` | Decimal RGB value from 0 to 16777215 |
 | `yield`, `max_batch` | Doses per batch and max batch multiplier, each 1–4. The multiplier defaults to 1. |
@@ -29,6 +37,7 @@ Use [brew](../src/main/resources/data/rootandremedy/rootandremedy/brew) for orde
 | `duration`, `amplifier` | Standard duration in ticks up to 72000 and zero-based amplifier from 0 to 4 |
 | `healing` | Health points before the capped quality multiplier, up to 20. Use with `minecraft:instant_health`. |
 | `charges` | Standard oil charges, 1–512. Oil effect duration stays fixed. |
+| `secondary` | Optional second timed effect for tinctures at mastery 75 or higher. It must differ from the primary effect. Base duration must be 1–1200 ticks. The secondary effect runs at level I for half the scaled duration. |
 | `cuts` | Three tick values for opening, collection and tolerance. Required for tinctures. Distilled recipes must yield a single dose. |
 | `requires_item` | Load only in integrated or strict mode when this item is registered. |
 | `weights` | Five relative weights for preparation, heat, stirring, additions and finishing. Default `[25,25,20,20,10]`. |

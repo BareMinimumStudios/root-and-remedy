@@ -1,0 +1,19 @@
+{
+  "variants": {
+    "facing=south": {
+      "model": "rootandremedy:block/tea_glass"
+    },
+    "facing=west": {
+      "model": "rootandremedy:block/tea_glass",
+      "y": 90
+    },
+    "facing=north": {
+      "model": "rootandremedy:block/tea_glass",
+      "y": 180
+    },
+    "facing=east": {
+      "model": "rootandremedy:block/tea_glass",
+      "y": 270
+    }
+  }
+}

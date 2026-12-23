@@ -12,6 +12,16 @@
       "conditions": [
         {
           "condition": "minecraft:survives_explosion"
+        },
+        {
+          "condition": "minecraft:inverted",
+          "term": {
+            "condition": "minecraft:block_state_property",
+            "block": "rootandremedy:birch_hive",
+            "properties": {
+              "section": "end"
+            }
+          }
         }
       ]
     }

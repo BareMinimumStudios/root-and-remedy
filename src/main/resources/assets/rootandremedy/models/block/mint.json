@@ -2,6 +2,6 @@
   "parent": "minecraft:block/cross",
   "render_type": "minecraft:cutout",
   "textures": {
-    "cross": "minecraft:block/jungle_sapling"
+    "cross": "rootandremedy:block/herb/mint"
   }
 }

@@ -1,6 +1,10 @@
 {
   "replace": false,
   "values": [
-    "rootandremedy:chamomile"
+    "rootandremedy:chamomile",
+    {
+      "id": "#c:crops/chamomile",
+      "required": false
+    }
   ]
 }

@@ -1,0 +1,110 @@
+{
+  "parent": "minecraft:item/generated",
+  "textures": {
+    "layer0": "rootandremedy:item/tea_glass"
+  },
+  "overrides": [
+    {
+      "predicate": {
+        "rootandremedy:filled": 0.03125
+      },
+      "model": "rootandremedy:item/tea_glass_full"
+    },
+    {
+      "predicate": {
+        "rootandremedy:filled": 0.0625
+      },
+      "model": "rootandremedy:item/tea_glass_sprig"
+    },
+    {
+      "predicate": {
+        "rootandremedy:filled": 0.09375
+      },
+      "model": "rootandremedy:item/tea_glass_flower"
+    },
+    {
+      "predicate": {
+        "rootandremedy:filled": 0.125
+      },
+      "model": "rootandremedy:item/tea_glass_berry"
+    },
+    {
+      "predicate": {
+        "rootandremedy:filled": 0.15625
+      },
+      "model": "rootandremedy:item/tea_glass_mint"
+    },
+    {
+      "predicate": {
+        "rootandremedy:filled": 0.1875
+      },
+      "model": "rootandremedy:item/tea_glass_green"
+    },
+    {
+      "predicate": {
+        "rootandremedy:filled": 0.21875
+      },
+      "model": "rootandremedy:item/tea_glass_lavender"
+    },
+    {
+      "predicate": {
+        "rootandremedy:filled": 0.25
+      },
+      "model": "rootandremedy:item/tea_glass_chamomile"
+    },
+    {
+      "predicate": {
+        "rootandremedy:filled": 0.28125
+      },
+      "model": "rootandremedy:item/tea_glass_ginger"
+    },
+    {
+      "predicate": {
+        "rootandremedy:filled": 0.3125
+      },
+      "model": "rootandremedy:item/tea_glass_black"
+    },
+    {
+      "predicate": {
+        "rootandremedy:filled": 0.34375
+      },
+      "model": "rootandremedy:item/tea_glass_oolong"
+    },
+    {
+      "predicate": {
+        "rootandremedy:filled": 0.375
+      },
+      "model": "rootandremedy:item/tea_glass_nettle"
+    },
+    {
+      "predicate": {
+        "rootandremedy:filled": 0.40625
+      },
+      "model": "rootandremedy:item/tea_glass_lemon"
+    },
+    {
+      "predicate": {
+        "rootandremedy:filled": 0.4375
+      },
+      "model": "rootandremedy:item/tea_glass_valerian"
+    },
+    {
+      "predicate": {
+        "rootandremedy:filled": 0.46875
+      },
+      "model": "rootandremedy:item/tea_glass_mate"
+    },
+    {
+      "predicate": {
+        "rootandremedy:filled": 0.5
+      },
+      "model": "rootandremedy:item/tea_glass_hibiscus"
+    },
+    {
+      "predicate": {
+        "rootandremedy:filled": 0.53125
+      },
+      "model": "rootandremedy:item/tea_glass_rooibos"
+    }
+  ]
+}

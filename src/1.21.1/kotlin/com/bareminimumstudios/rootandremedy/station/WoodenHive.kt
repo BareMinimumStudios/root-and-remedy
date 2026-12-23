@@ -1,8 +1,10 @@
 package com.bareminimumstudios.rootandremedy.station
 
+import com.bareminimumstudios.rootandremedy.RootAndRemedy
 import com.bareminimumstudios.rootandremedy.apothecary.Medicine
 import com.bareminimumstudios.rootandremedy.apothecary.Pollination
 import com.bareminimumstudios.rootandremedy.apothecary.RemedyComponents
+import kotlin.math.abs
 import net.minecraft.core.BlockPos
 import net.minecraft.core.HolderLookup
 import net.minecraft.core.component.DataComponents
@@ -13,6 +15,7 @@ import net.minecraft.resources.ResourceLocation
 import net.minecraft.server.level.ServerLevel
 import net.minecraft.sounds.SoundEvents
 import net.minecraft.sounds.SoundSource
+import net.minecraft.util.Mth
 import net.minecraft.world.entity.player.Player
 import net.minecraft.world.item.ItemStack
 import net.minecraft.world.item.Items
@@ -21,42 +24,71 @@ import net.minecraft.world.level.block.state.BlockState
 import net.minecraft.world.phys.BlockHitResult
 
 class WoodenHive(pos: BlockPos, state: BlockState) : StationInventory(PreparationStations.hive, pos, state, 1) {
+    private val claim = StationClaim()
     private var variety: ResourceLocation? = null
     private var total = 0
     private var remaining = 0
+    private var surveyed = false
     private var retry = Pollination.surveyDelay(pos.x, pos.y, pos.z)
+    // Packed positions share low bits along farm rows. Spread work sounds and drips independently.
+    private val workPhase = Math.floorMod(Mth.getSeed(pos.x, pos.y, pos.z), 400L)
     private var filling = 0
-    private var missedBlooms = 0
+    internal val colony = BeeColony(this)
+    private var places = 0
+    private var batchCapacity = 1
+    private var fallback = 0
+    var open = false
+        private set
+    val hasFlowers get() = places > 0
+    val natural get() = RootAndRemedy.config.naturalColonization.get()
+    private val workers get() = minOf(residents, places, batchCapacity)
+    val capacity get() = RootAndRemedy.config.hiveCapacity.get()
     var residents = 0
+        get() = field.coerceAtMost(capacity)
         private set
     var color = 0
+        private set
+    // Only a completed draw leaves a stain. The next survey can select a different bloom.
+    var residueColor: Int? = null
         private set
     private var syncedAt = 0L
 
     fun progress(now: Long, partial: Float) =
         (1f - (filling - (now - syncedAt) - partial) / 90f).coerceIn(0f, 1f)
 
-    override fun renderTag(registries: HolderLookup.Provider) =
-        super.renderTag(registries).apply { putLong("syncedAt", level?.gameTime ?: 0L) }
+    // Keep entity NBT on the server, including names, tags and mod-specific data.
+    override fun renderTag(registries: HolderLookup.Provider) = CompoundTag().also { tag ->
+        super.saveAdditional(tag, registries)
+        writeDisplay(tag)
+        tag.putLong("syncedAt", level?.gameTime ?: 0L)
+    }
 
     val dispensing get() = filling > 0
     val fullness get() = if (total == 0) 0 else 5 - (remaining * 5L + total - 1).div(total).toInt()
 
     override fun use(level: ServerLevel, player: Player, hit: BlockHitResult) {
+        interact(level, player, false)
+    }
+
+    fun interact(level: ServerLevel, player: Player, takeOnly: Boolean) {
+        if (takeOnly && items[0].isEmpty) return
         val held = player.mainHandItem
-        if (dispensing) return
+        if (dispensing || claim.busy(player, level.gameTime)) return
         if (held.`is`(Items.GLASS_BOTTLE) && items[0].isEmpty) {
+            claim.update(player, level.gameTime)
             items[0] = held.split(1)
             sound(level, SoundEvents.DECORATED_POT_PLACE, 0.35f, 1.42f)
             publish(level, player)
-        } else if (held.isEmpty && !items[0].isEmpty) {
-            if (items[0].has(RemedyComponents.honey) || player.isShiftKeyDown) {
+        } else if ((takeOnly || held.isEmpty || items[0].has(RemedyComponents.honey)) && !items[0].isEmpty) {
+            if (items[0].has(RemedyComponents.honey) || takeOnly || player.isShiftKeyDown) {
+                claim.update(null, level.gameTime)
                 take(0, player)
                 sound(level, SoundEvents.ITEM_PICKUP, 0.28f, 1.15f)
                 publish(level, player)
                 return
             }
             if (variety != null && remaining == 0) {
+                claim.update(player, level.gameTime)
                 filling = 90
                 sound(level, SoundEvents.LEVER_CLICK, 0.44f, 0.92f)
                 publish(level, player)
@@ -65,15 +97,64 @@ class WoodenHive(pos: BlockPos, state: BlockState) : StationInventory(Preparatio
         }
         val id = variety
         val status = when {
-            id == null -> Component.translatable("hive.rootandremedy.flowers")
-            remaining > 0 -> Component.translatable("hive.rootandremedy.progress",
-                Component.translatableWithFallback(id.toLanguageKey("honey"), id.path), (remaining + 1199) / 1200)
-            else -> Component.translatable("hive.rootandremedy.ready")
+            id != null && remaining == 0 -> Component.translatable("hive.rootandremedy.ready")
+            !open -> Component.translatable("hive.rootandremedy.lane")
+            !hasFlowers -> Component.translatable("hive.rootandremedy.flowers")
+            id == null || workers == 0 -> Component.translatable("hive.rootandremedy.bees")
+            else -> Component.translatable("hive.rootandremedy.progress",
+                Component.translatableWithFallback(id.toLanguageKey("honey"), id.path), (Pollination.ticksLeft(remaining, workers) + 1199) / 1200)
         }
         player.displayClientMessage(status, true)
     }
 
+    override fun drop(level: ServerLevel) {
+        colony.releaseAll(level)
+        super.drop(level)
+    }
+
+    internal fun arrived(level: ServerLevel) {
+        residents = colony.size
+        retry = 0
+        publish(level)
+    }
+
+    private fun updateColony(level: ServerLevel) {
+        val wasOpen = open
+        val supported = places
+        val count = residents
+        open = FlightLane.clear(level, blockPos, blockState)
+        colony.checkFlights(level)
+        if (retry <= 0 || wasOpen != open) {
+            retry = RootAndRemedy.config.hiveSurveySeconds.get() * 20
+            val bloom = if (open) HoneyVariety.survey(level, blockPos) else null
+            places = bloom?.places ?: 0
+            colony.survey(level, places, open)
+            fallback = if (natural) 0 else places
+            val bees = if (natural) colony.size else fallback
+            if (variety == null && bloom != null && bees > 0) {
+                variety = bloom.id
+                batchCapacity = capacity
+                total = Pollination.work(bloom.fullTicks, batchCapacity)
+                remaining = total
+                color = HoneyVariety.varieties.getValue(bloom.id).color
+                residents = bees
+                publish(level)
+                return
+            }
+            if (count > 0 || colony.size > 0) saveProgress(level)
+        }
+        residents = if (natural) colony.size else fallback
+        if (count != residents || wasOpen != open || supported != places) publish(level)
+    }
+
     override fun tick(level: ServerLevel) {
+        // Wait for the assigned phase before the initial lane check. Otherwise an open
+        // lane forces the survey early and collapses 64 phases into just 20.
+        if (retry <= 0 || surveyed && retry % 20 == 0) {
+            updateColony(level)
+            surveyed = true
+        }
+        retry--
         if (dispensing) {
             when (filling) {
                 84 -> sound(level, SoundEvents.HONEY_BLOCK_SLIDE, 0.46f, 0.82f)
@@ -88,59 +169,53 @@ class WoodenHive(pos: BlockPos, state: BlockState) : StationInventory(Preparatio
                     set(RemedyComponents.honey, id)
                     set(DataComponents.DYED_COLOR, DyedItemColor(color, false))
                 }
+                residueColor = color
                 remaining = 0
                 total = 0
                 variety = null
                 sound(level, SoundEvents.AMETHYST_BLOCK_CHIME, 0.47f, 1.62f)
-                level.sendParticles(ParticleTypes.WAX_ON, blockPos.x + 0.25, blockPos.y + 0.38, blockPos.z + 1.22,
+                val front = PairedStation.facing(blockState)
+                val side = front.clockWise
+                val scale = PairedStation.scale(blockState)
+                val reach = 0.72 * scale
+                level.sendParticles(ParticleTypes.WAX_ON, blockPos.x + 0.5 + side.stepX * 0.25 * scale + front.stepX * reach,
+                    blockPos.y + 0.38 * scale, blockPos.z + 0.5 + side.stepZ * 0.25 * scale + front.stepZ * reach,
                     1, 0.0, 0.0, 0.0, 0.004)
                 publish(level)
             } else saveProgress(level)
             return
         }
-        if (variety == null) {
-            if (retry > 0) {
-                retry--
-                return
-            }
-            retry = 199
-            val bloom = HoneyVariety.survey(level, blockPos)
-            if (bloom == null) {
-                // Allow time to replant. A failed survey after harvest must not empty a colony.
-                if (residents > 0 && ++missedBlooms >= 6) {
-                    residents--
-                    missedBlooms = 0
-                    publish(level)
-                }
-                return
-            }
-            val (id, duration, bees) = bloom
-            missedBlooms = 0
-            residents = bees
-            variety = id
-            total = duration
-            remaining = duration
-            color = HoneyVariety.varieties.getValue(id).color
-            publish(level)
-            return
-        }
-        if (remaining == 0) return
+        if (remaining == 0 || !open || workers == 0) return
         val before = fullness
-        remaining--
-        if (before != fullness) publish(level) else if (remaining % 20 == 0) saveProgress(level)
-        if (remaining % 400 == 0) {
-            level.playSound(null, blockPos, SoundEvents.BEEHIVE_WORK, SoundSource.BLOCKS, 0.35f, 1f)
-            level.sendParticles(ParticleTypes.FALLING_NECTAR, blockPos.x + 0.5, blockPos.y + 0.75, blockPos.z - 0.1,
-                3, 0.17, 0.09, 0.02, 0.01)
+        remaining = (remaining - workers).coerceAtLeast(0)
+        if (remaining == 0) residueColor = null
+        if (before != fullness) publish(level) else if (retry % 20 == 0) saveProgress(level)
+        if (level.gameTime % 400 == workPhase) {
+            level.playSound(null, blockPos, SoundEvents.BEEHIVE_WORK, SoundSource.BLOCKS, 0.26f, 0.94f + workPhase / 3400f)
+            val rear = PairedStation.facing(blockState).opposite
+            val scale = PairedStation.scale(blockState)
+            val lift = PairedStation.trunkLift(blockState)
+            level.sendParticles(ParticleTypes.FALLING_NECTAR, blockPos.x + 0.5 + rear.stepX * 0.6 * scale,
+                blockPos.y + 0.75 * scale + lift / 16, blockPos.z + 0.5 + rear.stepZ * 0.6 * scale,
+                1, 0.02 + 0.15 * abs(rear.stepZ), 0.09, 0.02 + 0.15 * abs(rear.stepX), 0.01)
         }
     }
 
     override fun saveAdditional(tag: CompoundTag, registries: HolderLookup.Provider) {
         super.saveAdditional(tag, registries)
+        claim.save(tag)
+        colony.save(tag)
+        writeDisplay(tag)
+    }
+
+    private fun writeDisplay(tag: CompoundTag) {
         variety?.let { tag.putString("variety", it.toString()) }
-        tag.putInt("missedBlooms", missedBlooms)
+        tag.putBoolean("open", open)
+        tag.putInt("places", places)
+        tag.putInt("batchCapacity", batchCapacity)
         tag.putInt("residents", residents)
         tag.putInt("color", color)
+        residueColor?.let { tag.putInt("residueColor", it) }
         tag.putInt("total", total)
         tag.putInt("remaining", remaining)
         tag.putInt("filling", filling)
@@ -150,13 +225,33 @@ class WoodenHive(pos: BlockPos, state: BlockState) : StationInventory(Preparatio
         super.loadAdditional(tag, registries)
         variety = ResourceLocation.tryParse(tag.getString("variety"))
         color = tag.getInt("color")
-        total = tag.getInt("total").coerceIn(0, 12_000_000)
+        residueColor = if (tag.contains("residueColor")) tag.getInt("residueColor") and 0xffffff else null
+        total = tag.getInt("total").coerceIn(0, Pollination.MAX_DURATION)
         remaining = tag.getInt("remaining").coerceIn(0, total)
         syncedAt = tag.getLong("syncedAt")
         filling = tag.getInt("filling").coerceIn(0, 90)
         if (total == 0) variety = null
-        missedBlooms = tag.getInt("missedBlooms").coerceIn(0, 5)
-        residents = if (tag.contains("residents")) tag.getInt("residents").coerceIn(0, 3) else if (variety == null) 0 else 1
+        batchCapacity = tag.getInt("batchCapacity").coerceIn(1, Pollination.MAX_CAPACITY)
+        if (tag.contains("syncedAt")) {
+            residents = tag.getInt("residents").coerceIn(0, capacity)
+            places = tag.getInt("places").coerceIn(0, capacity)
+            open = tag.getBoolean("open")
+        } else {
+            claim.load(tag)
+            colony.load(tag)
+            // Old population counters are not entities. Preserve the fill fraction without spawning bees.
+            if (!tag.contains("batchCapacity") && total > 0) {
+                val previous = tag.getInt("residents").coerceIn(1, capacity)
+                total = (total.toLong() * previous).coerceAtMost(Pollination.MAX_DURATION.toLong()).toInt()
+                remaining = (remaining.toLong() * previous).coerceAtMost(total.toLong()).toInt()
+                batchCapacity = capacity
+            }
+            residents = if (natural) colony.size else 0
+            places = 0
+            open = false
+            surveyed = false
+            retry = Pollination.surveyDelay(blockPos.x, blockPos.y, blockPos.z)
+        }
         if (variety == null || remaining > 0 || !items[0].`is`(Items.GLASS_BOTTLE)) filling = 0
     }
 }

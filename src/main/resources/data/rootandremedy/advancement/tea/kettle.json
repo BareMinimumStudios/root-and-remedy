@@ -1,0 +1,43 @@
+{
+  "display": {
+    "icon": {
+      "id": "rootandremedy:copper_kettle"
+    },
+    "title": {
+      "translate": "advancement.rootandremedy.kettle"
+    },
+    "description": {
+      "translate": "advancement.rootandremedy.kettle.desc"
+    },
+    "frame": "task",
+    "background": "minecraft:textures/gui/advancements/backgrounds/husbandry.png"
+  },
+  "criteria": {
+    "copper_kettle": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": "rootandremedy:copper_kettle"
+          }
+        ]
+      }
+    },
+    "iron_kettle": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": "rootandremedy:iron_kettle"
+          }
+        ]
+      }
+    }
+  },
+  "requirements": [
+    [
+      "copper_kettle",
+      "iron_kettle"
+    ]
+  ]
+}

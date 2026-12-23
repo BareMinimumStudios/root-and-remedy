@@ -9,7 +9,7 @@ import net.minecraft.server.MinecraftServer
 import net.minecraft.world.level.saveddata.SavedData
 
 class ApothecaryProgress : SavedData() {
-    private data class Record(val xp: Long, val recipe: ResourceLocation?, val repeats: Int, val cooldownUntil: Long = 0)
+    private data class Record(val xp: Long, val recent: List<ResourceLocation>, val cooldownUntil: Long = 0)
 
     private val records = mutableMapOf<UUID, Record>()
     private val step get() = RootAndRemedy.config.masteryStep.get()
@@ -20,7 +20,7 @@ class ApothecaryProgress : SavedData() {
     }
 
     fun startCooldown(id: UUID, now: Long, duration: Int) {
-        val record = records[id] ?: Record(0, null, 0)
+        val record = records[id] ?: Record(0, emptyList())
         records[id] = record.copy(cooldownUntil = now + duration)
         setDirty()
     }
@@ -34,12 +34,15 @@ class ApothecaryProgress : SavedData() {
 
     fun finish(id: UUID, recipe: ResourceLocation, required: Int, difficulty: Int, quality: Quality): Int {
         val previous = records[id]
-        val repeats = if (previous?.recipe == recipe) previous.repeats else 0
-        val reward = Mastery.reward(level(id), required, difficulty, quality, repeats)
+        val config = RootAndRemedy.config
+        val window = config.recipeMemory.get()
+        val recent = previous?.recent.orEmpty().takeLast(window)
+        val reward = Mastery.reward(level(id), required, difficulty, quality, recent.count { it == recipe },
+            config.masteryRewardPercent.get(), config.repeatPenalty.get(), config.recipeLifetime.get())
         if (reward == 0) return 0
         val xp = minOf(experience(id) + reward, Mastery.minimumXp(Mastery.MAX_LEVEL, step))
         val earned = (xp - experience(id)).toInt()
-        records[id] = Record(xp, recipe, (repeats + 1).coerceAtMost(12), previous?.cooldownUntil ?: 0)
+        records[id] = Record(xp, (recent + recipe).takeLast(window), previous?.cooldownUntil ?: 0)
         setDirty()
         return earned
     }
@@ -49,8 +52,7 @@ class ApothecaryProgress : SavedData() {
         for ((id, record) in records) {
             val entry = CompoundTag()
             entry.putLong("xp", record.xp)
-            record.recipe?.let { entry.putString("recipe", it.toString()) }
-            entry.putInt("repeats", record.repeats)
+            entry.putString("recent", record.recent.joinToString(","))
             entry.putLong("cooldownUntil", record.cooldownUntil)
             players.put(id.toString(), entry)
         }
@@ -67,7 +69,10 @@ class ApothecaryProgress : SavedData() {
                 val entry = players.getCompound(key)
                 val xp = entry.getLong("xp").coerceIn(0, 100_000_000L)
                 val recipe = ResourceLocation.tryParse(entry.getString("recipe"))
-                data.records[id] = Record(xp, recipe, entry.getInt("repeats").coerceIn(0, 12),
+                val recent = if (entry.contains("recent")) {
+                    entry.getString("recent").split(',').takeLast(12).mapNotNull(ResourceLocation::tryParse)
+                } else List(entry.getInt("repeats").coerceIn(0, 12)) { recipe }.filterNotNull()
+                data.records[id] = Record(xp, recent,
                     entry.getLong("cooldownUntil"))
             }
             return data

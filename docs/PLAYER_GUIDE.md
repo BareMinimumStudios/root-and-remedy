@@ -1,0 +1,323 @@
+# Root & Remedy player guide
+
+[Overview](../README.md) · [First tonic](#brewing-your-first-tonic) · [Tea and coffee](#making-tea-and-coffee) · [Bee care](#keeping-a-hive) · [Installation](#minecraft-1211)
+
+## Finding the workstations
+
+Pick up stone to learn the mortar and pestle recipe, string for the drying rack, a cauldron for the brewing cauldron, a copper ingot for the alembic and honeycomb for the wooden hive. Collect copper or iron ingots for a kettle and bricks for the tea service. All appear in the vanilla recipe book.
+
+Right-click a station to move into an overhead view of the placed block. A valid item in your hand goes in immediately. Select a hotbar slot by clicking it, scrolling or pressing a number key. Click the station to use that item, or drag it straight from the hotbar onto the station. Press **R** or click the book to browse recipes. Use the arrow keys or mouse wheel to change pages. In the filled cauldron, choose a recipe with **Enter** or the page button. The book shows unlocked brews and the next mastery level that adds recipes. Press **Esc** to leave. The world keeps running while you work. Set Minecraft’s **FOV Effects** to zero or enable `reducedStationMotion` to cut directly to a steady view. This keeps the framing still while roasting and pouring. Enable `contrastCues` for solid dark captions and white prompts. Both preferences are local to your client.
+
+### Keyboard controls
+
+Press **H** in a station to toggle its controls. Use **1–9** to select an item and **Enter** to interact. **Shift+Enter** performs the empty-hand sneak action, so check the station before emptying a batch.
+
+| Station | Keys |
+|---|---|
+| Mortar and cauldron | Hold Left or Right to turn. Up reaches outward and Down draws inward. Hold Space while releasing the arrow to stay on a pressure target. |
+| Cauldron | F feeds fuel. B pumps and N cools. Each press sends a bellows stroke through the same server checks as a drag. |
+| Alembic | Up and Down adjust cooling. Use Enter with an empty hand to open the valve, then with a bottle to collect. |
+| Rack | Left and Right select a hook. Enter hangs or takes an ingredient. |
+| Kettle and hive | Enter operates the station with your selected item, including filling a cup or placing a bottle. |
+
+The pressure ring counts down to the deadline. Aim the tool at the cross, wait for **Hold still**, then keep it there for three consecutive server ticks. The server's `pressureGrace` adds 0–20 ticks to each pressure prompt for everyone. The default is zero. Neither control scheme awards progress for repeated inputs in a single tick.
+
+### Placing larger stations
+
+The mortar fits on a single counter. Its camera moves in close enough to see the ingredients and the tip of the pestle.
+
+Place a hive with two clear blocks of height. The tap faces you. Leave room for the tray in front. Keep a two-block-deep, two-block-high flight lane behind each hive, with open sky over at least one of those two spaces. Leave at least one block between hives for the roofs.
+
+The alembic occupies two blocks side by side. Stand facing the workbench and place the boiler on the right. The receiver goes on your left. Leave the space above both halves clear for the glass condenser.
+
+Either half opens the same station. Breaking either side dismantles the whole station. Existing single-block stations stay compact until you pick them up and place them again. Finish any batch and collect the contents first.
+
+## Growing herbs
+
+Use a book on a Root & Remedy crop to see its growth stage and harvest method without picking it. Set `ingredientHints` to false to disable that and substitute tooltips.
+
+Look for wild herbs in newly generated terrain. Meadows have chamomile, lavender, yarrow and thyme. Try riverbanks for mint and forests for ginseng. Plant a fresh cutting, root or raw bean on farmland. Sneak and pick a mature tea bush with an empty hand to get a cutting. A normal pick gives brewing leaves. See [yields and crop controls](herbs.md#harvest-and-propagation). Dried and ground herbs cannot be planted. Right-click a mature plant to pick it and let it grow back. Dig up ginseng or ginger to collect the root and save one to replant.
+
+Each of the 22 crops has four growth stages and a distinct [harvested sprig or root](herbs.md). The sprigs gradually fade and shrink as they dry. Taking one down early returns a fresh herb. Set `wildHerbs` to `false` to turn off natural patches in new chunks.
+
+The `beeSize` setting scales vanilla bees and their hitboxes from 25% to 100%. The default is 75%. If another mod already reduces bee size, set this to 100% to leave its scaling alone.
+
+## Preparing ingredients
+
+Right-click one of four positions along a drying rack to hang an herb. Moving dots mean the herb is drying. Hover over the hook to see its name and status. When the checkmark appears, use an empty hand to take it down. Shift-click to take it early. The timers advance while the rack is loaded.
+
+Place one ingredient in a mortar. Hold and drag the pestle around the bowl. Each quarter circle counts as a stroke. At each grade, bring the pestle to the ring and hold it steady for three ticks before the ring runs out. Missing it costs 12 accuracy. Pick either direction and keep it steady. Reversing costs accuracy. The [plant guide](herbs.md#field-guide) lists drying times and strokes per grade. Stop at coarse, medium or fine and Shift-click the bowl with an empty hand to collect it. Extra strokes past fine permanently reduce accuracy. Dry first when a recipe needs both steps. Coarse herbs have large pieces, medium herbs have small flakes and fine herbs form a powder. Dried herbs keep their muted color through grinding. Prepared vanilla and modded ingredients use colors from the active resource pack. See the [texture override guide](herbs.md#vanilla-and-modded-ingredients) for custom sprites.
+
+Datapacks can change these rules in `data/<namespace>/rootandremedy/ingredient/`. Higher priority wins when ingredients overlap.
+
+Right-drag up or down on the alembic to move the cooling valve one notch at a time. Match the white pointer to the marked setting as the condenser warms and cools. Sustained errors reduce accuracy. Open and bottle during the two cut windows.
+
+Sneak-use a bottled remedy on a sturdy surface to place it. Add up to two more of the same vessel type. The last bottle placed is picked up first with an empty hand. Breaking the display releases the original bottles with their individual effects, quality and color.
+
+## Making tea and coffee
+
+1. Place a copper or iron kettle over a lit campfire or compatible stove. Fire and magma blocks also provide heat. Extend `rootandremedy:kettle_heaters` to support more heat sources. Kettles never consume fuel directly.
+2. The recipe book opens beside the kettle. Press **R** to hide or reopen it. Right-click or press **L** to lift the lid. A water bottle makes one serving and a bucket makes three. Add a herb such as mint, then optionally add berries or another herb and sweeten with sugar or honey.
+3. Right-click or press **L** to close the lid, even while holding an item. Lift it within five seconds of the whistle. Oversteeped drinks turn bitter. Sneak and use an empty hand to discard a batch.
+4. Hold a teacup or glazed mug and drag the wooden grip left, or click the spout. Hibiscus, rooibos and berry blends require a pitcher first. The kettle sends the whole batch into the pitcher. The water determines the yield. Use one of each ingredient per serving, including extras. A bucket takes three of each and uses one heating cycle. Add a stack or top up the same ingredient until the counter is full.
+5. Place the tall pitcher and use an empty cup, mug or tea glass on it for one serving. The pitcher tips farther as it empties. For other teas and coffee, you can move filled cups into a placed pitcher before serving in clear glasses. Craft two glasses with a glass block below and between two glass panes. Sneak with an empty hand to pick up the pitcher.
+6. Drink from a cup or sneak to place it. Use another matching filled vessel on the first to make a pair. The third displays a pot in the drink’s color, or a small pitcher with two glasses. The centerpiece represents the third drink. Use an empty hand to pick up one drink at a time. Match the vessel, blend, quality and color. The small display pot stays with the set.
+7. Craft a Stoneware Teapot with a stick in the top center, bricks at middle left and right, and a brick in the bottom center. Use the empty pot to collect the remaining kettle batch for drinks that can go straight into a cup. Alternatively, place it and add up to three matching servings from cups. Sneak with an empty hand to pick up the filled pot. Place it again and use an empty cup or mug to serve.
+
+Grow regular tea for green, oolong and black tea. Pick the mature plant and hang a fresh leaf once. Hover over its hook to see the next stage. Use an empty hand to take the current leaf as soon as it is ready. The timer runs only while the rack is loaded.
+
+| Time on rack | Leaf | Kettle |
+| --- | --- | --- |
+| 45 seconds | Olive green | Green tea at 75 °C |
+| 90 seconds | Copper edges and olive centers | Oolong at 85 °C |
+| 135 seconds or longer | Dark brown | Black tea at 95 °C |
+
+Look for yerba mate in jungles and rooibos in savannas. Pick their leaves and use them fresh or dried. Serve yerba mate in a cup or pot and collect rooibos in a pitcher. Both crops grow without Herbal Brews.
+
+### Roasting coffee
+
+1. Pick a coffee plant when the cherries are red. Craft each cherry into one raw bean. Save a bean for planting.
+2. Put up to three beans into an empty, dry kettle. Put the kettle over a lit campfire, a stove or a magma block. The timer counts heated ticks only.
+3. Listen for the crack. Click with an empty hand to collect the batch. Light starts at 4 seconds, medium at 7 and dark at 10. At 13 seconds the beans burn. Taking them off before 4 seconds returns unroasted beans.
+4. Grind any usable roast to medium. Brew like tea, using one portion per serving. Add milk for milk coffee. Use `/rootandremedy tea` to see the temperatures and steep times.
+
+Each well-brewed cup grants Caffeinated. A new cup replaces the previous boost. Milk and sugar preserve the roast, including when served from a pot or pitcher. Bitter coffee and ordinary tea give no bonus.
+
+| Roast | Heat | Steep after heating | Mining speed | Duration |
+| --- | ---: | ---: | ---: | ---: |
+| Light | 85 °C | 5 s | +6% | 120 s |
+| Medium | 90 °C | 6 s | +8% | 90 s |
+| Dark | 95 °C | 7 s | +12% | 45 s |
+
+Edit `coffeeSpeed` (percent) and `coffeeDuration` (seconds) in `config/rootandremedy/config.json5`. Each has `light`, `medium` and `dark` entries. Zero in either field disables that roast's bonus. The existing `caffeineSeconds` setting scales all durations by its value divided by 60. Leave it at 60 for the listed values, use 30 for half duration or 0 to disable caffeine. Older milk and sweet coffees count as medium.
+
+Surround a dark roast with eight gold nuggets to craft Golden Coffee Beans. At mastery 70, brew Goldrush Tonic at the cauldron with a cup of plain dark coffee, finely ground dried rosemary, Golden Coffee Beans and Golden Blossom Honey. Standard quality gives Haste II for 30 seconds.
+
+### Medicinal tea
+
+**Ordinary teas give no status effects.** Medicinal teas need an unflavored, non-bitter cup at the brewing cauldron, a fine dried herb, a reagent and a particular honey. Only Refined quality or better activates the effect.
+
+| Mastery | Preparation | Cup | Herb | Reagent | Honey |
+| --- | --- | --- | --- | --- | --- |
+| 45 | Hearth Tea | Ginger | Lemon balm | Magma cream | Golden Blossom |
+| 55 | Meadow Tea | Hibiscus | Valerian | Ghast tear | Chamomile |
+| 65 | Trail Tea | Nettle | Ginger | Turtle scute | Mountain |
+
+At mastery 85, combine oolong, fine dried wormwood, spirit, an amethyst shard and Forest Honey. Distill the resulting infusion for Waystone Compound.
+
+## Creative testing
+
+Open the Root & Remedy creative tab to browse stations, ingredients and prepared products. Vanilla `/give @s rootandremedy:jug` gives an empty pitcher. Operators can use `/rootandremedy give rootandremedy:tea/rootandremedy/hibiscus` for a filled pitcher or `/rootandremedy give rootandremedy:brew/rootandremedy/minor_healing` for a tonic. Use command completion for the current server's recipes.
+
+## Brewing your first tonic
+
+Run `/rootandremedy recipes` and click a name for its ingredients and timing. Try Minor Healing first. Bring a water bucket, coal or charcoal, chamomile, an oxeye daisy and three empty bottles.
+
+1. Fill a brewing cauldron with water. Select coal or charcoal and click the logs under the bowl. Add the chamomile to start. The first flame setting holds 50 °C.
+2. Watch the bar under the recipe name. With an empty hand, hold and drag the paddle in circles. Finish one lap as the bar fills. Every second lap, skim the marked spot with the paddle. Keep it in the ring for three ticks, then resume stirring. A miss caps quality at Refined and another at Standard.
+3. A chime marks the start of the timing window. When the daisy prompt says **Now**, add it. Follow the new stirring rhythm.
+4. When the bottle prompt says **Now**, use a glass bottle. Fill two more from the same batch. Only the first awards XP, and the batch must reach Standard or better.
+
+The campfire in the crafting recipe heats the built-in firebox. It holds two pieces of coal or charcoal. Each gives 80 seconds of active heating. Fuel carries over between batches. If you run out, the cauldron cools and the recipe clock keeps running. For Incendiary Oil, click the mixture with coal to use it as an ingredient.
+
+Place the cauldron on two level, sturdy surfaces. One must be directly under the cauldron and the other one step toward you, below the tap. Leave the space above the front surface clear. Only the cauldron consumes a block space. The bellows appear on the front surface while you use the cauldron. Grab the handle. Drag down to pump air into the fire or lift the handle to cool it. Release or return to the middle before another stroke. While holding the paddle, right-drag to work the bellows and release the right button to resume stirring. Watch the thermometer against the green target mark. The settings are off, 50, 65, 80 and 95 °C. Embers cool gradually. The recipe lists the temperature change when each ingredient goes in. Start cooling early if the next stage needs lower heat, especially before adding honey.
+
+The technique score measures the whole batch. A serious mistake can cap its grade even with a high score. Three stirs at half the target interval or faster in a single stage cap the batch at Crude. The same cap applies if the mixture stays more than 10 °C below target throughout the scored part of a stage. Watch chat for warnings about temperature, stirring and ingredient order. Shift-click with an empty hand to discard a batch.
+
+Before adding the first ingredient, hover over an icon to preview it, then click to select the recipe. Press **R** to hide or reopen the book. Click the spyglass to search by name. Drag the spine to move the book. Scroll over the left page to browse recipes and the right page to read the steps. A regular book in hand still cycles recipes. An empty hand cycles available batch sizes. Levels 25, 50 and 75 unlock doubles, triples and quadruples when a loaded recipe supports them. A double batch needs two of every ingredient and more frequent stirring.
+
+By default the server reserves cauldron setup and bottling, each occupied rack hook, each kettle batch and each hive bottle for 30 seconds after the player's last successful action. Other hooks stay usable. Mortars use 10 seconds. Set `stationReservationSeconds` and `mortarReservationSeconds` independently from 0 to 300. Zero allows immediate sharing. Active cauldron and alembic work remains assigned to its brewer. Reservations survive saves and expire on server game time. They do not prevent breaking blocks. `toolSamplesPerTick` limits each player's server targeting checks to eight per tick by default. Active batches continue while the chunk is ticking. By default a missed final prompt leaves a minute to salvage the mixture. Changing an active recipe during a datapack reload spoils that batch. Finished doses keep their properties. The shared medicine cooldown defaults to 12 seconds of server time and survives reconnects.
+
+## Mastery milestones
+
+Use `/rootandremedy mastery` to see the next unlock. Click a recipe name for its stages. The table shows effects at Standard quality.
+
+Each successful preparation pays once per batch. Standard or better earns XP, medicinal teas require Refined, and distillation pays at collection. Creative completion, pressed oil, beeswax and plain tea grant none. The default `masteryRewardPercent` is 2000, with the bonus increasing gradually through level 20. Set 100 for the previous base rate. Older saves keep their XP.
+
+Rotate recipes near your level. Each matching entry in the last six paid batches adds 18% to the divisor for that recipe's XP. A recipe stops paying 25 levels after unlock. Tune `recipeMemory` (0–12), `repeatPenalty` (0–100) and `recipeLifetime` (15–100). Zero memory disables repetition penalties. `batchInterval` defaults to 25 levels per additional portion, up to four and always subject to each recipe's batch limit.
+
+| Level | Preparation | Effect | Technique |
+| --- | --- | --- | --- |
+| 20 | Clear Sight Antidote | Removes Blindness | Cool the mixture before adding the blue orchid. |
+| 25 | Wayfarer's Tonic | Speed I for 90 seconds | Use Meadow Honey and keep stirring as the mixture cools. |
+| 50 | Miner's Remedy | Removes Mining Fatigue | Grind amethyst fine, then use milk and Mountain Honey to bring the heat down. |
+| 65 | Highstep Tonic | Jump Boost II for 45 seconds | Bring the mixture to 95 °C and start cooling before the honey goes in. |
+| 70 | Cavern Sight Tincture | Night Vision for 5 minutes | Watch the heat when adding glow ink, then make both cuts in the alembic. |
+| 95 | Undertow Tincture | Dolphin’s Grace for 60 seconds | Prepare eight additions, including a nautilus shell and Orchid Honey. Both cuts have a 0.4-second tolerance. |
+
+The first two recipes allow double batches. The later four each yield one dose. Antidotes leave other effects intact. Timing and quality still matter when you have mastered a recipe.
+
+## Distilling tinctures
+
+At level 15, put a honey bottle or honey jar in the alembic. Open the valve with an empty hand when the first marker reaches green. Watch the receiver fill and use a glass bottle when the second marker reaches green. Both actions affect purity. Use the spirit in a tincture recipe, then run the unfinished infusion through the alembic. Tinctures earn XP on collection. Missing either cut can spoil the dose.
+
+Salves come straight from the cauldron. Hold use to apply them. Antidotes only consume a dose when they remove their target effect.
+
+## Coating a weapon
+
+Grind a sunflower or pumpkin seeds for two strokes in the mortar. Shift-click the mortar to collect the crushed ingredient, even with an occupied hotbar slot. Add it to a water-filled, fueled cauldron, stir at 65 °C for seven seconds and collect pressed oil with a glass bottle. Using pressed oil in a recipe returns the bottle. The `rootandremedy:base_oils` tag also accepts Rustic Delight cooking oil and `c:foods/cooking_oil` when available.
+
+For beeswax, stir honeycomb in the cauldron at 65 °C for seven seconds and lift the wax with a stick. Salves use both oil and wax. Neither extraction grants mastery XP.
+
+Pick up a finished weapon oil on your inventory cursor and right-click a weapon in your inventory. A single dose leaves an empty glass bottle on the cursor. With a stack, the bottle goes into your inventory. Alternatively, put the weapon in your off hand and use the oil in your main hand. Only one coating fits. An eligible melee hit spends one charge. A target that rejects the oil's status effect or is immune to its fire does not spend that charge. A swing can trigger one coating per player every five ticks by default. Consecrated and insecticidal oils only spend charges against susceptible creatures. Equivalent vanilla enchantments take precedence. Pack authors can extend `rootandremedy:coatable` for other weapons. The `rootandremedy:uncoatable` item tag takes priority.
+
+`oilCharges` and `oilDuration` are percentages applied to newly bottled oils. `oilInterval` sets the minimum tick gap between melee triggers. `oilBonusQuarterHearts` defaults to 5 per level against susceptible targets. Disable `oilPvp` to prevent coatings from affecting players.
+
+For incendiary arrows, hold plain arrows in your off hand and use the arrow coating. Each dipped arrow carries one charge. A piercing shot can ignite one target. Tipped ammunition keeps Infinity from supplying extra charges.
+
+## Keeping a hive
+
+The Wooden Hive has a straw hood and a spruce trunk. Combine it with a red mushroom for a Mushroom Log Hive or a birch log for a Raised Birch Hive. Both recipes unlock when you pick up a Wooden Hive. All three styles share the same production rules and compete for the same flowers.
+
+A hive needs four flowers by default. Plant a patch close to the hive to outweigh other blooms. Mature herbs count until picked. A dominant flower usually needs 60% of the weighted total. Mixed patches produce Wildflower Honey or a regional variety.
+
+Plant flowers near an outdoor hive. During dry daylight, a bee has to fly to the rear entrance before it counts. The default wait between new arrivals is 30 seconds per hive. Flowers alone never create bees.
+
+- **Wild bees.** A hive invites adult bees without a home within 16 blocks of its rear entrance.
+- **Breeding.** Feed two bees flowers normally. Their offspring get priority over wild bees once they grow up, provided they are nearby and still need a home. Keep the parents and young near your apiary. If a bee has already claimed a vanilla nest, use relocation.
+- **Relocation.** Hold a flower to lead an adult bee to the rear landing board. Release any lead. Sneak and use the flower on the bee, then stay within reach of the hive and keep holding that flower until the bee enters. A successful move costs one flower in survival. The original home and flower are left alone if the move fails.
+
+Angry, stung, leashed, burning or breeding bees cannot move in. Only the manual flower offer can move a bee that already has a home. Existing bees from before this update have no breeding history and count as wild for automatic settlement.
+
+A farm can use a single line of hives with three flower blocks between them. Face the taps toward a shared harvesting aisle. The two rows behind the hives can also hold flowers. Fences, water and solid blocks obstruct flights. A glass ceiling across both rows prevents placement and pauses existing hives. Leave one row open to the sky if you want an awning.
+
+```text
+flowers and open sky
+flowers and open sky
+H . . . H . . . H     H = hive, . = flower
+shared harvesting aisle
+```
+
+Four flowers support one bee in an isolated hive. Twenty-one support six. Each nearby hive increases competition, which a larger flower bed can offset. With default settings, 29 flowers within reach of each hive offset two neighbors. Bees can forage and return to their own hive. Breaking either half releases the bees inside. When the flowers thin out, the colony has a minute to recover before a bee leaves. The next survey checks the deadline.
+
+A half-full colony produces honey at half speed. Two bees out of three and four out of six both turn a 30-minute batch into a 45-minute one. Arrivals speed up the remaining work. The variety and base duration are set at the start of each batch. Production pauses without flowers, workers, an open flight lane or a ticking chunk. It continues through night and rain. Old saves keep their honey progress and need real bees to resume work.
+
+### Apiary settings
+
+Pack makers can edit `config/rootandremedy/config.json5` on the server.
+
+| Setting | Default | Effect |
+|---|---:|---|
+| `naturalColonization` | true | Disable to release stored bees when the exit is clear and use the flower-based population. |
+| `wildBeeSettlement` | true | Invite wild adults without a home. |
+| `bredBeeSettlement` | true | Invite mature offspring without a home. |
+| `flowerRelocation` | true | Allow players to offer a flower to an adult bee at the entrance. |
+| `beeAttractionRadius` | 16 | Search 4–32 blocks for loaded bees. |
+| `beeArrivalSeconds` | 30 | Minimum time between new arrivals per hive, 5–600 seconds. |
+| `hiveSurveySeconds` | 10 | Check flowers and settlers every 5–20 seconds. |
+| `beeShortageSeconds` | 60 | Allow 5–600 seconds of flower shortage before losing a resident. |
+| `requireOpenSky` | true | Disable for indoor apiaries. Leave the flight lane clear. |
+| `hiveCapacity` | 6 | Full colony size, 3–20 bees. New batches use the new baseline. |
+| `hiveRadius` | 12 | Flower search radius, 3–16 blocks. |
+| `minimumFlowers` | 4 | Flowers needed to attract bees and work, 1–64. |
+| `honeySpeed` | 100 | Production speed as a percentage, 10–1000. |
+
+### Harvesting
+
+Place a glass bottle at the hive. When the gauge fills, use an empty hand to turn the handle above the window. Watch the level rise for 4½ seconds, then take the jar. A few drops cling to the glass in the color of the last harvest. The first solid band shows that the next batch has started to fill the window. Sneak with an empty hand to retrieve an empty bottle.
+
+Any honey jar can replace a honey bottle in a general honey step. A recipe that names a variety still requires that exact honey. The honey softens the temperature change as it goes in.
+
+Datapacks define honey in `data/<namespace>/rootandremedy/honey/` and preparations in `data/<namespace>/rootandremedy/brew/`. The included recipes and mastery curve are provisional.
+
+See the [datapack guide](datapacks.md) for the ingredient rules, brewing stages, output settings and honey definitions.
+
+## Finding preparations
+
+EMI, JEI and REI are optional. Open an item's information page for the server's recipe, stage timing and distillation cuts. Previews show Standard quality, or Refined for medicinal teas. The server still scores your actual batch. If a viewer caches the previous list after a datapack reload, reconnect or use `/rootandremedy recipes` for the current list.
+
+## Compatibility
+
+With Herbal Brews installed, `preferHerbalBrewsPlants` defaults to true for lavender, hibiscus, tea, yerba mate and rooibos. Coffee has its own settings. Existing plants, stored items and Herbal Brews drinks remain usable.
+
+### Coffee compatibility
+
+Choose the sources independently in the server config and restart after changing them. Both default to `ROOT_AND_REMEDY`. An absent provider falls back to Root & Remedy.
+
+| Setting | Options |
+| --- | --- |
+| `coffeeSource` | `ROOT_AND_REMEDY`, `RUSTIC_DELIGHT`, `HERBAL_BREWS`, `SEPARATE` |
+| `goldenBeanSource` | `ROOT_AND_REMEDY`, `RUSTIC_DELIGHT`, `SEPARATE` |
+
+The selected source supplies new wild coffee patches, creative beans, bean drops and recipe outputs. Existing chunks and stacks are preserved. Shared raw beans work in the dry kettle, Herbal Brews coffee and Rustic Delight bean bags and roasting recipes. Rustic Delight cooking recipes that specify its coffee bean tag use medium roast, except dark coffee, which uses six dark roasted beans. A filled, Standard or better single serving of plain, milk or dark coffee can satisfy its corresponding coffee ingredient. When both dye recipes are available, the preferred bean makes brown dye unless Rustic Delight is preferred, in which case it makes yellow dye.
+
+With Root & Remedy golden beans selected, craft them with a dark roast and eight nuggets. Rustic Delight's alternate raw-bean recipe is suppressed. Selecting Rustic Delight keeps its recipe and makes the dark-roast recipe produce its golden beans too. Both golden beans work for Goldrush and, where enabled, Rustic Delight's Haste brewing. Select `SEPARATE` to keep a category independent. These choices apply in every brewing mode.
+
+Choose `brewingMode` in the server config and restart.
+
+| Mode | Behavior |
+| --- | --- |
+| `STANDALONE` | The mortar, rack and cauldron accept Minecraft and Root & Remedy ingredients. |
+| `COEXISTENCE` | The default. Shared herb and weapon tags work alongside other mods. |
+| `INTEGRATED` | Also enables recipes for installed partners. Dry Herbal Brews green tea on the rack or brew Root & Remedy lavender in their kettle. |
+| `STRICT` | Also blocks brewing stand outputs in `rootandremedy:restricted_potions`. The additional restrictions below are enabled by default on new Strict configurations. |
+
+Integrated recipes include Greenleaf Tonic with Herbal Brews, Garden Antidote with Farmer's Delight, Ginger Antidote with Mama's Herbs and Harvest and Heather Antidote with Floral Tonics and Tinctures. Each recipe declares a `requires_item` so missing partners are skipped.
+
+Shared herbs accept optional `c:crops/<herb>` tags through `c:herbs/<herb>`. Coffee uses its own provider rules. Turn off `sharedIngredients` to exclude general external substitutions. Selected plant providers remain usable. Add entries to `rootandremedy:excluded_ingredients` to reject specific ingredients even from selected providers. Check that your pack leaves a usable ingredient for each required step.
+
+Strict mode has four independent switches. Existing configuration files keep explicit settings.
+
+- `restrictConsumption` blocks player use of listed potions and items in `rootandremedy:restricted_consumables`.
+- `restrictProjectiles` suppresses restricted splash and lingering impacts, including dispensers, and potion effects on tipped arrows. Arrows retain their physical hit.
+- `restrictPotionTrades` marks restricted offers out of stock without deleting them.
+- `restrictPotionLoot` substitutes bottles or ordinary arrows when a loot table uses `minecraft:set_potion` for a restricted potion. It also covers potion items dropped directly by witches.
+
+Use the potion tag `rootandremedy:restricted_potions` and optional mob effect tag `rootandremedy:restricted_effects` to select affected potions. These rules leave saved inventories, direct effect grants, beacons, nonstandard delivery systems and unrelated drops intact.
+
+Enable `restrictEnchantments` separately to remove Smite, Bane of Arthropods, Fire Aspect and Flame from random enchantment rolls. Edit `rootandremedy:restricted_enchantments` to change the list. Existing gear keeps its enchantments.
+
+## Minecraft 1.21.1
+
+Use Java 21 and install the matching jar and its dependencies on both client and server.
+
+| Loader | Required mods |
+| --- | --- |
+| Fabric | Fabric API, Fabric Language Kotlin, Fzzy Config |
+| NeoForge | Kotlin for Forge, Fzzy Config |
+
+Use `/rootandremedy mastery` to check your level and experience. Both loaders create `config/rootandremedy/config.json5`. The server's `masteryStep` controls the XP curve without resetting existing progress. Set `logStartupDetails` to `false` to silence the version message on the next launch.
+
+## Build
+
+Use JDK 21 and Python 3.11 or newer. The wrapper supplies Gradle.
+
+- Windows PowerShell — `.\scripts\build.ps1 -Clean`
+- Linux — `./scripts/build.sh clean`
+
+The scripts build both loaders, check the final jars and stage them with SHA-256 checksums in `build/release/1.21.1/`. To compile without staging, run `./gradlew build`.
+
+## Development
+
+Import the Gradle project in IntelliJ. Cloche provides client and server runs for each loader. Each run uses its own directory under `run/`.
+
+To test with Farmer’s Delight Refabricated, run `./gradlew runFabric1211Client -PfarmersDelight=true` or `./gradlew runFabric1211Server -PfarmersDelight=true`. In IntelliJ, add the same property to a Gradle run configuration. Gradle downloads the pinned 1.21.1 release and maps it into `build/dev-mods/` for those launches. Leave the run directory’s `mods` folder free of extra Farmer’s Delight copies.
+
+Use `./gradlew check -PfarmersDelight=true` to verify the cooking recipe book and its four categories without launching Minecraft. The flag only affects development. Set `brewingMode` to `INTEGRATED` and restart to test Garden Antidote.
+
+Keep game-independent Kotlin in `src/main/kotlin` and shared Minecraft code in `src/loaderShared/kotlin`. Use `src/1.21.1/kotlin` for version-specific APIs and `src/{fabric,neoforge}/1.21.1/kotlin` for loader entrypoints. Dependency versions live in [libraries.toml](../libraries.toml).
+
+The manual **Prepare or publish** workflow defaults to preparation only. Before publishing, match `mod_version` in `gradle.properties` to a version heading in [CHANGELOG.md](../CHANGELOG.md). Storefront uploads use the repository variables `MODRINTH_ID` and `CURSEFORGE_ID` and the corresponding secrets `MODRINTH_TOKEN` and `CURSEFORGE_TOKEN`.
+
+[Bare Minimum License 1.1](../LICENSE) · Bare Minimum Studios
+
+### Reading the floating book
+
+Hover to preview. Click an unlocked recipe to remember it for that station type. Reopening the station restores the bookmarked page. It never starts a batch or changes a shared station's recipe automatically. Bookmarks are local to the installation in `config/rootandremedy-bookmarks.properties`.
+
+A green underline means you have the recipe ingredients. On the right page green marks supplied ingredients and red marks missing ones. This check covers the ingredient list, not fuel, water or serving vessels. A cauldron needs the full batch quantity in one stack per step. A kettle accepts split stacks of the same leaf. A padlock shows the required mastery. Hover or click a locked entry to compare your level without replacing your bookmark.
+
+| Setting | Default | Purpose |
+|---|---|---|
+| `bookAvailability` | true | Check cauldron and kettle ingredients against the server recipes |
+| `bookLocks` | true | Preview locked recipes. Disabling hides them and keeps mastery requirements in force |
+| `bookBookmarks` | true | Save and restore the last recipe clicked for each station type |
+| `adaptRoasts` | true | Use medium roast for Rustic Delight cooking and dark roast for dark coffee |
+| `shareCoffee` | true | Accept qualifying coffee servings in matching partner recipes |
+| `shareGinger` | true | Allow common ginger in Ube's Delight recipes |
+
+Reload datapacks after changing recipe substitutions. Common tags from installed packs still apply independently.
+
+### Recipe book credits
+
+The world-space recipe book adapts Pocky's Hands-On Farmer's Delight and Hands-On Let's Do book design, model, page rendering and textures for Root & Remedy. The MIT license is included in [the distribution](../src/main/resources/META-INF/HandsOnDelight-LICENSE.txt).

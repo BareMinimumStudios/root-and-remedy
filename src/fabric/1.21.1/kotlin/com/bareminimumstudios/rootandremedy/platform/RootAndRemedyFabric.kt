@@ -4,6 +4,7 @@ import com.bareminimumstudios.rootandremedy.MOD_ID
 import com.bareminimumstudios.rootandremedy.RemedyCommands
 import com.bareminimumstudios.rootandremedy.RootAndRemedy
 import com.bareminimumstudios.rootandremedy.apothecary.BrewRecipe
+import com.bareminimumstudios.rootandremedy.apothecary.Caffeinated
 import com.bareminimumstudios.rootandremedy.apothecary.Medicine
 import com.bareminimumstudios.rootandremedy.apothecary.RemedyComponents
 import com.bareminimumstudios.rootandremedy.compat.BrewingRestrictions
@@ -14,6 +15,8 @@ import com.bareminimumstudios.rootandremedy.remedyId
 import com.bareminimumstudios.rootandremedy.station.HoneyVariety
 import com.bareminimumstudios.rootandremedy.station.IngredientProperties
 import com.bareminimumstudios.rootandremedy.station.PreparationStations
+import com.bareminimumstudios.rootandremedy.station.RemedyDisplayBlock
+import com.bareminimumstudios.rootandremedy.station.TeaBlend
 import com.bareminimumstudios.rootandremedy.station.ToolPayload
 import net.fabricmc.api.ModInitializer
 import net.fabricmc.fabric.api.biome.v1.BiomeModifications
@@ -35,6 +38,8 @@ import net.minecraft.server.packs.PackType
 import net.minecraft.tags.TagKey
 import net.minecraft.world.InteractionResultHolder
 import net.minecraft.world.item.BlockItem
+import net.minecraft.network.chat.Component
+import net.fabricmc.fabric.api.itemgroup.v1.FabricItemGroup
 import net.minecraft.world.item.CreativeModeTabs
 import net.minecraft.world.item.Item
 import net.minecraft.world.item.ItemStack
@@ -74,24 +79,37 @@ object RootAndRemedyFabric : ModInitializer {
                 override fun getFabricId() = remedyId("honey")
             }
         )
+        ResourceManagerHelper.get(PackType.SERVER_DATA).registerReloadListener(
+            object : TeaBlend.Loader(), IdentifiableResourceReloadListener {
+                override fun getFabricId() = remedyId("tea")
+            }
+        )
+        Registry.register(BuiltInRegistries.MOB_EFFECT, remedyId("caffeinated"), Caffeinated())
+        Registry.register(BuiltInRegistries.ITEM, remedyId("tea_leaf"), Item(Item.Properties()))
+        TeaBlend.ingredients.forEach { Registry.register(BuiltInRegistries.ITEM, remedyId(it), Item(Item.Properties())) }
         Medicine.kinds.forEach { kind ->
-            Registry.register(BuiltInRegistries.ITEM, remedyId(kind), Medicine(kind))
+            val display = Registry.register(BuiltInRegistries.BLOCK, remedyId(kind), RemedyDisplayBlock())
+            Registry.register(BuiltInRegistries.ITEM, remedyId(kind), Medicine(kind, display))
         }
         PreparationStations.blocks.forEach { (name, create) ->
             val block = Registry.register(BuiltInRegistries.BLOCK, remedyId(name), create())
-            Registry.register(BuiltInRegistries.ITEM, remedyId(name), BlockItem(block, Item.Properties()))
+            Registry.register(BuiltInRegistries.ITEM, remedyId(name), PreparationStations.item(name, block))
         }
         PreparationStations.entities.forEach { (name, create) ->
             Registry.register(BuiltInRegistries.BLOCK_ENTITY_TYPE, remedyId(name), create())
         }
+        Registry.register(BuiltInRegistries.CREATIVE_MODE_TAB, remedyId("main"), FabricItemGroup.builder()
+            .title(Component.translatable("itemGroup.rootandremedy"))
+            .icon { ItemStack(PreparationStations.block("brewing_cauldron")) }
+            .displayItems { _, output -> GuidePayload.populate(output) }.build())
         ItemGroupEvents.modifyEntriesEvent(CreativeModeTabs.FUNCTIONAL_BLOCKS).register { entries ->
             PreparationStations.blocks.keys.forEach { entries.accept(PreparationStations.block(it)) }
         }
         Registry.register(BuiltInRegistries.PLACEMENT_MODIFIER_TYPE, remedyId("wild_herbs"), HerbPatchFilter.TYPE)
         for (name in Herbs.species) {
             val id = remedyId(name)
-            val herb = Registry.register(BuiltInRegistries.BLOCK, id, Herbs.crop())
-            Registry.register(BuiltInRegistries.ITEM, id, BlockItem(herb, Item.Properties()))
+            val herb = Registry.register(BuiltInRegistries.BLOCK, id, Herbs.crop(name))
+            Registry.register(BuiltInRegistries.ITEM, remedyId(Herbs.plantingItem(name)), BlockItem(herb, Item.Properties()))
             Registry.register(BuiltInRegistries.BLOCK, remedyId("potted_$name"), FlowerPotBlock(herb, Herbs.potProperties()))
             BiomeModifications.addFeature(
                 BiomeSelectors.tag(TagKey.create(Registries.BIOME, remedyId("has_herb/$name"))),
@@ -100,7 +118,9 @@ object RootAndRemedyFabric : ModInitializer {
             )
         }
         ItemGroupEvents.modifyEntriesEvent(CreativeModeTabs.NATURAL_BLOCKS).register { entries ->
-            Herbs.species.forEach { entries.accept(Herbs.block(it)) }
+            if (!Herbs.usePartner("tea_leaf")) entries.accept(Herbs.ingredient("tea_leaf"))
+            TeaBlend.ingredients.forEach { entries.accept(Medicine.item(it)) }
+            Herbs.species.filterNot(Herbs::usePartner).forEach { entries.accept(Herbs.block(it)) }
         }
         RemedyComponents.types.forEach { (path, type) ->
             Registry.register(BuiltInRegistries.DATA_COMPONENT_TYPE, remedyId(path), type)

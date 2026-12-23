@@ -4,6 +4,8 @@ import com.bareminimumstudios.rootandremedy.apothecary.ApothecaryProgress
 import com.bareminimumstudios.rootandremedy.apothecary.BrewRecipe
 import com.bareminimumstudios.rootandremedy.apothecary.Mastery
 import com.bareminimumstudios.rootandremedy.apothecary.Medicine
+import com.bareminimumstudios.rootandremedy.station.TeaBlend
+import com.bareminimumstudios.rootandremedy.compat.viewer.GuidePayload
 import com.mojang.brigadier.CommandDispatcher
 import net.minecraft.commands.CommandSourceStack
 import net.minecraft.commands.Commands
@@ -23,6 +25,26 @@ object RemedyCommands {
 
     fun register(dispatcher: CommandDispatcher<CommandSourceStack>) {
         dispatcher.register(Commands.literal(MOD_ID)
+            .then(Commands.literal("give").requires { it.hasPermission(2) }
+                .then(Commands.argument("entry", ResourceLocationArgument.id())
+                    .suggests { _, builder ->
+                        SharedSuggestionProvider.suggestResource(GuidePayload.create().flatMap { it.pages }.map { it.id }, builder)
+                    }
+                    .executes { context ->
+                        val id = ResourceLocationArgument.getId(context, "entry")
+                        val page = GuidePayload.create().asSequence().flatMap { it.pages }.firstOrNull { it.id == id }
+                        if (page == null) {
+                            context.source.sendFailure(Component.translatable("brew.rootandremedy.missing"))
+                            return@executes 0
+                        }
+                        context.source.playerOrException.inventory.placeItemBackInInventory(page.stack.copyWithCount(1))
+                        1
+                    }))
+            .then(Commands.literal("tea").executes { context ->
+                val lines = TeaBlend.recipes.mapNotNull { (id, blend) -> blend.guide(id) }
+                lines.forEach { line -> context.source.sendSuccess({ line }, false) }
+                lines.size
+            })
             .then(Commands.literal("recipes").executes { context ->
                 for ((id, recipe) in BrewRecipe.recipes.entries.sortedBy { it.value.mastery }) {
                     context.source.sendSuccess({ guide(id, recipe).withStyle {
@@ -40,6 +62,13 @@ object RemedyCommands {
                         return@executes 0
                     }
                     context.source.sendSuccess({ guide(id, recipe) }, false)
+                    if (recipe.kind == "medicinal_tea") {
+                        context.source.sendSuccess({ Component.translatable("guide.rootandremedy.refined") }, false)
+                    }
+                    if (recipe.kind == "beeswax" || recipe.kind == "pressed_oil") {
+                        val key = if (recipe.kind == "beeswax") "wax" else "press"
+                        context.source.sendSuccess({ Component.translatable("work.rootandremedy.$key") }, false)
+                    }
                     for (addition in recipe.additions) {
                         context.source.sendSuccess({ addition.instructions() }, false)
                     }

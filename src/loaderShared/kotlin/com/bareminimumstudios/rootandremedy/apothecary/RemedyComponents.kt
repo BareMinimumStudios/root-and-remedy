@@ -60,9 +60,13 @@ object RemedyComponents {
         ).apply(builder, ::Dose)
     })
 
+    val servings = persistent(Codec.intRange(1, 3))
+    val secondary = persistent(ResourceLocation.CODEC)
     val infusion = persistent(Codec.INT)
 
     val types = mapOf(
+        "servings" to servings,
+        "secondary" to secondary,
         "infusion" to infusion,
         "dose" to dose,
         "ground" to ground,

@@ -1,0 +1,6 @@
+{
+  "type": "neoforge:add_features",
+  "biomes": "#rootandremedy:has_herb/tea_leaf",
+  "features": "rootandremedy:patch_tea_leaf",
+  "step": "vegetal_decoration"
+}

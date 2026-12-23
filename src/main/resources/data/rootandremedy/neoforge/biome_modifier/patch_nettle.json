@@ -1,0 +1,6 @@
+{
+  "type": "neoforge:add_features",
+  "biomes": "#rootandremedy:has_herb/nettle",
+  "features": "rootandremedy:patch_nettle",
+  "step": "vegetal_decoration"
+}

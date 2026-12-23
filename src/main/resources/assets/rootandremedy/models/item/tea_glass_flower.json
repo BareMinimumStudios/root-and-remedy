@@ -1,0 +1,6 @@
+{
+  "parent": "rootandremedy:item/tea_glass_full",
+  "textures": {
+    "layer2": "rootandremedy:item/tea_floating/flower"
+  }
+}

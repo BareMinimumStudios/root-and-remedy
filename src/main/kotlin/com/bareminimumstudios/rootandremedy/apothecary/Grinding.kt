@@ -6,9 +6,13 @@ import kotlin.math.roundToInt
 
 /** Scores successive strokes around the bowl. Repeating one point never advances the grind. */
 data class Grinding(val turns: Int = 0, val error: Int = 0, val sector: Int = -1, val direction: Int = 0) {
+    companion object {
+        fun sector(x: Double, z: Double) = ((atan2(z, x) * 4 / Math.PI).roundToInt() + 8) % 8
+    }
+
     fun stroke(x: Double, z: Double): Grinding {
         if (!x.isFinite() || !z.isFinite() || x * x + z * z !in 0.001..0.09) return this
-        val next = ((atan2(z, x) * 4 / Math.PI).roundToInt() + 8) % 8
+        val next = sector(x, z)
         val delta = (next - sector + 8) % 8
         if (sector >= 0 && delta == 0 || turns >= 64) return this
         val travel = when {
