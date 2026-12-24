@@ -114,13 +114,15 @@ Copy-Item "$dir/icon.png" "$dir/../../src/main/resources/assets/rootandremedy/ic
 
 
 # Double-resolution buttons for the README and storefront.
-foreach($key in @('guide','source','community')){
- $width=@{guide=194;source=216;community=288}[$key]
+foreach($key in @('modrinth','curseforge','guide','source','community')){
+ $width=@{modrinth=252;curseforge=290;guide=194;source=216;community=288}[$key]
  $bmp=[Drawing.Bitmap]::new($width,60)
  $g=[Drawing.Graphics]::FromImage($bmp)
  Paint-Box 0 0 $width 60 $ink
  Paint-Box 0 0 60 60 $frame
  $glyph=@{
+  modrinth=@('001111100','011000110','110111011','101100101','101011101','001010101','110111011','011000110','001111100')
+  curseforge=@('111111111','011111111','001111110','000111100','000111000','001111100','011001110','110000111','000000000')
   guide=@('000000000','111101111','100111001','100010001','100010001','100010001','111010111','000111000','000000000')
   source=@('000000000','000001000','001001100','010010010','100010001','010010010','001100100','000100000','000000000')
   community=@('000000000','111111111','100000001','101010101','100000001','111101111','001110000','001100000','000000000')

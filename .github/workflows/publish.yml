@@ -8,6 +8,12 @@ on:
         options: [prepare, github, modrinth, curseforge, all]
         default: prepare
         required: true
+      loader:
+        description: Storefront loader (GitHub releases always include both)
+        type: choice
+        options: [all, fabric, neoforge]
+        default: all
+        required: true
       channel:
         description: Release channel
         type: choice
@@ -35,8 +41,8 @@ jobs:
     env:
       VERSION: ${{ needs.build.outputs.version }}
       TARGET: ${{ inputs.target }}
-      MODRINTH_ID: ${{ vars.MODRINTH_ID }}
-      CURSEFORGE_ID: ${{ vars.CURSEFORGE_ID }}
+      MODRINTH_ID: 'RMGkycyV'
+      CURSEFORGE_ID: '1898798'
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
@@ -54,8 +60,7 @@ jobs:
           for loader in fabric neoforge; do
             test -s "release/RootAndRemedy-$VERSION-$loader-1.21.1.jar"
           done
-          awk -v version="$VERSION" '/^## / { if (found) exit; found = ($2 == "[" version "]"); next } found { print }' CHANGELOG.md > notes.md
-          grep -q '[^[:space:]]' notes.md
+          grep -q '[^[:space:]]' release/RELEASE_NOTES.md
           if [[ "$TARGET" == modrinth || "$TARGET" == all ]]; then
             test -n "$MODRINTH_ID" && test -n "$MODRINTH_TOKEN" || { echo "Missing Modrinth ID or token"; exit 1; }
           fi
@@ -63,7 +68,7 @@ jobs:
             test -n "$CURSEFORGE_ID" && test -n "$CURSEFORGE_TOKEN" || { echo "Missing CurseForge ID or token"; exit 1; }
           fi
       - name: Upload Fabric to selected storefronts
-        if: inputs.target != 'github'
+        if: inputs.target != 'github' && (inputs.loader == 'all' || inputs.loader == 'fabric')
         uses: Kira-NT/mc-publish@52307b03863581dec6b652b83e597aec02ebb075
         with:
           modrinth-id: ${{ inputs.target != 'curseforge' && env.MODRINTH_ID || '' }}
@@ -73,7 +78,7 @@ jobs:
           version: ${{ env.VERSION }}+1.21.1-fabric
           version-type: ${{ inputs.channel }}
           files: release/RootAndRemedy-${{ env.VERSION }}-fabric-1.21.1.jar
-          changelog-file: notes.md
+          changelog-file: release/RELEASE_NOTES.md
           loaders: fabric
           game-versions: '1.21.1'
           java: '21'
@@ -84,7 +89,7 @@ jobs:
             fabric-language-kotlin(required){modrinth:fabric-language-kotlin}{curseforge:fabric-language-kotlin}
           fail-mode: fail
       - name: Upload NeoForge to selected storefronts
-        if: inputs.target != 'github'
+        if: inputs.target != 'github' && (inputs.loader == 'all' || inputs.loader == 'neoforge')
         uses: Kira-NT/mc-publish@52307b03863581dec6b652b83e597aec02ebb075
         with:
           modrinth-id: ${{ inputs.target != 'curseforge' && env.MODRINTH_ID || '' }}
@@ -94,7 +99,7 @@ jobs:
           version: ${{ env.VERSION }}+1.21.1-neoforge
           version-type: ${{ inputs.channel }}
           files: release/RootAndRemedy-${{ env.VERSION }}-neoforge-1.21.1.jar
-          changelog-file: notes.md
+          changelog-file: release/RELEASE_NOTES.md
           loaders: neoforge
           game-versions: '1.21.1'
           java: '21'
@@ -115,5 +120,5 @@ jobs:
           version: ${{ env.VERSION }}
           version-type: ${{ inputs.channel }}
           files: release/RootAndRemedy-${{ env.VERSION }}-*-1.21.1.jar
-          changelog-file: notes.md
+          changelog-file: release/RELEASE_NOTES.md
           fail-mode: fail

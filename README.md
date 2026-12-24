@@ -3,6 +3,8 @@
 </p>
 
 <p align="center">
+<a href="https://modrinth.com/mod/root-remedy"><img src="docs/branding/modrinth.png" alt="Modrinth" height="30"></a>
+<a href="https://www.curseforge.com/minecraft/mc-mods/root-remedy/"><img src="docs/branding/curseforge.png" alt="CurseForge" height="30"></a>
 <a href="docs/PLAYER_GUIDE.md"><img src="docs/branding/guide.png" alt="Guide" height="30"></a>
 <a href="https://github.com/BareMinimumStudios/root-and-remedy"><img src="docs/branding/source.png" alt="Source" height="30"></a>
 <a href="https://discord.com/invite/pcRw79hwey"><img src="docs/branding/community.png" alt="Community" height="30"></a>

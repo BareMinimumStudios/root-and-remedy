@@ -2,7 +2,7 @@
 
 The mortar, sprig and pestle use a 32 × 32 grid. The banner pairs Georgia Bold and Georgia with a HUD-free Fabric 1.21.1 capture of the drying rack. The lettering, borders, button glyphs and emblem are drawn by the PowerShell script using Windows System.Drawing. No generative image tools were used.
 
-Run `./docs/branding/render.ps1` in PowerShell on Windows with Georgia installed. It writes the storefront header, three buttons, the 512 × 512 icon, a transparent emblem and the icon packaged with both loaders.
+Run `./docs/branding/render.ps1` in PowerShell on Windows with Georgia installed. It writes the storefront header, five buttons, the 512 × 512 icon, a transparent emblem and the icon packaged with both loaders.
 
 The animated WebPs in `../images` are recorded gameplay. The demonstrations use staged ingredients, condensed timings and cuts between steps. Use the written guide for recipe timing.
 

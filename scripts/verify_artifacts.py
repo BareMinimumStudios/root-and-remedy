@@ -615,9 +615,16 @@ def verify(loader):
 
 
 if __name__ == "__main__":
+    changelog = (ROOT / "CHANGELOG.md").read_text(encoding="utf-8")
+    sections = re.split(r"^## ", changelog, flags=re.MULTILINE)
+    matches = [section for section in sections if section.split("\n", 1)[0].strip() == f"[{VERSION}]"]
+    require(len(matches) == 1, f"Expected one CHANGELOG.md heading for [{VERSION}]")
+    notes = matches[0].partition("\n")[2].strip()
+    require(notes, f"Empty changelog for [{VERSION}]")
     jars = [verify("Fabric"), verify("NeoForge")]
     destination = ROOT / "build/release" / MC
     destination.mkdir(parents=True, exist_ok=True)
+    (destination / "RELEASE_NOTES.md").write_text(notes + "\n", encoding="utf-8", newline="\n")
     checksums = []
     for path in jars:
         target = shutil.copyfile(path, destination / path.name)

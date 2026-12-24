@@ -285,7 +285,7 @@ Use JDK 21 and Python 3.11 or newer. The wrapper supplies Gradle.
 - Windows PowerShell — `.\scripts\build.ps1 -Clean`
 - Linux — `./scripts/build.sh clean`
 
-The scripts build both loaders, check the final jars and stage them with SHA-256 checksums in `build/release/1.21.1/`. To compile without staging, run `./gradlew build`.
+The scripts build both loaders, check the final jars and stage them with release notes and SHA-256 checksums in `build/release/1.21.1/`. To compile without staging, run `./gradlew build`.
 
 ## Development
 
@@ -297,7 +297,9 @@ Use `./gradlew check -PfarmersDelight=true` to verify the cooking recipe book an
 
 Keep game-independent Kotlin in `src/main/kotlin` and shared Minecraft code in `src/loaderShared/kotlin`. Use `src/1.21.1/kotlin` for version-specific APIs and `src/{fabric,neoforge}/1.21.1/kotlin` for loader entrypoints. Dependency versions live in [libraries.toml](../libraries.toml).
 
-The manual **Prepare or publish** workflow defaults to preparation only. Before publishing, match `mod_version` in `gradle.properties` to a version heading in [CHANGELOG.md](../CHANGELOG.md). Storefront uploads use the repository variables `MODRINTH_ID` and `CURSEFORGE_ID` and the corresponding secrets `MODRINTH_TOKEN` and `CURSEFORGE_TOKEN`.
+The manual **Prepare or publish** workflow defaults to preparation only. Before publishing, match `mod_version` in `gradle.properties` to a version heading in [CHANGELOG.md](../CHANGELOG.md). The workflow targets Modrinth `RMGkycyV` and CurseForge `1898798`. Configure the corresponding GitHub Actions secrets `MODRINTH_TOKEN` and `CURSEFORGE_TOKEN` for uploads. Both loaders build every time. Choose a single loader for a storefront retry. GitHub releases always include both.
+
+With GitHub CLI installed and signed in, `./scripts/publish.ps1` dispatches a preparation run on GitHub’s `main` branch. To publish, select `-Target modrinth`, `curseforge`, `github` or `all` and pass `-Upload`. The defaults are `-Channel alpha` and `-Loader all`.
 
 [Bare Minimum License 1.1](../LICENSE) · Bare Minimum Studios
 

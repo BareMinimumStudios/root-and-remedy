@@ -31,7 +31,8 @@ jobs:
           version=$(sed -n 's/^mod_version=//p' gradle.properties)
           [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+(-[a-zA-Z0-9.-]+)?$ ]]
           echo "version=$version" >> "$GITHUB_OUTPUT"
-      - run: scripts/build.sh clean
+      - name: Build both loaders and stage verified jars, checksums and release notes
+        run: scripts/build.sh clean
       - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
         with:
           name: root-and-remedy-1.21.1

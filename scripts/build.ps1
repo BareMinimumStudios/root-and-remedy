@@ -1,8 +1,9 @@
-param([switch]$Clean)
+param([switch]$Clean, [switch]$Offline)
 $ErrorActionPreference = "Stop"
 Push-Location (Split-Path -Parent $PSScriptRoot)
 try {
     $tasks = @("build", "--console=plain")
+    if ($Offline) { $tasks += "--offline" }
     if ($Clean) { $tasks = @("clean") + $tasks }
     & .\gradlew.bat @tasks
     if ($LASTEXITCODE -ne 0) { throw "Gradle failed ($LASTEXITCODE)." }
