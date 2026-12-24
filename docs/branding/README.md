@@ -6,7 +6,7 @@ Run `./docs/branding/render.ps1` in PowerShell on Windows with Georgia installed
 
 The animated WebPs in `../images` are recorded gameplay. The demonstrations use staged ingredients, condensed timings and cuts between steps. Use the written guide for recipe timing.
 
-The [storefront page](../MOD_PAGE.md) uses absolute main-branch links. Publish the linked files to the repository before pasting the page into a storefront. The project README uses relative links for local previews.
+The [storefront page](../MOD_PAGE.md) pins the five buttons to their 30px artwork commit so cached older images cannot change the layout. Update those links when replacing the buttons. Other project images use absolute main-branch links. Publish the linked files to the repository before pasting the page into a storefront. The project README uses relative links for local previews.
 
 Run `./docs/branding/preview.ps1` in PowerShell 7 to rebuild `build/branding/preview.html`. The preview loads animations as they approach the viewport. Storefront hosts control their own loading behavior.
 

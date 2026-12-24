@@ -3,11 +3,11 @@
 </p>
 
 <p align="center">
-<a href="https://modrinth.com/mod/root-remedy"><img src="https://raw.githubusercontent.com/BareMinimumStudios/root-and-remedy/main/docs/branding/modrinth.png" alt="Modrinth" height="30"></a>
-<a href="https://www.curseforge.com/minecraft/mc-mods/root-remedy/"><img src="https://raw.githubusercontent.com/BareMinimumStudios/root-and-remedy/main/docs/branding/curseforge.png" alt="CurseForge" height="30"></a>
-<a href="https://github.com/BareMinimumStudios/root-and-remedy/blob/main/docs/PLAYER_GUIDE.md"><img src="https://raw.githubusercontent.com/BareMinimumStudios/root-and-remedy/main/docs/branding/guide.png" alt="Guide" height="30"></a>
-<a href="https://github.com/BareMinimumStudios/root-and-remedy"><img src="https://raw.githubusercontent.com/BareMinimumStudios/root-and-remedy/main/docs/branding/source.png" alt="Source" height="30"></a>
-<a href="https://discord.com/invite/pcRw79hwey"><img src="https://raw.githubusercontent.com/BareMinimumStudios/root-and-remedy/main/docs/branding/community.png" alt="Community" height="30"></a>
+<a href="https://modrinth.com/mod/root-remedy"><img src="https://raw.githubusercontent.com/BareMinimumStudios/root-and-remedy/3bdd62953a8bc784f2ebb0cb63ca2d2e457e06dd/docs/branding/modrinth.png" width="126" alt="Modrinth" height="30"></a>
+<a href="https://www.curseforge.com/minecraft/mc-mods/root-remedy/"><img src="https://raw.githubusercontent.com/BareMinimumStudios/root-and-remedy/3bdd62953a8bc784f2ebb0cb63ca2d2e457e06dd/docs/branding/curseforge.png" width="145" alt="CurseForge" height="30"></a>
+<a href="https://github.com/BareMinimumStudios/root-and-remedy/blob/main/docs/PLAYER_GUIDE.md"><img src="https://raw.githubusercontent.com/BareMinimumStudios/root-and-remedy/3bdd62953a8bc784f2ebb0cb63ca2d2e457e06dd/docs/branding/guide.png" width="97" alt="Guide" height="30"></a>
+<a href="https://github.com/BareMinimumStudios/root-and-remedy"><img src="https://raw.githubusercontent.com/BareMinimumStudios/root-and-remedy/3bdd62953a8bc784f2ebb0cb63ca2d2e457e06dd/docs/branding/source.png" width="108" alt="Source" height="30"></a>
+<a href="https://discord.com/invite/pcRw79hwey"><img src="https://raw.githubusercontent.com/BareMinimumStudios/root-and-remedy/3bdd62953a8bc784f2ebb0cb63ca2d2e457e06dd/docs/branding/community.png" width="144" alt="Community" height="30"></a><br>
 </p>
 
 <p align="center"><strong>Minecraft 1.21.1 · Fabric + NeoForge · Client &amp; Server</strong></p>
