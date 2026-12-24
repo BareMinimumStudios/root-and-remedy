@@ -7,7 +7,10 @@ param(
     [string]$Loader = "all",
 
     [ValidateSet("alpha", "beta", "release")]
-    [string]$Channel = "alpha",
+    [string]$Channel = "release",
+
+    [ValidateSet("1.21.1", "26.4.1")]
+    [string]$Minecraft = "1.21.1",
 
     [switch]$Upload
 )
@@ -27,7 +30,7 @@ $repository = "BareMinimumStudios/root-and-remedy"
 $Target = $Target.ToLowerInvariant()
 $Loader = $Loader.ToLowerInvariant()
 $Channel = $Channel.ToLowerInvariant()
-& gh workflow run publish.yml --repo $repository --ref main -f "target=$Target" -f "loader=$Loader" -f "channel=$Channel"
+& gh workflow run publish.yml --repo $repository --ref main -f "target=$Target" -f "loader=$Loader" -f "channel=$Channel" -f "minecraft=$Minecraft"
 if ($LASTEXITCODE -ne 0) {
     throw "GitHub did not accept the workflow dispatch."
 }

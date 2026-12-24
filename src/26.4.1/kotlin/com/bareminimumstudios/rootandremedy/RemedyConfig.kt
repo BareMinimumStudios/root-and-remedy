@@ -1,0 +1,251 @@
+package com.bareminimumstudios.rootandremedy
+
+import com.bareminimumstudios.rootandremedy.apothecary.Coffee
+import com.bareminimumstudios.rootandremedy.apothecary.Pollination
+import me.fzzyhmstrs.fzzy_config.annotations.NonSync
+import me.fzzyhmstrs.fzzy_config.annotations.RootConfig
+import me.fzzyhmstrs.fzzy_config.annotations.Version
+import me.fzzyhmstrs.fzzy_config.api.FileType
+import me.fzzyhmstrs.fzzy_config.config.Config
+import me.fzzyhmstrs.fzzy_config.util.Translatable
+import me.fzzyhmstrs.fzzy_config.validation.collection.ValidatedStringMap
+import me.fzzyhmstrs.fzzy_config.validation.misc.ValidatedBoolean
+import me.fzzyhmstrs.fzzy_config.validation.misc.ValidatedString
+import me.fzzyhmstrs.fzzy_config.validation.misc.ValidatedEnum
+import me.fzzyhmstrs.fzzy_config.validation.number.ValidatedInt
+
+enum class BrewingMode {
+    STANDALONE, COEXISTENCE, INTEGRATED, STRICT;
+
+    val integrated get() = this == INTEGRATED || this == STRICT
+}
+
+enum class CoffeeSource { ROOT_AND_REMEDY, RUSTIC_DELIGHT, HERBAL_BREWS, SEPARATE }
+enum class GoldenBeanSource { ROOT_AND_REMEDY, RUSTIC_DELIGHT, SEPARATE }
+
+object CropRates {
+    val defaults = mapOf(
+        "chamomile" to 100, "calendula" to 90, "lavender" to 78, "echinacea" to 72,
+        "yarrow" to 97, "mint" to 100, "sage" to 83, "thyme" to 95,
+        "rosemary" to 72, "ginseng" to 40, "aloe_vera" to 65, "foxglove" to 65,
+        "hibiscus" to 80, "ginger" to 57, "valerian" to 67, "nettle" to 100,
+        "lemon_balm" to 95, "wormwood" to 78, "tea_leaf" to 62, "coffee_beans" to 52,
+        "yerba_mate" to 61, "rooibos" to 73
+    )
+}
+
+@RootConfig
+@Version(15)
+@Translatable.Name("Root & Remedy")
+class RemedyConfig : Config(remedyId("config")) {
+    @Translatable.Name("Prefer Herbal Brews plants")
+    @Translatable.Desc("Use Herbal Brews lavender, hibiscus, tea, yerba mate and rooibos where available. Existing plants are preserved.")
+    var preferHerbalBrewsPlants = ValidatedBoolean(true)
+
+    @Translatable.Name("Coffee bean source")
+    @Translatable.Desc("Choose which raw bean and wild plant to use. Missing sources fall back to Root & Remedy. Separate keeps each mod independent. Restart after changing.")
+    var coffeeSource = ValidatedEnum(CoffeeSource.ROOT_AND_REMEDY)
+
+    @Translatable.Name("Golden bean source")
+    @Translatable.Desc("Choose which golden bean and recipe to use. Separate keeps both recipes independent. Restart after changing.")
+    var goldenBeanSource = ValidatedEnum(GoldenBeanSource.ROOT_AND_REMEDY)
+
+    @Translatable.Name("Brewing mode")
+    @Translatable.Desc("Coexistence shares common tags. Integrated adds partner recipes. Strict also limits brewing stand outputs. Restart after changing.")
+    var brewingMode = ValidatedEnum(BrewingMode.COEXISTENCE)
+
+    @Translatable.Name("Restrict consumable use")
+    @Translatable.Desc("In Strict mode, block direct use of restricted potions and items in the restricted_consumables tag.")
+    var restrictConsumption = ValidatedBoolean(true)
+
+    @Translatable.Name("Restrict enchantment rolls")
+    @Translatable.Desc("Exclude enchantments in the restricted_enchantments tag from random enchantment rolls.")
+    var restrictEnchantments = ValidatedBoolean(false)
+
+    @Translatable.Name("Mastery experience scale")
+    @Translatable.Desc("Experience needed for level two. Later levels follow a quadratic curve. Changing this preserves earned XP.")
+    var masteryStep = ValidatedInt(25, 10000, 1)
+
+    @Translatable.Name("Mastery XP percent")
+    @Translatable.Desc("Full rate from level 20. Early levels ease into the bonus. 100 restores the original base rate.")
+    var masteryRewardPercent = ValidatedInt(2000, 5000, 10)
+
+    @NonSync
+    @Translatable.Name("Reduced workstation motion")
+    @Translatable.Desc("Cut directly to a steady workstation view, including while pouring and roasting.")
+    var reducedStationMotion = ValidatedBoolean(false)
+
+    @NonSync
+    @Translatable.Name("High contrast workstation cues")
+    var contrastCues = ValidatedBoolean(false)
+
+    @Translatable.Name("Extra pressure time in ticks")
+    @Translatable.Desc("Extend mortar and cauldron pressure prompts by up to one second. All players use the server value.")
+    var pressureGrace = ValidatedInt(0, 20, 0)
+
+    @Translatable.Name("Tool inputs per player per tick")
+    @Translatable.Desc("Limit server targeting checks during mouse input bursts. Raise for high latency.")
+    var toolSamplesPerTick = ValidatedInt(8, 64, 2)
+
+    @Translatable.Name("Station reservation in seconds")
+    @Translatable.Desc("Protect kettle batches, hive bottles, rack hooks and cauldron setup and collection. Zero allows sharing.")
+    var stationReservationSeconds = ValidatedInt(30, 300, 0)
+
+    @Translatable.Name("Mortar reservation in seconds")
+    var mortarReservationSeconds = ValidatedInt(10, 300, 0)
+
+    @Translatable.Name("Hive survey interval in seconds")
+    @Translatable.Desc("How often each hive checks nearby flowers and settlers. Longer intervals reduce work in large apiaries.")
+    var hiveSurveySeconds = ValidatedInt(10, 20, 5)
+
+    @Translatable.Name("Grace period for flower shortages in seconds")
+    var beeShortageSeconds = ValidatedInt(60, 600, 5)
+
+    @Translatable.Name("Recipe memory")
+    @Translatable.Desc("Recent successful batches checked for repetition. Zero disables repeat penalties.")
+    var recipeMemory = ValidatedInt(6, 12, 0)
+
+    @Translatable.Name("Repeat penalty percent")
+    var repeatPenalty = ValidatedInt(18, 100, 0)
+
+    @Translatable.Name("Mastery levels before a recipe stops granting XP")
+    var recipeLifetime = ValidatedInt(25, 100, 15)
+
+    @Translatable.Name("Levels per extra batch")
+    var batchInterval = ValidatedInt(25, 100, 1)
+
+    @Translatable.Name("Restrict potion projectiles in Strict mode")
+    var restrictProjectiles = ValidatedBoolean(true)
+
+    @Translatable.Name("Restrict potion offers in Strict mode")
+    var restrictPotionTrades = ValidatedBoolean(true)
+
+    @Translatable.Name("Replace restricted potion loot and witch drops in Strict mode")
+    var restrictPotionLoot = ValidatedBoolean(true)
+
+    @Translatable.Name("Ingredient identification")
+    @Translatable.Desc("Use a book on a crop to check its growth and harvest method. Show shared herb names on substitutes.")
+    var ingredientHints = ValidatedBoolean(true)
+
+    @Translatable.Name("Allow partner ingredients through shared tags")
+    var sharedIngredients = ValidatedBoolean(true)
+
+    @Translatable.Name("Weapon oil charge percent")
+    var oilCharges = ValidatedInt(100, 300, 10)
+
+    @Translatable.Name("Weapon oil duration percent")
+    var oilDuration = ValidatedInt(100, 300, 10)
+
+    @Translatable.Name("Bonus damage per oil level in quarter hearts")
+    var oilBonusQuarterHearts = ValidatedInt(5, 20, 0)
+
+    @Translatable.Name("Minimum ticks between melee oil triggers")
+    var oilInterval = ValidatedInt(5, 40, 1)
+
+    @Translatable.Name("Highlight available recipe ingredients")
+    @Translatable.Desc("Check carried ingredients for the current batch while the station book is open.")
+    var bookAvailability = ValidatedBoolean(true)
+
+    @Translatable.Name("Show mastery-locked recipes")
+    var bookLocks = ValidatedBoolean(true)
+
+    @Translatable.Name("Remember recipe bookmarks")
+    var bookBookmarks = ValidatedBoolean(true)
+
+    @Translatable.Name("Adapt Rustic Delight roast recipes")
+    @Translatable.Desc("Reload recipes after changing. Dark coffee uses dark roast and other coffee recipes use medium roast.")
+    var adaptRoasts = ValidatedBoolean(true)
+
+    @Translatable.Name("Allow coffee drink substitutions")
+    var shareCoffee = ValidatedBoolean(true)
+
+    @Translatable.Name("Use common ginger in Ube's Delight recipes")
+    @Translatable.Desc("Reload recipes after changing.")
+    var shareGinger = ValidatedBoolean(true)
+
+    @Translatable.Name("Allow weapon oils against players")
+    var oilPvp = ValidatedBoolean(true)
+
+    @Translatable.Name("Medicine cooldown")
+    @Translatable.Desc("Ticks before a player may use another medicine. Twenty ticks make one second.")
+    var medicineCooldown = ValidatedInt(240, 7200, 0)
+
+    @Translatable.Name("Hive foraging radius")
+    @Translatable.Desc("Maximum distance to loaded flowers. Hives look up to three blocks above and below.")
+    var hiveRadius = ValidatedInt(12, 16, 3)
+
+    @Translatable.Name("Minimum flowers")
+    @Translatable.Desc("How many flowers a hive needs to attract bees and produce honey.")
+    var minimumFlowers = ValidatedInt(4, 64, 1)
+
+    @Translatable.Name("Natural colonization")
+    @Translatable.Desc("Use real bees. Disable to release stored bees and use flower-based populations.")
+    var naturalColonization = ValidatedBoolean(true)
+
+    @Translatable.Name("Wild bee settlement")
+    @Translatable.Desc("Invite adult wild bees without a home.")
+    var wildBeeSettlement = ValidatedBoolean(true)
+
+    @Translatable.Name("Bred bee settlement")
+    @Translatable.Desc("Invite locally bred bees once they grow up and have no home.")
+    var bredBeeSettlement = ValidatedBoolean(true)
+
+    @Translatable.Name("Flower relocation")
+    @Translatable.Desc("Sneak and feed an adult bee at the rear entrance to move it here, even if it already has a home.")
+    var flowerRelocation = ValidatedBoolean(true)
+
+    @Translatable.Name("Bee attraction radius")
+    @Translatable.Desc("Maximum distance in blocks to invite a wild or bred bee. Only loaded bees are considered.")
+    var beeAttractionRadius = ValidatedInt(16, 32, 4)
+
+    @Translatable.Name("Time between arrivals")
+    @Translatable.Desc("Minimum seconds between new settlers at each hive. Returning foragers keep their place.")
+    var beeArrivalSeconds = ValidatedInt(30, 600, 5)
+
+    @Translatable.Name("Outdoor hives")
+    @Translatable.Desc("Require a clear path to open sky behind the hive. Disable for enclosed apiaries with a clear flight lane.")
+    var requireOpenSky = ValidatedBoolean(true)
+
+    @Translatable.Name("Bee size (%)")
+    @Translatable.Desc("Percentage of vanilla bee size, including hitboxes. Use 100 to leave scaling to another mod.")
+    var beeSize = ValidatedInt(75, 100, 25)
+
+    @Translatable.Name("Bees per hive")
+    @Translatable.Desc("Maximum colony size (3–20). A half-full colony works at half speed. New batches use the updated limit.")
+    var hiveCapacity = ValidatedInt(Pollination.DEFAULT_CAPACITY, Pollination.MAX_CAPACITY, Pollination.MIN_CAPACITY)
+
+    @Translatable.Name("Honey production speed")
+    @Translatable.Desc("Percent of normal speed. Changes take effect on the next cycle.")
+    var honeySpeed = ValidatedInt(100, 1000, 10)
+
+    @Translatable.Name("Natural herb patches")
+    @Translatable.Desc("Generate wild herbs in new chunks. Disable when a pack supplies its own herb patches.")
+    var wildHerbs = ValidatedBoolean(true)
+
+    @Translatable.Name("Crop growth chances")
+    @Translatable.Desc("Chance per random tick to check for growth. Set a crop to zero to stop new patches, planting and growth.")
+    var cropGrowth = ValidatedStringMap(CropRates.defaults, ValidatedString(""), ValidatedInt(100, 100, 0))
+
+    @Translatable.Name("Allow bone meal on herbs")
+    var herbBoneMeal = ValidatedBoolean(true)
+
+    @Translatable.Name("Caffeine duration scale")
+    @Translatable.Desc("60 keeps the listed durations, 30 halves them and 0 disables caffeine for every roast.")
+    var caffeineSeconds = ValidatedInt(60, 600, 0)
+
+    @Translatable.Name("Mining speed by roast")
+    @Translatable.Desc("Bonus percent for light, medium and dark coffee, including milk and sweet versions. Zero disables that roast's effect.")
+    var coffeeSpeed = ValidatedStringMap(Coffee.entries.associate { it.name.lowercase() to it.percent },
+        ValidatedString(""), ValidatedInt(8, 100, 0))
+
+    @Translatable.Name("Caffeine seconds by roast")
+    @Translatable.Desc("Base duration in seconds for light, medium and dark coffee. Zero disables that roast's effect.")
+    var coffeeDuration = ValidatedStringMap(Coffee.entries.associate { it.name.lowercase() to it.seconds },
+        ValidatedString(""), ValidatedInt(90, 600, 0))
+
+    @Translatable.Name("Log startup details")
+    @Translatable.Desc("Write the mod version, loader and Kotlin version to the log at startup.")
+    var logStartupDetails = ValidatedBoolean(true)
+
+    override fun fileType() = FileType.JSON5
+}

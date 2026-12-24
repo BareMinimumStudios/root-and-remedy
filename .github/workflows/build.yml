@@ -13,6 +13,10 @@ permissions:
 
 jobs:
   build:
+    strategy:
+      fail-fast: false
+      matrix:
+        minecraft: ['1.21.1', '26.4.1']
     runs-on: ubuntu-latest
     outputs:
       version: ${{ steps.version.outputs.version }}
@@ -21,7 +25,7 @@ jobs:
       - uses: actions/setup-java@de7274f081f381c8f8158605e0321c36c376e2e6
         with:
           distribution: temurin
-          java-version: '21'
+          java-version: ${{ matrix.minecraft == '26.4.1' && '25' || '21' }}
       - uses: actions/setup-python@v5
         with:
           python-version: '3.11'
@@ -32,9 +36,11 @@ jobs:
           [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+(-[a-zA-Z0-9.-]+)?$ ]]
           echo "version=$version" >> "$GITHUB_OUTPUT"
       - name: Build both loaders and stage verified jars, checksums and release notes
+        env:
+          MINECRAFT_TARGET: ${{ matrix.minecraft }}
         run: scripts/build.sh clean
       - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
         with:
-          name: root-and-remedy-1.21.1
-          path: build/release/1.21.1/
+          name: root-and-remedy-${{ matrix.minecraft }}
+          path: build/release/${{ matrix.minecraft }}/${{ steps.version.outputs.version }}/
           if-no-files-found: error

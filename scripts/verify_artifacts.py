@@ -1,4 +1,5 @@
 """Check both distributable jars before staging them for local testing or CI."""
+import argparse
 import hashlib
 import json
 import math
@@ -12,6 +13,8 @@ from zipfile import ZipFile
 ROOT = Path(__file__).resolve().parents[1]
 VERSIONS = tomllib.loads((ROOT / "libraries.toml").read_text(encoding="utf-8"))["versions"]
 MC = VERSIONS["minecraft"]
+MODERN = False
+NEXT = "1.21.2"
 VERSION = re.search(r"^mod_version=(\S+)$", (ROOT / "gradle.properties").read_text(), re.M)[1]
 MOD_ID = "rootandremedy"
 PACKAGE = "com/bareminimumstudios/rootandremedy"
@@ -33,14 +36,16 @@ def verify_fabric(jar, entrypoint):
     require(meta["entrypoints"]["main"] == [main], "Invalid Fabric entrypoint")
     require(meta["entrypoints"]["client"] == [dict(main, value=main["value"] + "Client")], "Invalid Fabric client")
     expected = {
-        "java": ">=21",
-        "minecraft": f">={MC} <1.21.2",
+        "java": ">=25" if MODERN else ">=21",
+        "minecraft": f">={MC} <{NEXT}",
         "fabric-api": ">=" + VERSIONS["fabric-api"],
         "fabric-language-kotlin": ">=" + VERSIONS["fabric-language-kotlin"],
         "diegesis": ">=" + VERSIONS["diegesis"],
         "fzzy_config": ">=" + VERSIONS["fzzy-fabric"],
     }
     for key, plugin in (("emi", "Emi"), ("jei_mod_plugin", "Jei"), ("rei_client", "Rei")):
+        if MODERN and plugin != "Jei":
+            continue
         viewer = f"{PACKAGE}/compat/viewer/Remedy{plugin}Plugin".replace("/", ".")
         require(meta["entrypoints"].get(key) == [{"value": viewer}], f"Missing {plugin} plugin")
     require("fabricloader" in meta["depends"], "Missing Fabric Loader")
@@ -58,7 +63,7 @@ def verify_neoforge(jar):
     required = {d["modId"]: d["versionRange"] for d in meta["dependencies"][MOD_ID]
                 if d["type"] == "required" and d["side"] == "BOTH"}
     expected = {
-        "minecraft": f"[{MC},1.21.2)",
+        "minecraft": f"[{MC},{NEXT})",
         "neoforge": f"[{VERSIONS['neoforge-loader']},)",
         "kotlinforforge": f"[{VERSIONS['neoforge-language-kotlin']},)",
         "diegesis": f"[{VERSIONS['diegesis']},)",
@@ -564,10 +569,40 @@ def verify_apothecary(jar):
         jar.getinfo(f"{PACKAGE}/compat/viewer/Remedy{viewer}Plugin.class")
 
 
+def verify_modern(jar):
+    assets = f"assets/{MOD_ID}/"
+    data = f"data/{MOD_ID}/"
+    crops = json.loads(jar.read("data/minecraft/tags/block/crops.json"))["values"]
+    require(len(set(crops)) == 22, "Missing standalone crops")
+    for crop in crops:
+        name = crop.split(":")[1]
+        jar.getinfo(assets + f"blockstates/{name}.json")
+        jar.getinfo(data + f"loot_table/blocks/{name}.json")
+    for path in jar.namelist():
+        if path.startswith(assets + "models/item/") and path.endswith(".json"):
+            definition = json.loads(jar.read(path.replace("models/item/", "items/")))
+            require("type" in definition["model"], f"Missing item model type for {path}")
+        if path.startswith(data + "worldgen/placed_feature/") and path.endswith(".json"):
+            feature = json.loads(jar.read(path))["feature"]
+            if feature.startswith(MOD_ID + ":"):
+                jar.getinfo(data + "worldgen/feature/" + feature.split(":")[1] + ".json")
+    jar.getinfo(f"{PACKAGE}/compat/viewer/RemedyJeiPlugin.class")
+    recipes = {Path(path).stem: json.loads(jar.read(path)) for path in jar.namelist()
+               if path.startswith(data + MOD_ID + "/brew/") and path.endswith(".json")}
+    verify_progression(recipes)
+
+
 def verify(loader):
     path = ROOT / "build/libs" / f"RootAndRemedy-{VERSION}-{loader.lower()}-{MC}.jar"
     with ZipFile(path) as jar:
         require(jar.testzip() is None, f"Damaged jar: {path.name}")
+        # Check the actual compiled book labels, including builds on non-UTF-8 Windows hosts.
+        focus = jar.read(f"{PACKAGE}/client/StationFocus.class")
+        for symbol in "\u25c0\u25b6\u25b2\u25bc\u2713\u2026\u00b0\u00b7":
+            encoded = symbol.encode("utf-8")
+            require(encoded in focus, f"Missing station symbol U+{ord(symbol):04X}")
+            require(encoded.decode("cp1252").encode("utf-8") not in focus,
+                    f"Corrupted station symbol U+{ord(symbol):04X}")
         mixins = json.loads(jar.read(f"{MOD_ID}.mixins.json"))
         for mixin in mixins["mixins"] + mixins["client"]:
             jar.getinfo(f"{PACKAGE}/mixin/{mixin}.class")
@@ -581,8 +616,11 @@ def verify(loader):
                 require(shots == {"pour", "decant", "pitcher", "roast"}, f"Missing kettle shots for {station}")
             if station.endswith("_hive") or station == "alembic":
                 require("compact" in shots, f"Missing legacy shot for {station}")
-        verify_herbs(jar)
-        verify_apothecary(jar)
+        if MODERN:
+            verify_modern(jar)
+        else:
+            verify_herbs(jar)
+            verify_apothecary(jar)
         jar.getinfo("META-INF/licenses/THIRD_PARTY_NOTICES.txt")
         assets = f"assets/{MOD_ID}/"
         for asset in jar.namelist():
@@ -601,7 +639,7 @@ def verify(loader):
             verify_neoforge(jar)
         for name in [entrypoint, entrypoint + "Client", f"{PACKAGE}/RemedyConfig", f"{PACKAGE}/RootAndRemedy"]:
             bytecode = jar.read(name + ".class")
-            require(int.from_bytes(bytecode[6:8], "big") == 65, f"Expected Java 21 for {name}")
+            require(int.from_bytes(bytecode[6:8], "big") == (69 if MODERN else 65), f"Unexpected Java version for {name}")
         license_text = jar.read(f"META-INF/licenses/{MOD_ID}-LICENSE").decode().replace("\r\n", "\n")
         require(license_text == (ROOT / "LICENSE").read_text(encoding="utf-8"), "Incorrect license")
         for name in jar.namelist():
@@ -615,14 +653,26 @@ def verify(loader):
 
 
 if __name__ == "__main__":
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--minecraft", choices=(MC, "26.4.1"), default=MC)
+    MC = parser.parse_args().minecraft
+    MODERN = MC == "26.4.1"
+    if MODERN:
+        NEXT = "26.4.2"
+        VERSIONS.update({
+            "fabric-api": "0.170.1+26.4.1", "fabric-language-kotlin": "1.14.2+kotlin.2.4.21",
+            "neoforge-loader": "26.4.1.5-beta", "neoforge-language-kotlin": "6.6.0",
+            "diegesis": "1.0.0-beta.30", "fzzy-fabric": "0.7.7+26.4",
+            "fzzy-neoforge": "0.7.7+26.4+neoforge",
+        })
     changelog = (ROOT / "CHANGELOG.md").read_text(encoding="utf-8")
     sections = re.split(r"^## ", changelog, flags=re.MULTILINE)
-    matches = [section for section in sections if section.split("\n", 1)[0].strip() == f"[{VERSION}]"]
+    matches = [section for section in sections if re.fullmatch(rf"\[{re.escape(VERSION)}\] - \d{{4}}-\d{{2}}-\d{{2}}", section.splitlines()[0])]
     require(len(matches) == 1, f"Expected one CHANGELOG.md heading for [{VERSION}]")
     notes = matches[0].partition("\n")[2].strip()
     require(notes, f"Empty changelog for [{VERSION}]")
     jars = [verify("Fabric"), verify("NeoForge")]
-    destination = ROOT / "build/release" / MC
+    destination = ROOT / "build/release" / MC / VERSION
     destination.mkdir(parents=True, exist_ok=True)
     (destination / "RELEASE_NOTES.md").write_text(notes + "\n", encoding="utf-8", newline="\n")
     checksums = []

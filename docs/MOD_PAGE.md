@@ -10,7 +10,7 @@
 <a href="https://discord.com/invite/pcRw79hwey"><img src="https://raw.githubusercontent.com/BareMinimumStudios/root-and-remedy/3bdd62953a8bc784f2ebb0cb63ca2d2e457e06dd/docs/branding/community.png" width="144" alt="Community" height="30"></a><br>
 </p>
 
-<p align="center"><strong>Minecraft 1.21.1 · Fabric + NeoForge · Client &amp; Server</strong></p>
+<p align="center"><strong>Minecraft 1.21.1 &amp; 26.4.1 · Fabric + NeoForge · Client &amp; Server</strong></p>
 
 If you find chamomile on your first trip through a meadow, pick some for the garden and grab an oxeye daisy on the way home. Those two flowers are enough for your first batch of **Minor Healing Tonic**.
 
@@ -151,12 +151,12 @@ Once you’ve brewed a weapon oil, pick the bottle up on your inventory cursor a
 
 ## Playing with friends
 
-Install Root & Remedy and its dependencies on **both the client and server**. You’ll need Minecraft 1.21.1 and Java 21.
+Install Root & Remedy and its dependencies on **both the client and server**. Use Java 21 for Minecraft 1.21.1 or Java 25 for Minecraft 26.4.1.
 
 | Loader | Required mods |
 | --- | --- |
-| Fabric | Fabric API, Fabric Language Kotlin, Fzzy Config, [Diegesis 1.0.0-beta.29+](https://modrinth.com/mod/diegesis-api) |
-| NeoForge | Kotlin for Forge, Fzzy Config, [Diegesis 1.0.0-beta.29+](https://modrinth.com/mod/diegesis-api) |
+| Fabric | Fabric API, Fabric Language Kotlin, Fzzy Config, [Diegesis](https://modrinth.com/mod/diegesis-api) |
+| NeoForge | Kotlin for Forge, Fzzy Config, [Diegesis](https://modrinth.com/mod/diegesis-api) |
 
 You can play standalone. With **EMI, JEI or REI**, look up a finished remedy to see its ingredients and timing. If you cook with Rustic Delight, save medium roasts for everyday recipes and six dark beans for dark coffee. Ube’s Delight recipes can use the ginger you grow here.
 

@@ -459,9 +459,9 @@ class StationFocus(val station: StationInventory, val view: StationView) : Scree
             }
         }
         val total = maxOf(1,(list.size+11)/12)
-        c.text("â—€",17,103)
+        c.text("\u25c0",17,103)
         c.text("${index/12+1}/$total",44,103)
-        c.text("â–¶",71,103)
+        c.text("\u25b6",71,103)
     }
 
     private fun drawRecipe(c: FolioPages, entry: GuidePage?, live: Boolean) {
@@ -472,7 +472,7 @@ class StationFocus(val station: StationInventory, val view: StationView) : Scree
         if (live && pointerY in 0..16 && x in 4..37) tip = Component.translatable(
             if (x < 21) "book.rootandremedy.open" else "gui.recipebook.search_hint")
         if (entry == null) {
-            c.text("â€”",45,54)
+            c.text("\u2014",45,54)
             return
         }
         c.icon(entry.stack,46,20,20f)
@@ -515,11 +515,11 @@ class StationFocus(val station: StationInventory, val view: StationView) : Scree
         if (live) details = start
         lines.drop(start).take(rows).forEachIndexed { i, line -> c.line(line,45,top+10*i) }
         if (lines.size > rows) {
-            c.text("â–²",11,106)
-            c.text("â–¼",79,106)
+            c.text("\u25b2",11,106)
+            c.text("\u25bc",79,106)
         }
         if (station is BrewingCauldron && !station.active && station.bottles==0)
-            c.text("âœ“",45,106,0x305625)
+            c.text("\u2713",45,106,0x305625)
         else c.text("Lv ${entry.mastery}",45,106,0x305625)
     }
 
@@ -955,7 +955,7 @@ class StationFocus(val station: StationInventory, val view: StationView) : Scree
                 graphics.fill(x + 1 + 102 * stage.ticks / stage.bitterAt, 47, x + 103, 50, 0xff75a882.toInt())
                 val marker = x + 102 * progress / stage.bitterAt
                 graphics.fill(marker, 45, marker + 2, 52, -1)
-                Component.literal("${stage.temperature(station.elapsed)} Â°C  Â·  ${(stage.ticks - progress).coerceAtLeast(0) / 2 / 10f}s")
+                Component.literal("${stage.temperature(station.elapsed)} \u00b0C  \u00b7  ${(stage.ticks - progress).coerceAtLeast(0) / 2 / 10f}s")
             } else if (station.finished) Component.translatable("tea.rootandremedy.servings", station.servings)
             else station.ingredientProgress()
                 ?: station.blend?.let { Component.translatableWithFallback(it.toLanguageKey("tea"), it.path) }
@@ -997,7 +997,7 @@ class StationFocus(val station: StationInventory, val view: StationView) : Scree
                 if ((hovered || selectingHook) && !station[slot].isEmpty) {
                     val state = if (station.ready(slot)) "dry" else "drying"
                     station.teaHint(slot, station.level?.gameTime ?: 0L)
-                        ?: station[slot].hoverName.copy().append(" Â· ").append(Component.translatable("work.rootandremedy.$state"))
+                        ?: station[slot].hoverName.copy().append(" \u00b7 ").append(Component.translatable("work.rootandremedy.$state"))
                 } else null
             }
             station is WoodenHive && station.dispensing -> Component.translatable("work.rootandremedy.pouring")
@@ -1285,7 +1285,7 @@ class StationFocus(val station: StationInventory, val view: StationView) : Scree
     private fun caption(graphics: GuiGraphics, text: Component, y: Int, color: Int) {
         val length = font.width(text)
         val label = if (length > width - 16) {
-            Component.literal(font.plainSubstrByWidth(text.string, width - 16 - font.width("â€¦")) + "â€¦")
+            Component.literal(font.plainSubstrByWidth(text.string, width - 16 - font.width("\u2026")) + "\u2026")
         } else text
         val half = font.width(label) / 2 + 5
         val pose = graphics.pose()

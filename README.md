@@ -10,7 +10,7 @@
 <a href="https://discord.com/invite/pcRw79hwey"><img src="docs/branding/community.png" alt="Community" height="30"></a>
 </p>
 
-<p align="center"><strong>Minecraft 1.21.1 · Fabric + NeoForge · Client &amp; Server</strong></p>
+<p align="center"><strong>Minecraft 1.21.1 &amp; 26.4.1 · Fabric + NeoForge · Client &amp; Server</strong></p>
 
 If you find chamomile on your first trip through a meadow, pick some for the garden and grab an oxeye daisy on the way home. Those two flowers are enough for your first batch of **Minor Healing Tonic**.
 
@@ -151,12 +151,12 @@ Once you’ve brewed a weapon oil, pick the bottle up on your inventory cursor a
 
 ## Playing with friends
 
-Install Root & Remedy and its dependencies on **both the client and server**. You’ll need Minecraft 1.21.1 and Java 21.
+Install Root & Remedy and its dependencies on **both the client and server**. Use Java 21 for Minecraft 1.21.1 or Java 25 for Minecraft 26.4.1.
 
 | Loader | Required mods |
 | --- | --- |
-| Fabric | Fabric API, Fabric Language Kotlin, Fzzy Config, [Diegesis 1.0.0-beta.29+](https://modrinth.com/mod/diegesis-api) |
-| NeoForge | Kotlin for Forge, Fzzy Config, [Diegesis 1.0.0-beta.29+](https://modrinth.com/mod/diegesis-api) |
+| Fabric | Fabric API, Fabric Language Kotlin, Fzzy Config, [Diegesis](https://modrinth.com/mod/diegesis-api) |
+| NeoForge | Kotlin for Forge, Fzzy Config, [Diegesis](https://modrinth.com/mod/diegesis-api) |
 
 You can play standalone. With **EMI, JEI or REI**, look up a finished remedy to see its ingredients and timing. If you cook with Rustic Delight, save medium roasts for everyday recipes and six dark beans for dark coffee. Ube’s Delight recipes can use the ginger you grow here.
 
@@ -166,7 +166,7 @@ If you’re putting a pack together, the [player guide](docs/PLAYER_GUIDE.md#com
 
 ## Building from source
 
-Use JDK 21 and Python 3.11 or newer. Run `./scripts/build.sh clean` on Linux or `.\scripts\build.ps1 -Clean` in PowerShell. Both scripts verify the jars and stage them in `build/release/1.21.1/`. See the [development notes](docs/PLAYER_GUIDE.md#development) and [third-party credits](THIRD_PARTY_NOTICES.txt).
+Use JDK 21 (1.21.1) or JDK 25 (26.4.1) and Python 3.11 or newer. Run `./scripts/build.sh clean` on Linux or `.\scripts\build.ps1 -Clean` in PowerShell. Both scripts verify the jars and stage them in `build/release/<minecraft>/<version>/`. See the [development notes](docs/PLAYER_GUIDE.md#development) and [third-party credits](THIRD_PARTY_NOTICES.txt).
 
 The floating book adapts Pocky’s Hands-On Farmer’s Delight and Hands-On Let’s Do. [Book credits and license](docs/PLAYER_GUIDE.md#recipe-book-credits)
 

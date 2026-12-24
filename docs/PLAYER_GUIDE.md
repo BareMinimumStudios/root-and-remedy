@@ -267,27 +267,29 @@ Use the potion tag `rootandremedy:restricted_potions` and optional mob effect ta
 
 Enable `restrictEnchantments` separately to remove Smite, Bane of Arthropods, Fire Aspect and Flame from random enchantment rolls. Edit `rootandremedy:restricted_enchantments` to change the list. Existing gear keeps its enchantments.
 
-## Minecraft 1.21.1
+## Minecraft 1.21.1 and 26.4.1
 
-Use Java 21 and install the matching jar and its dependencies on both client and server.
+Use Java 21 for Minecraft 1.21.1 or Java 25 for Minecraft 26.4.1. Install the matching jar and its dependencies on both client and server.
 
 | Loader | Required mods |
 | --- | --- |
-| Fabric | Fabric API, Fabric Language Kotlin, Fzzy Config, [Diegesis 1.0.0-beta.29+](https://modrinth.com/mod/diegesis-api) |
-| NeoForge | Kotlin for Forge, Fzzy Config, [Diegesis 1.0.0-beta.29+](https://modrinth.com/mod/diegesis-api) |
+| Fabric | Fabric API, Fabric Language Kotlin, Fzzy Config, [Diegesis](https://modrinth.com/mod/diegesis-api) |
+| NeoForge | Kotlin for Forge, Fzzy Config, [Diegesis](https://modrinth.com/mod/diegesis-api) |
 
 Use `/rootandremedy mastery` to check your level and experience. Both loaders create `config/rootandremedy/config.json5`. The server's `masteryStep` controls the XP curve without resetting existing progress. Set `logStartupDetails` to `false` to silence the version message on the next launch.
 
 ## Build
 
-Use JDK 21 and Python 3.11 or newer. The wrapper supplies Gradle.
+Use JDK 21 (1.21.1) or JDK 25 (26.4.1) and Python 3.11 or newer. The wrapper supplies Gradle.
 
 - Windows PowerShell — `.\scripts\build.ps1 -Clean`
 - Linux — `./scripts/build.sh clean`
 
-The scripts build both loaders, check the final jars and stage them with release notes and SHA-256 checksums in `build/release/1.21.1/`. To compile without staging, run `./gradlew build`.
+The scripts build both loaders, check the final jars and stage them with release notes and SHA-256 checksums in `build/release/<minecraft>/<version>/`. To compile without staging, run `./gradlew build`.
 
 ## Development
+
+Build scripts default to 1.21.1. Use `./scripts/build.ps1 -Minecraft 26.4.1` on Windows or `MINECRAFT_TARGET=26.4.1 ./scripts/build.sh` on Linux for the newer target. Pass the same `-Minecraft` option to the publish script. CI verifies both targets before uploading the selected version.
 
 Import the Gradle project in IntelliJ. Cloche provides client and server runs for each loader. Each run uses its own directory under `run/`.
 
@@ -299,7 +301,7 @@ Keep game-independent Kotlin in `src/main/kotlin` and shared Minecraft code in `
 
 The manual **Prepare or publish** workflow defaults to preparation only. Before publishing, match `mod_version` in `gradle.properties` to a version heading in [CHANGELOG.md](../CHANGELOG.md). The workflow targets Modrinth `RMGkycyV` and CurseForge `1898798`. Configure the corresponding GitHub Actions secrets `MODRINTH_TOKEN` and `CURSEFORGE_TOKEN` for uploads. Both loaders build every time. Choose a single loader for a storefront retry. GitHub releases always include both.
 
-With GitHub CLI installed and signed in, `./scripts/publish.ps1` dispatches a preparation run on GitHub’s `main` branch. To publish, select `-Target modrinth`, `curseforge`, `github` or `all` and pass `-Upload`. The defaults are `-Channel alpha` and `-Loader all`.
+With GitHub CLI installed and signed in, `./scripts/publish.ps1` dispatches a preparation run on GitHub’s `main` branch. To publish, select `-Target modrinth`, `curseforge`, `github` or `all` and pass `-Upload`. The defaults are `-Channel release` and `-Loader all`.
 
 [Bare Minimum License 1.1](../LICENSE) · Bare Minimum Studios
 

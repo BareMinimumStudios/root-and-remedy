@@ -1,6 +1,30 @@
 # Changelog
 
-## [0.1.0-alpha.2]
+All notable changes are recorded here using [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
+
+## [Unreleased]
+
+## [1.0.0] - 2026-12-23
+
+### Added
+
+- Minecraft 26.4.1 builds for Fabric and NeoForge with Java 25.
+
+### Changed
+
+- First stable release for Minecraft 1.21.1 on Fabric and NeoForge. Your recipes, mastery and station controls carry over from 0.1.0-alpha.2.
+- Install [Diegesis](https://modrinth.com/mod/diegesis-api) 1.0.0-beta.29 for 1.21.1 or 1.0.0-beta.30 for 26.4.1 on both the client and server.
+
+### Fixed
+
+- Fixed a 26.4.1 crash when rendering workstations and glassware.
+- Restored the recipe book arrows, check mark and page controls, plus temperature symbols and ellipses in station hints.
+
+### Removed
+
+- Two unused potion and jar textures.
+
+## [0.1.0-alpha.2] - 2026-12-23
 
 **Minecraft 1.21.1 · Fabric and NeoForge**
 
@@ -10,7 +34,7 @@ Install [Diegesis](https://modrinth.com/mod/diegesis-api) 1.0.0-beta.29 for your
 - The floating recipe book, hotbar controls and station minigames remain part of Root & Remedy.
 - Existing station contents, recipes and mastery use the same save format. Placed cups, pitchers and remedies keep their direct interactions.
 
-## [0.1.0-alpha.1]
+## [0.1.0-alpha.1] - 2026-12-23
 
 **Root & Remedy for Minecraft 1.21.1 · Fabric and NeoForge**
 
