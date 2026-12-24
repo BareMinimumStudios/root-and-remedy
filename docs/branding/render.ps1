@@ -113,13 +113,13 @@ $bmp.Dispose()
 Copy-Item "$dir/icon.png" "$dir/../../src/main/resources/assets/rootandremedy/icon.png" -Force
 
 
-# Double-resolution buttons for the README and storefront.
+# Export at display size so storefronts can use the PNGs without HTML scaling.
 foreach($key in @('modrinth','curseforge','guide','source','community')){
- $width=@{modrinth=252;curseforge=290;guide=194;source=216;community=288}[$key]
- $bmp=[Drawing.Bitmap]::new($width,60)
+ $width=@{modrinth=126;curseforge=145;guide=97;source=108;community=144}[$key]
+ $bmp=[Drawing.Bitmap]::new($width,30)
  $g=[Drawing.Graphics]::FromImage($bmp)
- Paint-Box 0 0 $width 60 $ink
- Paint-Box 0 0 60 60 $frame
+ Paint-Box 0 0 $width 30 $ink
+ Paint-Box 0 0 30 30 $frame
  $glyph=@{
   modrinth=@('001111100','011000110','110111011','101100101','101011101','001010101','110111011','011000110','001111100')
   curseforge=@('111111111','011111111','001111110','000111100','000111000','001111100','011001110','110000111','000000000')
@@ -129,11 +129,11 @@ foreach($key in @('modrinth','curseforge','guide','source','community')){
  }[$key]
  for($i=0;$i -lt 9;$i++){
     for($j=0;$j -lt 9;$j++){
-        if($glyph[$i][$j] -eq '1'){Paint-Box (12+4*$j) (12+4*$i) 4 4 $leaf}
+        if($glyph[$i][$j] -eq '1'){Paint-Box (6+2*$j) (6+2*$i) 2 2 $leaf}
     }
  }
  $g.SmoothingMode=[Drawing.Drawing2D.SmoothingMode]::AntiAlias
- Set-Lettering ($key.ToUpperInvariant()) 24 1 (($width+60)/2) 30 $ivory
+ Set-Lettering ($key.ToUpperInvariant()) 12 1 (($width+30)/2) 15 $ivory
  $bmp.Save("$dir/$key.png",[Drawing.Imaging.ImageFormat]::Png)
  $g.Dispose()
  $bmp.Dispose()
