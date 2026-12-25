@@ -4,6 +4,18 @@ All notable changes are recorded here using [Keep a Changelog](https://keepachan
 
 ## [Unreleased]
 
+## [1.1.1] - 2026-12-25
+
+### Fixed
+
+- Wild herbs now check the soil before terrain lighting finishes. Planted herbs still need light to grow.
+- Wild herbs recheck their footing after nearby terrain features finish placing blocks.
+- Restored wild herbs on grass in Minecraft 26.4.1, where grass blocks no longer belong to the dirt tag.
+
+### Changed
+
+- All 22 plants now recognize additional habitats through biome tags. Explore newly generated terrain to find them in compatible modded biomes.
+
 ## [1.1.0] - 2026-12-25
 
 ### Added

@@ -54,7 +54,11 @@ The patch column is the chance to try a patch per eligible chunk during terrain 
 
 Growth is the share of random ticks that go on to the vanilla growth check. Light, soil, nearby crops and the world's random tick speed affect elapsed time. Bone meal still advances one stage. Rack times assume 20 ticks per second with the rack loaded. Strokes are per grade. The tea row gives the time per stage. The rack simplifies [real tea processing](https://vegetables.wsu.edu/tea-types-and-home-processing/) into three timed stages. [Leaf color](https://specialtyteaassociation.org/articles/standards-for-specialty-tea-color/) distinguishes the three harvest windows. Coffee beans can be dried before roasting. The coffee row lists strokes per grade after roasting.
 
-| Plant | Wild biomes | Patch | Growth | Rack | Strokes |
+The table lists starting points. Biomes with matching Minecraft or common biome tags can also grow these plants. In Blooming Nature, try Flower Glade for lavender, Baobab Savanna for rooibos, and Marshland for mint. Look on dry riverbanks for herbs in river biomes. Wild patches only appear when new chunks generate.
+
+For pack makers, adding a biome to `c:is_plains` makes it eligible for the plains herbs. To add a single species, append the biome ID to that plant’s `rootandremedy:has_herb/<id>` biome tag. No extra world generation library is required.
+
+| Plant | Example biomes | Patch | Growth | Rack | Strokes |
 | --- | --- | ---: | ---: | ---: | ---: |
 | Chamomile | plains, meadow, sunflower plains | 1 in 5 | 100% | 35 s | 2 |
 | Calendula | plains, flower forest, sunflower plains | 1 in 8 | 90% | 45 s | 2 |

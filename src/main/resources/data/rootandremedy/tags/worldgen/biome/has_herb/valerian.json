@@ -3,6 +3,11 @@
   "values": [
     "minecraft:river",
     "minecraft:swamp",
-    "minecraft:meadow"
+    "minecraft:meadow",
+    { "id": "#minecraft:is_river", "required": false },
+    { "id": "#c:is_river", "required": false },
+    { "id": "hybrid_aquatic:tropical_river", "required": false },
+    { "id": "#c:is_swamp", "required": false },
+    { "id": "#c:is_meadow", "required": false }
   ]
 }

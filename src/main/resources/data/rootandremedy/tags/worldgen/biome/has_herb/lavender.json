@@ -3,6 +3,9 @@
   "values": [
     "minecraft:meadow",
     "minecraft:windswept_hills",
-    "minecraft:cherry_grove"
+    "minecraft:cherry_grove",
+    { "id": "#c:is_meadow", "required": false },
+    { "id": "#c:is_windswept", "required": false },
+    { "id": "#c:is_floral", "required": false }
   ]
 }

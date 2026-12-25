@@ -2,7 +2,7 @@
 
 [Overview](../README.md) · [First tonic](#brewing-your-first-tonic) · [Tea and coffee](#making-tea-and-coffee) · [Bee care](#keeping-a-hive) · [Weapon oils](#coating-a-weapon) · [Arrow counts](#how-many-arrows-can-i-coat) · [Installation](#minecraft-1211-and-2641)
 
-**Vanilla brewing is completely disabled by default in 1.1.0.** You can still fill water bottles. Use a kettle for drinks, a brewing cauldron for remedies and oils, and an alembic to finish tinctures. If your brewing stand still works after updating, check the server’s [brewing mode](#brewing-settings).
+**Vanilla brewing is completely disabled by default.** You can still fill water bottles. Use a kettle for drinks, a brewing cauldron for remedies and oils, and an alembic to finish tinctures. If your brewing stand still works after updating, check the server’s [brewing mode](#brewing-settings).
 
 ## Finding the workstations
 

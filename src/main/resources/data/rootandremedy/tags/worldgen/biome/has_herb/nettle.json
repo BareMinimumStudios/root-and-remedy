@@ -4,6 +4,14 @@
     "minecraft:forest",
     "minecraft:birch_forest",
     "minecraft:river",
-    "minecraft:swamp"
+    "minecraft:swamp",
+    { "id": "#minecraft:is_forest", "required": false },
+    { "id": "#c:is_forest", "required": false },
+    { "id": "minecraft:dappled_forest", "required": false },
+    { "id": "#c:is_birch_forest", "required": false },
+    { "id": "#minecraft:is_river", "required": false },
+    { "id": "#c:is_river", "required": false },
+    { "id": "hybrid_aquatic:tropical_river", "required": false },
+    { "id": "#c:is_swamp", "required": false }
   ]
 }

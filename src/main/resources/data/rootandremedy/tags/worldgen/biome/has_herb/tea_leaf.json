@@ -3,6 +3,8 @@
   "values": [
     "minecraft:jungle",
     "minecraft:sparse_jungle",
-    "minecraft:windswept_forest"
+    "minecraft:windswept_forest",
+    { "id": "#minecraft:is_jungle", "required": false },
+    { "id": "#c:is_jungle", "required": false }
   ]
 }

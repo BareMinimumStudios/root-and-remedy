@@ -3,6 +3,8 @@
   "values": [
     "minecraft:windswept_hills",
     "minecraft:meadow",
-    "minecraft:savanna_plateau"
+    "minecraft:savanna_plateau",
+    { "id": "#c:is_windswept", "required": false },
+    { "id": "#c:is_meadow", "required": false }
   ]
 }

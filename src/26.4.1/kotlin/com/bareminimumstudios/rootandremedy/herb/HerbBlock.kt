@@ -5,6 +5,7 @@ import com.bareminimumstudios.rootandremedy.RootAndRemedy
 import net.minecraft.core.BlockPos
 import net.minecraft.network.chat.Component
 import net.minecraft.server.level.ServerLevel
+import net.minecraft.server.level.WorldGenRegion
 import net.minecraft.util.RandomSource
 import net.minecraft.sounds.SoundEvents
 import net.minecraft.sounds.SoundSource
@@ -57,8 +58,15 @@ class HerbBlock(
 
     override fun getBaseSeedId(): ItemLike = this
 
+    override fun canSurvive(state: BlockState, level: LevelReader, pos: BlockPos): Boolean {
+        // Decoration runs before skylight is populated. Keep normal crop checks once the chunk is live.
+        if (level !is WorldGenRegion) return super.canSurvive(state, level, pos)
+        val soil = pos.below()
+        return mayPlaceOn(level.getBlockState(soil), level, soil)
+    }
+
     override fun mayPlaceOn(state: BlockState, level: BlockGetter, pos: BlockPos): Boolean =
-        state.`is`(Blocks.FARMLAND) || state.`is`(BlockTags.DIRT) ||
+        state.`is`(Blocks.FARMLAND) || state.`is`(BlockTags.SUBSTRATE_OVERWORLD) ||
             (species == "aloe_vera" && state.`is`(BlockTags.SAND))
 
     override fun useItemOn(

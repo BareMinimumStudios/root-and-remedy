@@ -3,6 +3,8 @@
   "values": [
     "minecraft:savanna",
     "minecraft:windswept_savanna",
-    "minecraft:savanna_plateau"
+    "minecraft:savanna_plateau",
+    { "id": "#minecraft:is_savanna", "required": false },
+    { "id": "#c:is_savanna", "required": false }
   ]
 }

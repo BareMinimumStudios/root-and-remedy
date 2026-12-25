@@ -57,7 +57,8 @@ object Herbs {
 
     fun crop(name: String): HerbBlock {
         val sizes = heights.getValue(name)
-        return HerbBlock(BlockBehaviour.Properties.ofFullCopy(Blocks.BEETROOTS), name, sizes)
+        // Later decorations can replace the soil. Recheck survival when the chunk finishes.
+        return HerbBlock(BlockBehaviour.Properties.ofFullCopy(Blocks.BEETROOTS).hasPostProcess { _, _, _ -> true }, name, sizes)
     }
     fun potProperties(): BlockBehaviour.Properties = BlockBehaviour.Properties.ofFullCopy(Blocks.POTTED_POPPY)
     fun block(name: String): Block = BuiltInRegistries.BLOCK.get(remedyId(name))

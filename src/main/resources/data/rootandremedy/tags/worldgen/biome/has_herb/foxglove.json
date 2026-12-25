@@ -3,6 +3,9 @@
   "values": [
     "minecraft:forest",
     "minecraft:dark_forest",
-    "minecraft:old_growth_birch_forest"
+    "minecraft:old_growth_birch_forest",
+    { "id": "#minecraft:is_forest", "required": false },
+    { "id": "#c:is_forest", "required": false },
+    { "id": "minecraft:dappled_forest", "required": false }
   ]
 }
