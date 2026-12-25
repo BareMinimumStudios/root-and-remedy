@@ -124,7 +124,7 @@ class Alembic(pos: BlockPos, state: BlockState) : StationInventory(PreparationSt
             return
         }
         val cuts = cuts() ?: return
-        if (!collecting && held.isEmpty && elapsed > 0) {
+        if (!collecting && elapsed > 0) {
             opened = elapsed
             level.playSound(null, blockPos, SoundEvents.LEVER_CLICK, SoundSource.BLOCKS, 0.5f, 1.1f)
             publish(level, player)
@@ -230,6 +230,6 @@ class Alembic(pos: BlockPos, state: BlockState) : StationInventory(PreparationSt
     }
 
     companion object {
-        private val spiritCuts = Distillation(120, 240, 16)
+        internal val spiritCuts = Distillation(120, 240, 16)
     }
 }

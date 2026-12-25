@@ -37,6 +37,9 @@ class ToolPath {
         return if (next.turns == state.turns) state else next
     }
 
+    fun stir(now: Long, u: Double, v: Double, start: Boolean, pressing: Boolean): Boolean =
+        sample(now, u, v, start || pressing, grinding = false)
+
     fun sample(now: Long, u: Double, v: Double, start: Boolean, grinding: Boolean, ready: Boolean = true): Boolean {
         if (now <= last) return false
         val radius = u * u + v * v

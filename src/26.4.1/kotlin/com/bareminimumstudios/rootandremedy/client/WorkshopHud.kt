@@ -68,10 +68,10 @@ internal object WorkshopHud {
         g.fill(x + 7, y + 103, x + 7 + fuel * 51 / BrewingCauldron.CAPACITY, y + 107, gold)
     }
 
-    fun feedback(g: GuiGraphicsExtractor, message: Component, ticks: Int): Boolean {
+    fun feedback(g: GuiGraphicsExtractor, message: Component, ticks: Int, inventoryTop: Int): Boolean {
         val info = message.contents as? TranslatableContents ?: return false
         val center = g.guiWidth() / 2
-        val y = g.guiHeight() - 45
+        val y = inventoryTop - 20
         if (info.key == "brew.rootandremedy.status" && info.args.size == 6) {
             val next = info.label(4)
             val whenDue = info.label(5)

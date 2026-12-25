@@ -1,6 +1,8 @@
 # Root & Remedy player guide
 
-[Overview](../README.md) · [First tonic](#brewing-your-first-tonic) · [Tea and coffee](#making-tea-and-coffee) · [Bee care](#keeping-a-hive) · [Installation](#minecraft-1211)
+[Overview](../README.md) · [First tonic](#brewing-your-first-tonic) · [Tea and coffee](#making-tea-and-coffee) · [Bee care](#keeping-a-hive) · [Weapon oils](#coating-a-weapon) · [Arrow counts](#how-many-arrows-can-i-coat) · [Installation](#minecraft-1211-and-2641)
+
+**Vanilla brewing is completely disabled by default in 1.1.0.** You can still fill water bottles. Use a kettle for drinks, a brewing cauldron for remedies and oils, and an alembic to finish tinctures. If your brewing stand still works after updating, check the server’s [brewing mode](#brewing-settings).
 
 ## Finding the workstations
 
@@ -91,7 +93,7 @@ Each well-brewed cup grants Caffeinated. A new cup replaces the previous boost. 
 
 Edit `coffeeSpeed` (percent) and `coffeeDuration` (seconds) in `config/rootandremedy/config.json5`. Each has `light`, `medium` and `dark` entries. Zero in either field disables that roast's bonus. The existing `caffeineSeconds` setting scales all durations by its value divided by 60. Leave it at 60 for the listed values, use 30 for half duration or 0 to disable caffeine. Older milk and sweet coffees count as medium.
 
-Surround a dark roast with eight gold nuggets to craft Golden Coffee Beans. At mastery 70, brew Goldrush Tonic at the cauldron with a cup of plain dark coffee, finely ground dried rosemary, Golden Coffee Beans and Golden Blossom Honey. Standard quality gives Haste II for 30 seconds.
+Surround a dark roast with eight gold nuggets to craft Golden Coffee Beans. At mastery 70, brew Goldrush Tonic at the cauldron with a cup of plain dark coffee, finely ground dried rosemary, Golden Coffee Beans and Golden Blossom Honey. Standard gives Haste I for 30 seconds. Superior gives Haste II and Masterwork gives Haste III.
 
 ### Medicinal tea
 
@@ -132,6 +134,10 @@ By default the server reserves cauldron setup and bottling, each occupied rack h
 
 Use `/rootandremedy mastery` to see the next unlock. Click a recipe name for its stages. The table shows effects at Standard quality.
 
+Mastery unlocks the recipe. Your preparation, heat control, stirring, timing and finish determine how strong the batch is. By default, Superior starts at 92% and Masterwork at 99%. Mistakes can cap your grade even if you recover later.
+
+Most leveled medicines and oils reach level II at Masterwork. Stronger recipes such as Goldrush reach II at Superior and III at Masterwork. Instant healing restores more health, while effects like Fire Resistance last longer. An antidote either removes its target or it doesn't. Ordinary teas stay effect-free.
+
 Each successful preparation pays once per batch. Standard or better earns XP, medicinal teas require Refined, and distillation pays at collection. Creative completion, pressed oil, beeswax and plain tea grant none. The default `masteryRewardPercent` is 2000, with the bonus increasing gradually through level 20. Set 100 for the previous base rate. Older saves keep their XP.
 
 Rotate recipes near your level. Each matching entry in the last six paid batches adds 18% to the divisor for that recipe's XP. A recipe stops paying 25 levels after unlock. Tune `recipeMemory` (0–12), `repeatPenalty` (0–100) and `recipeLifetime` (15–100). Zero memory disables repetition penalties. `batchInterval` defaults to 25 levels per additional portion, up to four and always subject to each recipe's batch limit.
@@ -141,7 +147,7 @@ Rotate recipes near your level. Each matching entry in the last six paid batches
 | 20 | Clear Sight Antidote | Removes Blindness | Cool the mixture before adding the blue orchid. |
 | 25 | Wayfarer's Tonic | Speed I for 90 seconds | Use Meadow Honey and keep stirring as the mixture cools. |
 | 50 | Miner's Remedy | Removes Mining Fatigue | Grind amethyst fine, then use milk and Mountain Honey to bring the heat down. |
-| 65 | Highstep Tonic | Jump Boost II for 45 seconds | Bring the mixture to 95 °C and start cooling before the honey goes in. |
+| 65 | Highstep Tonic | Jump Boost I for 45 seconds | Bring the mixture to 95 °C and start cooling before the honey goes in. |
 | 70 | Cavern Sight Tincture | Night Vision for 5 minutes | Watch the heat when adding glow ink, then make both cuts in the alembic. |
 | 95 | Undertow Tincture | Dolphin’s Grace for 60 seconds | Prepare eight additions, including a nautilus shell and Orchid Honey. Both cuts have a 0.4-second tolerance. |
 
@@ -159,11 +165,45 @@ Grind a sunflower or pumpkin seeds for two strokes in the mortar. Shift-click th
 
 For beeswax, stir honeycomb in the cauldron at 65 °C for seven seconds and lift the wax with a stick. Salves use both oil and wax. Neither extraction grants mastery XP.
 
-Pick up a finished weapon oil on your inventory cursor and right-click a weapon in your inventory. A single dose leaves an empty glass bottle on the cursor. With a stack, the bottle goes into your inventory. Alternatively, put the weapon in your off hand and use the oil in your main hand. Only one coating fits. An eligible melee hit spends one charge. A target that rejects the oil's status effect or is immune to its fire does not spend that charge. A swing can trigger one coating per player every five ticks by default. Consecrated and insecticidal oils only spend charges against susceptible creatures. Equivalent vanilla enchantments take precedence. Pack authors can extend `rootandremedy:coatable` for other weapons. The `rootandremedy:uncoatable` item tag takes priority.
+Pick up a bottle in your inventory and right-click a compatible weapon or a stack of regular arrows. You can also hold the target in your off hand and use the bottle in your main hand.
 
-`oilCharges` and `oilDuration` are percentages applied to newly bottled oils. `oilInterval` sets the minimum tick gap between melee triggers. `oilBonusQuarterHearts` defaults to 5 per level against susceptible targets. Disable `oilPvp` to prevent coatings from affecting players.
+- **Weapons** take the whole coating and return the glass bottle. You can’t add a second coating while the first is active. A matching vanilla enchantment takes precedence.
+- **Arrows** take one charge each. Dip three arrows from a twelve-charge bottle and you’ll have nine charges left. Infinity still consumes coated arrows.
+- **Melee hits** can trigger an oil once every five ticks by default. Immune targets spare the charge when they resist fire or reject a status effect.
 
-For incendiary arrows, hold plain arrows in your off hand and use the arrow coating. Each dipped arrow carries one charge. A piercing shot can ignite one target. Tipped ammunition keeps Infinity from supplying extra charges.
+### How many arrows can I coat?
+
+**One charge coats one regular arrow.** These are the default counts for one full bottle. Check the bottle’s tooltip for the exact number left on your server.
+
+| Oil or coating | Poor | Crude | Standard | Refined | Superior | Masterwork |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Incendiary Arrow, Reinforced | 6 | 10 | 16 | 20 | 24 | 28 |
+| Corrosive, Debilitating, Frostbite, Venom | 5 | 8 | 12 | 15 | 18 | 21 |
+| Concussive, Hemorrhagic, Numbing, Penetrating | 4 | 7 | 10 | 13 | 15 | 18 |
+| Echo, Withering | 2 | 4 | 6 | 8 | 9 | 11 |
+
+For example, a Standard bottle of Venom coats 12 arrows. Dip eight now and the bottle keeps four charges. Use the last four to get your empty glass bottle back. A Masterwork bottle of the same oil coats 21 arrows.
+
+Use **Incendiary Arrow Coating** for arrows. The similarly named Incendiary Oil goes on melee weapons. Server owners can change these counts with `oilCharges` or the recipe’s `charges` value.
+
+### Choosing an oil
+
+| Apply to | Oil | What it does |
+| --- | --- | --- |
+| Weapons or arrows | Venom, Numbing, Debilitating, Withering | Inflicts Poison, Slowness, Weakness or Wither, respectively. |
+| Weapons or arrows | Frostbite, Corrosive, Hemorrhagic | Builds up freezing, reduces armor or causes bleeding. |
+| Arrows | Concussive, Echo | Pushes the target back or fires two extra spectral arrows. You can’t collect the extra arrows. |
+| Arrows | Incendiary Arrow, Reinforced, Penetrating | Ignites a target, increases damage or passes through a target. |
+| Melee weapons | Incendiary, Honing | Sets enemies on fire or increases melee damage. |
+| Melee weapons | Consecrated, Insecticidal, Brine, Silverleaf | Deals extra damage to undead, arthropods, aquatic enemies or supernatural creatures such as witches and vexes. |
+| Melee weapons | Repulsion, Repellent | Repulsion knocks enemies back. Repellent makes certain monsters flee. |
+| Melee weapons | Sundering, Fortune | Bypasses some armor or improves eligible drops on a melee kill. |
+| Melee weapons | Stormcaller | Calls lightning during a thunderstorm if the target has open sky above it. |
+| Melee weapons | Preservative, Rejuvenating | Preservative can prevent wear. Rejuvenating spends collected XP to repair a damaged weapon held in either hand. |
+| Tridents | Returning, Torrent | Returning brings a thrown trident back. Torrent launches you when you charge the trident in water or rain. |
+| Maces | Gravity | Adds damage to falling strikes. Standing attacks don’t spend a charge. |
+
+Shared coatings last half as long on arrows by default. Check the tooltip for the level and remaining charges. See the [oil settings](datapacks.md#oil-settings) for pack adjustments.
 
 ## Keeping a hive
 
@@ -243,27 +283,33 @@ The selected source supplies new wild coffee patches, creative beans, bean drops
 
 With Root & Remedy golden beans selected, craft them with a dark roast and eight nuggets. Rustic Delight's alternate raw-bean recipe is suppressed. Selecting Rustic Delight keeps its recipe and makes the dark-roast recipe produce its golden beans too. Both golden beans work for Goldrush and, where enabled, Rustic Delight's Haste brewing. Select `SEPARATE` to keep a category independent. These choices apply in every brewing mode.
 
-Choose `brewingMode` in the server config and restart.
+### Brewing settings
+
+Choose `brewingMode` in `config/rootandremedy/config.json5` on the server and restart.
 
 | Mode | Behavior |
 | --- | --- |
 | `STANDALONE` | The mortar, rack and cauldron accept Minecraft and Root & Remedy ingredients. |
-| `COEXISTENCE` | The default. Shared herb and weapon tags work alongside other mods. |
+| `COEXISTENCE` | Shared herb and weapon tags work alongside other mods. |
 | `INTEGRATED` | Also enables recipes for installed partners. Dry Herbal Brews green tea on the rack or brew Root & Remedy lavender in their kettle. |
-| `STRICT` | Also blocks brewing stand outputs in `rootandremedy:restricted_potions`. The additional restrictions below are enabled by default on new Strict configurations. |
+| `STRICT` | Default for new installations. Includes partner recipes and blocks vanilla brewing. Water bottles still work in the kettle. |
 
 Integrated recipes include Greenleaf Tonic with Herbal Brews, Garden Antidote with Farmer's Delight, Ginger Antidote with Mama's Herbs and Harvest and Heather Antidote with Floral Tonics and Tinctures. Each recipe declares a `requires_item` so missing partners are skipped.
 
 Shared herbs accept optional `c:crops/<herb>` tags through `c:herbs/<herb>`. Coffee uses its own provider rules. Turn off `sharedIngredients` to exclude general external substitutions. Selected plant providers remain usable. Add entries to `rootandremedy:excluded_ingredients` to reject specific ingredients even from selected providers. Check that your pack leaves a usable ingredient for each required step.
 
-Strict mode has four independent switches. Existing configuration files keep explicit settings.
+Existing configurations keep their selected mode. To switch an older pack to the new defaults, select `STRICT`, enable `blockVanillaBrewing` and restart. To restore vanilla brewing, choose `COEXISTENCE` or `INTEGRATED`.
+
+Strict mode has five switches.
+
+- `blockVanillaBrewing` blocks vanilla potion outputs, including brewing bases and splash conversions. Turn it off to restrict only tagged potions and effects.
 
 - `restrictConsumption` blocks player use of listed potions and items in `rootandremedy:restricted_consumables`.
 - `restrictProjectiles` suppresses restricted splash and lingering impacts, including dispensers, and potion effects on tipped arrows. Arrows retain their physical hit.
 - `restrictPotionTrades` marks restricted offers out of stock without deleting them.
 - `restrictPotionLoot` substitutes bottles or ordinary arrows when a loot table uses `minecraft:set_potion` for a restricted potion. It also covers potion items dropped directly by witches.
 
-Use the potion tag `rootandremedy:restricted_potions` and optional mob effect tag `rootandremedy:restricted_effects` to select affected potions. These rules leave saved inventories, direct effect grants, beacons, nonstandard delivery systems and unrelated drops intact.
+To add restrictions, use the potion tag `rootandremedy:restricted_potions` and optional mob effect tag `rootandremedy:restricted_effects` to select affected potions. These rules leave saved inventories, direct effect grants, beacons, nonstandard delivery systems and unrelated drops intact.
 
 Enable `restrictEnchantments` separately to remove Smite, Bane of Arthropods, Fire Aspect and Flame from random enchantment rolls. Edit `rootandremedy:restricted_enchantments` to change the list. Existing gear keeps its enchantments.
 

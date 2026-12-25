@@ -3,6 +3,8 @@ package com.bareminimumstudios.rootandremedy.client
 import com.bareminimumstudios.rootandremedy.MOD_ID
 import com.bareminimumstudios.rootandremedy.RootAndRemedy
 import com.bareminimumstudios.rootandremedy.apothecary.Caffeinated
+import com.bareminimumstudios.rootandremedy.apothecary.OilRules
+import com.bareminimumstudios.rootandremedy.apothecary.WeaponOils
 import com.bareminimumstudios.rootandremedy.apothecary.Quality
 import com.bareminimumstudios.rootandremedy.apothecary.RemedyComponents
 import com.bareminimumstudios.rootandremedy.apothecary.StationMotion
@@ -102,6 +104,9 @@ object PreparationRendering {
         }
         stack.get(RemedyComponents.coating)?.let { oil ->
             val effect = Component.translatable(oil.effect.toLanguageKey("effect"))
+            if (oil.effect.path in OilRules.strengths) {
+                effect.append(Component.translatable("tooltip.rootandremedy.oil_level", WeaponOils.strength(oil)))
+            }
             lines.add(Component.translatable("tooltip.rootandremedy.coating", effect, oil.charges)
                 .withStyle(ChatFormatting.GOLD))
         }

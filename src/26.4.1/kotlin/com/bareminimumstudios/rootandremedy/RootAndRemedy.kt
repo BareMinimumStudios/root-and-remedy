@@ -25,7 +25,7 @@ object RootAndRemedy {
     lateinit var config: RemedyConfig
         private set
 
-    val mode get() = if (::config.isInitialized) config.brewingMode.get() else BrewingMode.COEXISTENCE
+    val mode get() = if (::config.isInitialized) config.brewingMode.get() else BrewingMode.STRICT
     val preferHerbalBrewsPlants get() = !::config.isInitialized || config.preferHerbalBrewsPlants.get()
     val restrictEnchantments get() = ::config.isInitialized && config.restrictEnchantments.get()
 

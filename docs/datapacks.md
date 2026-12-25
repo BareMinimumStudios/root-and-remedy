@@ -43,6 +43,8 @@ Use [brew](../src/main/resources/data/rootandremedy/rootandremedy/brew) for orde
 | `weights` | Five relative weights for preparation, heat, stirring, additions and finishing. Default `[25,25,20,20,10]`. |
 | `thresholds` | Six ascending minimum percentages for Poor through Masterwork. Default `[25,45,60,80,92,99]`. |
 
+With `qualityMedicine` enabled, the default maximum level is the recipe amplifier plus two, capped at V. Set `medicineStrength` by recipe path (for example `fleetfoot`) to override the maximum. With `qualityOils` enabled, set `oilStrength` by effect path (for example `poison`). Both maps take levels I through V as numbers 1 through 5. Masterwork reaches the cap, Superior is one level lower, Refined two lower, and earlier grades give level I. Effects never drop below I. Binary effects scale through duration. Disable the relevant switch to use recipe amplifiers. Changes to brewing settings do not rewrite stored doses.
+
 Use only `healing` for Instant Health. Other instant effects fire once with the quality multiplier applied to their potency. Omit `duration` and `healing` for these and for antidotes. Antidotes can only target lasting effects. Timed doses need a positive duration.
 
 Each of the 1–12 entries in `additions` begins a stage. Match the first ingredient to start. At the end of each stage add the next ingredient, or use a bottle for the last one.
@@ -63,7 +65,25 @@ Each `step` also accepts three optional failure limits.
 
 For a tincture, the first cut must be within 60–1200 ticks. The second must be at least 60 ticks later and no later than 2400 ticks. Tolerance is 6–30 ticks. See [Nightwatch](../src/main/resources/data/rootandremedy/rootandremedy/brew/nightwatch.json).
 
-Supported oil effect IDs are `minecraft:poison`, `minecraft:weakness`, `minecraft:slowness`, `minecraft:wither`, `rootandremedy:consecrated`, `rootandremedy:insecticidal`, `rootandremedy:incendiary` and `rootandremedy:incendiary_arrow`. Use a positive duration even for damage bonuses.
+## Oil settings
+
+Use a positive duration even for damage bonuses. For effects in the table, use the full namespace in recipes and just the effect name in configuration.
+
+| Target | Effects |
+| --- | --- |
+| Weapons and arrows | minecraft:poison, minecraft:weakness, minecraft:slowness, minecraft:wither, rootandremedy:frostbite, rootandremedy:corrosive, rootandremedy:hemorrhagic |
+| Weapons | rootandremedy:consecrated, rootandremedy:insecticidal, rootandremedy:incendiary, rootandremedy:honing, rootandremedy:preservative, rootandremedy:brine, rootandremedy:repellent, rootandremedy:silverleaf, rootandremedy:repulsion, rootandremedy:stormcaller, rootandremedy:sundering, rootandremedy:rejuvenating, rootandremedy:fortune |
+| Arrows | rootandremedy:incendiary_arrow, rootandremedy:reinforced_arrow, rootandremedy:penetrating_arrow, rootandremedy:concussive, rootandremedy:echo |
+| Tridents only | rootandremedy:returning, rootandremedy:torrent |
+| Maces only | rootandremedy:gravity |
+
+Add modded weapons to `rootandremedy:coatable`. The `rootandremedy:uncoatable` tag takes priority. Special coatings still require the corresponding vanilla mace or trident.
+
+- `oilCharges` and `oilDuration` apply percentages to newly bottled oils.
+- `oilInterval` controls the minimum ticks between melee triggers. Turn off `oilPvp` to restrict effects against players.
+- `oilBonusQuarterHearts` controls bonus damage per level for Consecrated and Insecticidal.
+
+Use `enabledOils` to turn individual effects off. Reload recipes after changing availability. In `arrowDuration`, 0 disables dipping and 100 keeps the full duration. Newly dipped shared oils default to 50%. `oilDamage` sets per-level damage in quarter hearts for Honing, Brine, Silverleaf and Reinforced arrows. Tune preservationChance, oilPiercing, frostRate, bleedInterval and retreatSpeed separately. Each level of Corrosive removes two armor points. Adjust `oilStrength` for the maximum level. Edit the rootandremedy:supernatural and rootandremedy:repelled entity type tags to change Silverleaf and Repellent targets.
 
 ## Honey
 
@@ -73,7 +93,7 @@ The default `dominance` is 60 percent of the distance-weighted total. The strong
 
 ## Strict mode
 
-Edit the potion tag at `data/rootandremedy/tags/potion/restricted_potions.json` to control blocked brewing stand outputs. The same list covers direct use of drinkable, splash and lingering potions if `restrictConsumption` is enabled. The check uses the registered potion ID. A custom effect attached to a different base potion does not match by effect alone.
+Strict mode blocks all vanilla brewing by default. Set `blockVanillaBrewing` to false for tag-only restrictions. Edit the potion tag at `data/rootandremedy/tags/potion/restricted_potions.json` to control blocked brewing stand outputs. The same list covers direct use of drinkable, splash and lingering potions if `restrictConsumption` is enabled. Use `rootandremedy:restricted_effects` to match effects regardless of the base potion. Plain water bottles remain usable with the default tags.
 
 For other consumables, add an item tag at `data/rootandremedy/tags/item/restricted_consumables.json`. This example blocks direct use of Herbal Brews coffee if installed. It applies to every stack of that item, so avoid listing shared containers unless every variant should be restricted.
 

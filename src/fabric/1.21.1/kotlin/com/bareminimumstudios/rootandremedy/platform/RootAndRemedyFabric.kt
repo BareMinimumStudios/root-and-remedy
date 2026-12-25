@@ -5,6 +5,8 @@ import com.bareminimumstudios.rootandremedy.RemedyCommands
 import com.bareminimumstudios.rootandremedy.RootAndRemedy
 import com.bareminimumstudios.rootandremedy.apothecary.BrewRecipe
 import com.bareminimumstudios.rootandremedy.apothecary.Caffeinated
+import com.bareminimumstudios.rootandremedy.apothecary.OilAilment
+import com.bareminimumstudios.rootandremedy.apothecary.OilRules
 import com.bareminimumstudios.rootandremedy.apothecary.Medicine
 import com.bareminimumstudios.rootandremedy.apothecary.RemedyComponents
 import com.bareminimumstudios.rootandremedy.compat.BrewingRestrictions
@@ -55,7 +57,7 @@ object RootAndRemedyFabric : ModInitializer {
         }
         PayloadTypeRegistry.playS2C().register(GuidePayload.TYPE, GuidePayload.CODEC)
         ServerLifecycleEvents.SYNC_DATA_PACK_CONTENTS.register { player, _ ->
-            GuidePayload.create().forEach { ServerPlayNetworking.send(player, it) }
+            GuidePayload.create(player.registryAccess()).forEach { ServerPlayNetworking.send(player, it) }
         }
         PreparationStations.remainder = { stack ->
             stack.item.craftingRemainingItem?.let { ItemStack(it) } ?: ItemStack.EMPTY
@@ -81,6 +83,9 @@ object RootAndRemedyFabric : ModInitializer {
             }
         )
         Registry.register(BuiltInRegistries.MOB_EFFECT, remedyId("caffeinated"), Caffeinated())
+        OilRules.ailments.forEach { (key, color) ->
+            Registry.register(BuiltInRegistries.MOB_EFFECT, remedyId(key), OilAilment(key, color))
+        }
         Registry.register(BuiltInRegistries.ITEM, remedyId("tea_leaf"), Item(Item.Properties()))
         TeaBlend.ingredients.forEach { Registry.register(BuiltInRegistries.ITEM, remedyId(it), Item(Item.Properties())) }
         Medicine.kinds.forEach { kind ->

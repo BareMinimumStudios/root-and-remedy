@@ -13,11 +13,13 @@ object Pressure {
     fun radius(cue: Long, grinding: Boolean) =
         (if (grinding) 0.155 else 0.225) * (if (cue and 8L == 0L) 1.0 else 0.65)
 
+    fun tolerance(grinding: Boolean) = if (grinding) 0.085 else 0.105
+
     fun inside(cue: Long, grinding: Boolean, x: Double, z: Double): Boolean {
         val r = radius(cue, grinding)
         val dx = x - cos(angle(cue)) * r
         val dz = z - sin(angle(cue)) * r
-        val tolerance = if (grinding) 0.085 else 0.105
+        val tolerance = tolerance(grinding)
         return dx * dx + dz * dz <= tolerance * tolerance
     }
 

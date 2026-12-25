@@ -12,11 +12,17 @@ import com.bareminimumstudios.rootandremedy.apothecary.BrewRecipe
 import com.bareminimumstudios.rootandremedy.apothecary.Medicine
 import com.bareminimumstudios.rootandremedy.apothecary.Quality
 import com.bareminimumstudios.rootandremedy.apothecary.RemedyComponents
+import com.bareminimumstudios.rootandremedy.apothecary.WeaponOils
 import com.bareminimumstudios.rootandremedy.apothecary.Result
 import com.bareminimumstudios.rootandremedy.remedyId
+import com.bareminimumstudios.rootandremedy.compat.IngredientBridge
+import com.bareminimumstudios.rootandremedy.station.Alembic
+import com.bareminimumstudios.rootandremedy.station.IngredientProperties
 import com.bareminimumstudios.rootandremedy.station.HoneyVariety
 import com.bareminimumstudios.rootandremedy.station.PreparationStations
 import com.bareminimumstudios.rootandremedy.station.TeaBlend
+import net.minecraft.core.RegistryAccess
+import net.minecraft.core.registries.Registries
 import net.minecraft.core.registries.BuiltInRegistries
 import net.minecraft.world.item.CreativeModeTab
 import net.minecraft.core.component.DataComponents
@@ -156,7 +162,7 @@ class GuidePayload(val first: Boolean, val pages: List<GuidePage>, val level: In
             }
         }
 
-        fun create(): List<GuidePayload> {
+        fun create(access: RegistryAccess? = null): List<GuidePayload> {
             val pages = mutableListOf<GuidePage>()
             for (name in listOf("crushed_seeds", "crushed_sunflower")) {
                 pages.add(GuidePage(remedyId("ingredient/$name"), ItemStack(Medicine.item(name)),
@@ -166,23 +172,70 @@ class GuidePayload(val first: Boolean, val pages: List<GuidePage>, val level: In
                 val item = ItemStack(PreparationStations.block(name))
                 pages.add(GuidePage(remedyId("station/$name"), item, listOf(Component.translatable("guide.rootandremedy.$name"))))
             }
+            for ((stack, rule) in IngredientProperties.examples()) {
+                val key = BuiltInRegistries.ITEM.getKey(stack.item)
+                val suffix = "${key.namespace}/${key.path}"
+                if (rule.dryTicks > 0 && IngredientBridge.canDry(stack)) {
+                    val result = IngredientBridge.dry(stack.copyWithCount(1))
+                    pages.add(GuidePage(remedyId("dry/$suffix"), result,
+                        listOf(Component.translatable("book.rootandremedy.dry", stack.hoverName, (rule.dryTicks + 19) / 20)),
+                        inputs = listOf(stack)))
+                }
+                if (rule.strokes > 0 && key.toString() !in setOf("minecraft:pumpkin_seeds", "minecraft:sunflower")) {
+                    pages.add(GuidePage(remedyId("grind/$suffix"), stack,
+                        listOf(Component.translatable("book.rootandremedy.grind", rule.strokes))))
+                }
+            }
+            val cuts = Alembic.spiritCuts
+            pages.add(GuidePage(remedyId("distill/spirit"), ItemStack(Medicine.item("spirit")),
+                listOf(Component.translatable("book.rootandremedy.spirit"),
+                    Component.translatable("guide.rootandremedy.cuts", cuts.start / 20f, cuts.end / 20f, cuts.window / 20f))))
             for ((id, honey) in HoneyVariety.varieties) {
                 val item = ItemStack(Medicine.item("honey_jar"))
                 item.set(RemedyComponents.honey, id)
                 item.set(DataComponents.DYED_COLOR, DyedItemColor(honey.color, false))
-                val note = Component.translatable("guide.rootandremedy.honey", honey.ticks / 1200,
-                    honey.flowers.ifEmpty { "-" }, honey.biome.ifEmpty { "-" }, honey.dominance)
-                pages.add(GuidePage(remedyId("honey/${id.namespace}/${id.path}"), item, listOf(note)))
+                val notes = mutableListOf<Component>()
+                val plants = honey.flowerTag?.let { tag ->
+                    access?.lookupOrThrow(Registries.BLOCK)?.get(tag)?.orElse(null)
+                        ?.map { it.value() }?.distinctBy { it.descriptionId }
+                }.orEmpty()
+                val places = honey.biomeTag?.let { tag ->
+                    access?.lookupOrThrow(Registries.BIOME)?.get(tag)?.orElse(null)
+                        ?.map { it.unwrapKey().get().location() }
+                }.orEmpty()
+                fun names(options: List<Component>): Component {
+                    val list = Component.empty()
+                    for ((index, option) in options.withIndex()) {
+                        if (index != 0) list.append(", ")
+                        list.append(option)
+                    }
+                    return list
+                }
+                if (honey.flowerTag != null) {
+                    notes.add(if (plants.isEmpty()) Component.translatable("book.rootandremedy.no_flowers")
+                        else Component.translatable("book.rootandremedy.flowers", names(plants.map { it.name }), honey.dominance))
+                }
+                if (honey.biomeTag != null) {
+                    notes.add(if (places.isEmpty()) Component.translatable("book.rootandremedy.no_biome")
+                        else Component.translatable("book.rootandremedy.biome", names(places.map {
+                            Component.translatableWithFallback(it.toLanguageKey("biome"), it.path.substringAfterLast('/').replace('_', ' '))
+                        })))
+                }
+                if (notes.isEmpty()) notes.add(Component.translatable("book.rootandremedy.wild"))
+                notes.add(Component.translatable("guide.rootandremedy.honey", honey.ticks / 1200))
+                pages.add(GuidePage(remedyId("honey/${id.namespace}/${id.path}"), item, notes,
+                    inputs = plants.map { ItemStack(it) }.filterNot { it.isEmpty }.take(4)))
             }
             for ((id, blend) in TeaBlend.recipes) {
-                val line = blend.guide(id) ?: continue
+                val sample = blend.example() ?: continue
+                val line = blend.guide(id, sample)
                 val pitcher = TeaBlend.pitcher(id)
                 val item = ItemStack(PreparationStations.block(if (pitcher) "jug" else "teacup"))
                 if (pitcher) item.set(RemedyComponents.servings, 3)
                 item.set(RemedyComponents.batch, Batch(id, Quality.STANDARD, 100, blend.color))
                 pages.add(GuidePage(remedyId("tea/${id.namespace}/${id.path}"), item,
-                    listOf(line, Component.translatable(if (pitcher) "book.rootandremedy.glass" else "book.rootandremedy.cup"),
-                        Component.translatable(if (TeaBlend.isCoffee(id)) "effect.rootandremedy.caffeinated.description" else "book.rootandremedy.plain")), inputs = listOf(blend.base.items.firstOrNull() ?: ItemStack.EMPTY)))
+                    listOf(Component.translatable(if (pitcher) "book.rootandremedy.glass" else "book.rootandremedy.cup"), line,
+                        Component.translatable(if (TeaBlend.isCoffee(id)) "effect.rootandremedy.caffeinated.description" else "book.rootandremedy.plain")), inputs = listOf(sample)))
                 if (pitcher) {
                     val glass = ItemStack(PreparationStations.block("tea_glass"))
                     glass.set(RemedyComponents.batch, Batch(id, Quality.STANDARD, 100, blend.color))
@@ -197,7 +250,15 @@ class GuidePayload(val first: Boolean, val pages: List<GuidePage>, val level: In
                 lines.add(Component.translatable("brew.rootandremedy.guide", Medicine.name(id),
                     recipe.mastery, recipe.yield, recipe.maxBatch))
                 if (grade == Quality.REFINED) lines.add(Component.translatable("guide.rootandremedy.refined"))
-                if (recipe.kind == "beeswax") lines.add(Component.translatable("work.rootandremedy.wax"))
+                lines.add(Component.translatable(when {
+                    recipe.kind == "beeswax" -> "work.rootandremedy.wax"
+                    recipe.distillation != null -> "book.rootandremedy.infusion"
+                    else -> "book.rootandremedy.bottles"
+                }, recipe.yield))
+                item.get(RemedyComponents.coating)?.let { oil ->
+                    WeaponOils.describe(oil)?.let { lines.add(it) }
+                    lines.add(Component.translatable("oil.rootandremedy." + WeaponOils.hint(oil)))
+                }
                 if (recipe.kind == "pressed_oil") lines.add(Component.translatable("work.rootandremedy.press"))
                 recipe.additions.mapTo(lines) { it.instructions() }
                 recipe.distillation?.let {

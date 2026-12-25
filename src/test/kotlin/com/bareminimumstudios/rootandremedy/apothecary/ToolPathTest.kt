@@ -41,6 +41,18 @@ class ToolPathTest {
     }
 
     @Test
+    fun holdingThePaddleCannotBankAnotherStir() {
+        for (sign in listOf(-1, 1)) {
+            val path = ToolPath()
+            for (tick in 0L..64L) {
+                val angle = sign * tick * PI / 8
+                val lap = path.stir(tick, 0.2 * cos(angle), 0.2 * sin(angle), tick == 0L, tick in 17L..48L)
+                assertEquals(tick == 16L || tick == 64L, lap)
+            }
+        }
+    }
+
+    @Test
     fun `rapid input retains a quarter stroke but cannot bank repeated credit`() {
         val path = ToolPath()
         val idle = Grinding()

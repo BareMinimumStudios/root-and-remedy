@@ -41,19 +41,10 @@ internal class RecipeBookModel {
         root.addOrReplaceChild("back_pages", CubeListBuilder.create()
                 .texOffs(49, 0).addBox(-6.0f, -4.0f, -1.0f, 6.0f, 8.0f, 1.0f, CubeDeformation(0.0f)),
                 PartPose.offset(0.0f, 0.0f, 0.0f))
-        root.addOrReplaceChild("front_flip", CubeListBuilder.create()
-                .texOffs(34, 10).addBox(-6.0f, -4.0f, 0.0f, 6.0f, 8.0f, 0.0f, CubeDeformation(0.0f)),
-                PartPose.offset(0.0f, 0.0f, 0.0f))
-        root.addOrReplaceChild("back_flip", CubeListBuilder.create()
-                .texOffs(49, 10).addBox(-6.0f, -4.0f, 0.0f, 6.0f, 8.0f, 0.0f, CubeDeformation(0.0f)),
-                PartPose.offset(0.0f, 0.0f, 0.0f))
-
-
         LayerDefinition.create(mesh, 64, 32).bakeRoot()
     }
     private val covers = listOf(model.getChild("front_cover"), model.getChild("back_cover"))
-    private val leaves = listOf(model.getChild("front_pages"), model.getChild("back_pages"),
-        model.getChild("front_flip"), model.getChild("back_flip"))
+    private val leaves = listOf(model.getChild("front_pages"), model.getChild("back_pages"))
 
     fun render(pose: PoseStack, buffers: MultiBufferSource, light: Int, angle: Float) {
         covers[0].yRot = angle

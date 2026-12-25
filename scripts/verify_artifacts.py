@@ -3,6 +3,7 @@ import argparse
 import hashlib
 import json
 import math
+from itertools import product as corners
 from pathlib import Path
 import re
 import shutil
@@ -197,6 +198,29 @@ def verify_herbs(jar):
         jar.getinfo(data + f"neoforge/biome_modifier/patch_{name}.json")
 
 
+def verify_mortar_icon(icon):
+    # Check the tilted pestle as well as the bowl against a 16 x 16 GUI slot.
+    gui = icon["display"]["gui"]
+    pitch, yaw, roll = gui["rotation"]
+    def rotate(x, y, angle):
+        a = math.radians(angle)
+        return x * math.cos(a) - y * math.sin(a), x * math.sin(a) + y * math.cos(a)
+
+    for element in icon["elements"]:
+        for x, y, z in corners(*zip(element["from"], element["to"])):
+            if rotation := element.get("rotation"):
+                require(rotation["axis"] == "z" and not rotation.get("rescale"), "Review mortar icon rotation")
+                ox, oy, _ = rotation["origin"]
+                x, y = rotate(x - ox, y - oy, rotation["angle"])
+                x, y = x + ox, y + oy
+            x, y, z = ((v - 8) * scale for v, scale in zip((x, y, z), gui["scale"]))
+            x, y = rotate(x, y, roll)
+            x, z = rotate(x, z, -yaw)
+            y, z = rotate(y, z, pitch)
+            require(max(abs(x + gui["translation"][0]), abs(y + gui["translation"][1])) <= 7,
+                    "Mortar preview must leave a pixel of space on all sides")
+
+
 def verify_progression(recipes):
     # Optional partners must never be required to bridge a gap in the base game.
     core = {key: recipe for key, recipe in recipes.items() if "requires_item" not in recipe}
@@ -336,6 +360,7 @@ def verify_apothecary(jar):
         jar.getinfo(assets + f"models/block/{tool}.json")
 
     verify_bellows(jar, assets)
+    verify_mortar_icon(json.loads(jar.read(assets + "models/item/mortar_and_pestle.json")))
 
     # A solid block across the opening would hide the ingredient and the moving pestle.
     mortar = json.loads(jar.read(assets + "models/block/mortar_and_pestle.json"))["elements"]
@@ -369,7 +394,7 @@ def verify_apothecary(jar):
         require(png[:8] == b"\x89PNG\r\n\x1a\n" and png[16:24] == size.to_bytes(4, "big") * 2,
                 f"Wrong sprite dimensions for {sprite}")
 
-    # Inventory icons use one plane on a 16-pixel grid. Only the contents take the batch tint.
+    # Inventory icons use one pixel of depth on a 16-pixel grid. Only the contents take the batch tint.
     for product in ("tonic", "antidote", "salve", "oil", "infusion", "tincture", "spirit", "honey_jar"):
         icon = json.loads(jar.read(assets + f"models/item/{product}.json"))
         tones = {"#liquid": 0, "#tint": 1, "#depth": 2, "#surface": 3, "#gleam": 4}
@@ -378,7 +403,7 @@ def verify_apothecary(jar):
         for face in icon["elements"]:
             x, y, z = face["from"]
             right, top, back = face["to"]
-            require(z == back and 0 <= x < right <= 16 and 0 <= y < top <= 16, f"Off-grid icon {product}")
+            require((z, back) == (7.5, 8.5) and 0 <= x < right <= 16 and 0 <= y < top <= 16, f"Off-grid icon {product}")
             area = {(u, v) for u in range(x, right) for v in range(y, top)}
             require(occupied.isdisjoint(area), f"Overlapping pixels in {product}")
             occupied.update(area)
@@ -387,6 +412,13 @@ def verify_apothecary(jar):
                 require(texture.lstrip("#") in icon["textures"], f"Unbound {texture} in {product}")
                 require(side.get("tintindex") == tones.get(texture), f"Incorrect tint in {product}")
                 used.add(texture)
+        for part in icon["elements"]:
+            x, y, _ = part["from"]
+            right, top, _ = part["to"]
+            for u in range(x, right):
+                for v in range(y, top):
+                    for side, dx, dy in (("east",1,0),("west",-1,0),("up",0,1),("down",0,-1)):
+                        require((side in part["faces"]) == ((u+dx, v+dy) not in occupied), f"Broken edge in {product}")
         require(tones.keys() <= used, f"Incomplete liquid shading in {product}")
 
     # Coplanar surfaces on the hive flicker in motion, especially under the front tray.
@@ -571,6 +603,8 @@ def verify_apothecary(jar):
 
 def verify_modern(jar):
     assets = f"assets/{MOD_ID}/"
+    verify_bellows(jar, assets)
+    verify_mortar_icon(json.loads(jar.read(assets + "models/item/mortar_and_pestle.json")))
     data = f"data/{MOD_ID}/"
     crops = json.loads(jar.read("data/minecraft/tags/block/crops.json"))["values"]
     require(len(set(crops)) == 22, "Missing standalone crops")
@@ -612,6 +646,15 @@ def verify(loader):
             camera = scene["camera"]
             require(camera["fov"] == 48 and camera["target"] != camera["position"], f"Invalid shot for {station}")
             shots = {shot["id"] for shot in camera.get("glances", [])}
+            if station == "brewing_cauldron":
+                require({"pour", "overhead"} <= shots, "Missing cauldron camera")
+                shot = next(view for view in camera["glances"] if view["id"] == "overhead")
+                x, y, z = shot["position"]
+                # The next bank starts 16 pixels beyond the front. The grip is
+                # inside that edge. Its sightline must clear a full block of soil.
+                grip_z = -9
+                edge_y = y * (-16 - grip_z) / (z - grip_z) if z < -16 else y
+                require(edge_y > 16 and shot["fov"] == 48, "Cauldron bank obscures the bellows")
             if station.endswith("_kettle"):
                 require(shots == {"pour", "decant", "pitcher", "roast"}, f"Missing kettle shots for {station}")
             if station.endswith("_hive") or station == "alembic":

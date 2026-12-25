@@ -16,7 +16,7 @@ permission to adapt and ship them. These assets remain the property of their
 original creator and are excluded from the Bare Minimum License.
 
 Workshop Six - Blacksmith Furniture
-Made by Workshop Six. Bellows base, lid and leather texture adapted from the
+Made by Workshop Six. Bellows stand, lid, metal and leather textures adapted from the
 project owner's Temper & Tang assets. The original artwork remains the property
 of Workshop Six and is excluded from the Bare Minimum License.
 

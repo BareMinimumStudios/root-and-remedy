@@ -100,9 +100,10 @@ class Mortar(pos: BlockPos, state: BlockState) : StationInventory(PreparationSta
         val now = level.gameTime
         if (items[0].isEmpty || owner != player.uuid && now - lastStroke in 0L until RootAndRemedy.config.mortarReservationSeconds.get() * 20L) return
         if (action !in ToolPayload.START..ToolPayload.MOVE) return
-        if (cue >= 0 && owner == player.uuid) checkAim(level, player, x, z, ::miss)
+        val pressing = cue >= 0
+        if (pressing && owner == player.uuid) checkAim(level, player, x, z, ::miss)
         else if (cue >= 0) advanceCue(level, player, false, ::miss)
-        val next = path.grind(grind, now, lastStroke, x, z, action == ToolPayload.START, cue >= 0)
+        val next = path.grind(grind, now, lastStroke, x, z, action == ToolPayload.START, pressing)
         if (next == grind) return
         owner = player.uuid
         grind = next

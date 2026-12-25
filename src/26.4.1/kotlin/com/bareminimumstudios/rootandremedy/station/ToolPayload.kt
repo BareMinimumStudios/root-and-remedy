@@ -23,7 +23,7 @@ class ToolPayload(val pos: BlockPos, val x: Int, val z: Int, val action: Int, va
     }
 
     fun receive(player: ServerPlayer) {
-        if (action != START && action != MOVE && action !in BELLOWS..USE) return
+        if (action != START && action != MOVE && action !in BELLOWS..BATCH) return
         val level = player.level()
         if (!player.isAlive || player.isSpectator || !player.mayBuild() || !player.isWithinBlockInteractionRange(pos, 0.0) ||
             !level.hasChunkAt(pos) || !level.mayInteract(player, pos)) return
@@ -37,6 +37,10 @@ class ToolPayload(val pos: BlockPos, val x: Int, val z: Int, val action: Int, va
         budget.count++
         val station = level.getBlockEntity(pos) as? StationInventory ?: return
         if (!station.visibleInSession(player)) return
+        if (action == BATCH) {
+            if (station is BrewingCauldron) station.interact(level, player, true)
+            return
+        }
         if (action == USE) {
             if (x !in -100..100 || z !in -100..100) return
             val state = station.blockState
@@ -87,6 +91,7 @@ class ToolPayload(val pos: BlockPos, val x: Int, val z: Int, val action: Int, va
         const val RELEASE = 4
         const val FUEL = 5
         const val USE = 11
+        const val BATCH = 12
 
         fun read(pos: BlockPos, data: CompoundTag): ToolPayload? {
             val action = data.getByte("action").orElse(null)?.toInt() ?: return null

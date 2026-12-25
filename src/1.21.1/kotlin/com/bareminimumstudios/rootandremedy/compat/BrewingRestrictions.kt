@@ -18,10 +18,19 @@ object BrewingRestrictions {
 
     private val effects = TagKey.create(Registries.MOB_EFFECT, remedyId("restricted_effects"))
 
+    private fun vanillaPotion(stack: ItemStack, includeWater: Boolean): Boolean {
+        if (!RootAndRemedy.config.blockVanillaBrewing.get()) return false
+        val potion = stack.get(DataComponents.POTION_CONTENTS)?.potion()?.orElse(null) ?: return false
+        val id = potion.unwrapKey().orElse(null)?.location() ?: return false
+        return id.namespace == "minecraft" && (includeWater || id.path != "water")
+    }
+
+    fun blockedOutput(stack: ItemStack) = vanillaPotion(stack, true) || restrictedPotion(stack)
+
     fun restrictedPotion(stack: ItemStack): Boolean {
         if (stack.item !is PotionItem && !stack.`is`(Items.TIPPED_ARROW)) return false
         val contents = stack.get(DataComponents.POTION_CONTENTS) ?: return false
-        return contents.potion().orElse(null)?.`is`(potions) == true ||
+        return vanillaPotion(stack, false) || contents.potion().orElse(null)?.`is`(potions) == true ||
             contents.allEffects.any { it.effect.`is`(effects) }
     }
 

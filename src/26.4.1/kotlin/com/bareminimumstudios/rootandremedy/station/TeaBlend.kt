@@ -33,17 +33,17 @@ data class TeaBlend(
         (!dried || stack.get(RemedyComponents.dried) == true) &&
         (stack.get(RemedyComponents.ground)?.consistency?.ordinal ?: -1) == grind
 
-    fun guide(id: Identifier): Component? {
-        val stack = base.items().map { ItemStack(it) }.toList().firstOrNull { item ->
-            !item.isEmpty && !item.`is`(Items.BARRIER) && IngredientBridge.accepts(item) &&
-                Herbs.shared.keys.none { name -> Herbs.usePartner(name) && item.`is`(Herbs.ingredient(name)) }
-        } ?: return null
-        val ingredient = when {
-            dried -> Component.translatable("brew.rootandremedy.dried", stack.hoverName)
-            grind >= 0 -> Component.translatable("brew.rootandremedy.ground",
-                Component.translatable("grind.rootandremedy.$grind"), stack.hoverName)
-            else -> stack.hoverName
-        }
+    fun example(): ItemStack? = base.items().map { ItemStack(it) }.toList().firstOrNull { item ->
+        !item.isEmpty && !item.`is`(Items.BARRIER) && IngredientBridge.accepts(item) &&
+            Herbs.shared.keys.none { name -> Herbs.usePartner(name) && item.`is`(Herbs.ingredient(name)) }
+    }
+
+    fun guide(id: Identifier): Component? = example()?.let { guide(id, it) }
+
+    fun guide(id: Identifier, stack: ItemStack): Component {
+        val prepared = if (dried) Component.translatable("brew.rootandremedy.dried", stack.hoverName) else stack.hoverName
+        val ingredient = if (grind >= 0) Component.translatable("brew.rootandremedy.ground",
+            Component.translatable("grind.rootandremedy.$grind"), prepared) else prepared
         return Component.translatable("guide.rootandremedy.tea",
             Component.translatableWithFallback(id.toLanguageKey("tea"), id.path), ingredient, heat, ticks / 20f)
     }

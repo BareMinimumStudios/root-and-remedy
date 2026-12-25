@@ -223,17 +223,15 @@ class CauldronRenderer(private val model: (ResourceLocation) -> BakedModel) : Bl
         // Rotate the split Workshop Six lid around the nozzle-side hinge, keeping the bag attached at both ends.
         val angle = BellowsMount.angle(travel)
         pose.pushPose()
-        pose.translate(BellowsMount.HINGE, 0.18f, 0f)
         pose.mulPose(Axis.ZP.rotationDegrees(angle))
-        pose.translate(-BellowsMount.HINGE, 0f, 0f)
         board(PreparationRendering.bellowsTop)
         pose.popPose()
         val vertices = buffers.getBuffer(Sheets.cutoutBlockSheet())
         val sprite = game.getTextureAtlas(InventoryMenu.BLOCK_ATLAS).apply(hide)
         val slope = tan(angle * PI / 180).toFloat()
-        val back = minOf(10f, 14.8f * cos(angle * PI / 180).toFloat() - 3.8f)
+        val back = 9.89f
         fun point(x: Float, z: Float, top: Boolean, u: Float, v: Float, nx: Float, nz: Float) {
-            val y = if (top) 0.12f + (x - BellowsMount.HINGE) * slope else -1.7f
+            val y = if (top) x * slope - 0.15f else -1.99f
             vertices.addVertex(pose.last(), x, y, z).setColor(-1)
                 .setUv(sprite.getU(u / 128f), sprite.getV(v / 128f))
                 .setOverlay(overlay).setLight(light).setNormal(pose.last(), nx, 0f, nz)
@@ -244,9 +242,10 @@ class CauldronRenderer(private val model: (ResourceLocation) -> BakedModel) : Bl
             point(x2, z2, false, u + width, v + 9, nx, nz)
             point(x2, z2, true, u + width, v, nx, nz)
         }
-        panel(-3.65f, 4.4f, back, 4.4f, 51f, 26f, -17f, 0f, 1f)
-        panel(back, -4.4f, -3.65f, -4.4f, 34f, 26f, 17f, 0f, -1f)
+        panel(-3.60f, 4.4f, back, 4.4f, 51f, 26f, -17f, 0f, 1f)
+        panel(back, -4.4f, -3.60f, -4.4f, 34f, 26f, 17f, 0f, -1f)
         panel(back, 4.4f, back, -4.4f, 0f, 37f, 11f, 1f, 0f)
+        panel(-3.60f, -4.4f, -3.60f, 4.4f, 11f, 37f, 11f, -1f, 0f)
         pose.popPose()
     }
 }

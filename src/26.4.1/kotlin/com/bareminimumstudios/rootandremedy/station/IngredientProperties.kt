@@ -27,6 +27,9 @@ data class IngredientProperties(val ingredient: Ingredient, val dryTicks: Int, v
         }
         @Volatile private var rules = emptyList<IngredientProperties>()
 
+        fun examples() = rules.asSequence().flatMap { it.ingredient.items().map { item -> ItemStack(item) }.toList().asSequence() }
+            .distinctBy { it.item }.mapNotNull { stack -> find(stack)?.let { stack to it } }
+
         fun find(stack: ItemStack): IngredientProperties? {
             if (stack.isEmpty || stack.has(RemedyComponents.ground) || stack.has(RemedyComponents.batch)) return null
             if (!IngredientBridge.accepts(stack)) return null

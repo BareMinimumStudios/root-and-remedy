@@ -35,7 +35,7 @@ abstract class PotionBrewingMixin {
             val alias = CoffeeBeans.reagent(reagent)
             if (alias !== reagent) result.returnValue = (this as PotionBrewing).mix(alias, input)
         }
-        if (RootAndRemedy.mode == BrewingMode.STRICT && BrewingRestrictions.restrictedPotion(result.returnValue)) {
+        if (RootAndRemedy.mode == BrewingMode.STRICT && BrewingRestrictions.blockedOutput(result.returnValue)) {
             result.returnValue = input
         }
     }

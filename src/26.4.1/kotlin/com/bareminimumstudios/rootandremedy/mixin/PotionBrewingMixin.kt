@@ -28,6 +28,6 @@ abstract class PotionBrewingMixin {
             return
         }
         if (RootAndRemedy.mode == BrewingMode.STRICT && input.input().item is PotionItem &&
-            BrewingRestrictions.restrictedPotion(recipe.assemble(input))) result.returnValue = false
+            BrewingRestrictions.blockedOutput(recipe.assemble(input))) result.returnValue = false
     }
 }

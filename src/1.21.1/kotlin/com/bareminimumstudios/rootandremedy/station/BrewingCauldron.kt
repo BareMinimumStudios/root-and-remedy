@@ -173,8 +173,9 @@ class BrewingCauldron(pos: BlockPos, state: BlockState) : StationInventory(Prepa
         val recipe = BrewRecipe.recipes[selection] ?: return
         val step = recipe.additions.getOrNull(brew.stage - 1)?.step ?: return
         if (recipe.revision != revision) return
-        checkAim(level, player, x, z, ::miss)
-        if (!path.sample(level.gameTime, x, z, action == ToolPayload.START, false)) return
+        val pressing = cue >= 0
+        if (pressing) checkAim(level, player, x, z, ::miss)
+        if (!path.stir(level.gameTime, x, z, action == ToolPayload.START, pressing)) return
         val limit = brew.ceiling
         if (!brew.stir(step)) return
         if (brew.ceiling < limit && brew.ceiling == Quality.CRUDE) warn(player, "rushed", brew.ceiling)
@@ -186,7 +187,10 @@ class BrewingCauldron(pos: BlockPos, state: BlockState) : StationInventory(Prepa
         publish(level, player)
     }
 
-    override fun use(level: ServerLevel, player: Player, hit: BlockHitResult) {
+    override fun use(level: ServerLevel, player: Player, hit: BlockHitResult) = interact(level, player, false)
+
+    fun interact(level: ServerLevel, player: Player, batchOnly: Boolean) {
+        if (batchOnly && (!filled || active || bottles > 0)) return
         val held = player.mainHandItem
         val now = level.gameTime
         if (!filled) {
@@ -203,7 +207,7 @@ class BrewingCauldron(pos: BlockPos, state: BlockState) : StationInventory(Prepa
             return
         }
         if (owner != player.uuid && (active || now - lastUse in 0L until RootAndRemedy.config.stationReservationSeconds.get() * 20L)) return hint(player, "busy")
-        if (player.isShiftKeyDown && held.isEmpty) {
+        if (!batchOnly && player.isShiftKeyDown && held.isEmpty) {
             reset()
             sound(level, SoundEvents.BUCKET_FILL, 0.42f, 0.94f)
             hint(player, "drain")
@@ -231,7 +235,7 @@ class BrewingCauldron(pos: BlockPos, state: BlockState) : StationInventory(Prepa
                 publish(level, player)
                 return
             }
-            if (held.isEmpty) {
+            if (batchOnly || held.isEmpty) {
                 brew = Brewing(brew.size % limit + 1)
                 if ((BrewRecipe.recipes[selection]?.maxBatch ?: 0) < brew.size) selection = null
                 reserve(player, now)

@@ -42,7 +42,15 @@ enum class Vessel(val capacity: Float, vararg val profile: Float) {
                 4 -> 247 // reflected light
                 else -> return -1
             }
-            return tone(color, strength) or -0x1000000
+            return liquidTone(color, strength) or -0x1000000
+        }
+
+        fun liquidTone(color: Int, value: Int): Int {
+            if (value >= 207) return tone(color, 207 + (value - 207) * 4 / 5)
+            val darkest = minOf(color shr 16 and 255, color shr 8 and 255, color and 255)
+            fun deepen(n: Int) = (n + (n - darkest) / 8).coerceAtMost(255)
+            val rich = (deepen(color shr 16 and 255) shl 16) or (deepen(color shr 8 and 255) shl 8) or deepen(color and 255)
+            return tone(rich, value)
         }
 
         fun tone(color: Int, value: Int): Int {

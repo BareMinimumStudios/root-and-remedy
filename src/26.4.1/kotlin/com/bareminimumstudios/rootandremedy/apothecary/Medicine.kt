@@ -68,7 +68,10 @@ class Medicine(val kind: String, block: RemedyDisplayBlock) : BlockItem(block, i
         lines.accept(Component.translatable("tooltip.rootandremedy.quality",
             Component.translatable("quality.rootandremedy.${batch.quality.ordinal}"), batch.accuracy)
             .withStyle(ChatFormatting.GOLD))
-        if (kind == "oil") lines.accept(Component.translatable("tooltip.rootandremedy.apply_oil").withStyle(ChatFormatting.GRAY))
+        if (kind == "oil") stack.get(RemedyComponents.coating)?.let { oil ->
+            WeaponOils.describe(oil)?.let { lines.accept(it.copy().withStyle(ChatFormatting.AQUA)) }
+            lines.accept(Component.translatable("oil.rootandremedy." + WeaponOils.hint(oil)).withStyle(ChatFormatting.GRAY))
+        }
         if (kind == "infusion") lines.accept(Component.translatable("tooltip.rootandremedy.distill"))
         if (kind == "medicinal_tea" && !stack.has(RemedyComponents.dose)) {
             lines.accept(Component.translatable("tea.rootandremedy.plain").withStyle(ChatFormatting.GRAY))

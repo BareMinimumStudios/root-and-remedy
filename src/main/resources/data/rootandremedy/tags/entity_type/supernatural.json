@@ -1,0 +1,11 @@
+{
+  "replace": false,
+  "values": [
+    "minecraft:witch",
+    "minecraft:vex",
+    "minecraft:evoker",
+    "minecraft:phantom",
+    "minecraft:enderman",
+    "minecraft:illusioner"
+  ]
+}

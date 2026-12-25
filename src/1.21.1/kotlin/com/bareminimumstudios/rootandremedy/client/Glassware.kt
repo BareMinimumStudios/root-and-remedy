@@ -261,7 +261,7 @@ internal class Glassware(
             val nz = (squareZ[side] + squareZ[(side + 1) % 4]) / 2
             fun patch(left: Float, right: Float, low: Float, high: Float, strength: Int) {
                 if (high <= low || right <= left) return
-                val tint = Vessel.tone(color, strength) or -0x1000000
+                val tint = Vessel.liquidTone(color, strength) or -0x1000000
                 fun vertex(offset: Float, h: Float) {
                     vertices.addVertex(pose.last(), offset * nz + width * nx, h, width * nz - offset * nx)
                         .setColor(tint).setUv(drink.getU((8 + offset * 2.5f) / 16), drink.getV((15 - h * 2.5f) / 16))
@@ -309,7 +309,7 @@ internal class Glassware(
             val width = p[i + 1] - wall
             if (honey) honeyBody(width, bottom, top, color) else liquid(bottom, top, width, surface, color)
             val next = if (surface <= top) 0f else p[i + 3] - wall
-            if (next != width) band(top, width, top, next, Vessel.tone(color, 224))
+            if (next != width) band(top, width, top, next, Vessel.liquidTone(color, 224))
             bottom = top
         }
         band(0f, p[1], floor, p[1], Vessel.tone(JarMaterial.tint(shape), 149))

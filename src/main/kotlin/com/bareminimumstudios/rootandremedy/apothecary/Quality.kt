@@ -11,6 +11,17 @@ enum class Quality(val longevity: Double, val instantPotency: Double) {
     SUPERIOR(1.5, 0.95),
     MASTERWORK(1.75, 1.0);
 
+    // Stored effect amplifiers are zero-based. Only a masterwork reaches the configured cap.
+    fun amplifier(maximum: Int): Int {
+        val cap = maximum.coerceIn(1, 5)
+        return when (this) {
+            MASTERWORK -> cap - 1
+            SUPERIOR -> (cap - 2).coerceAtLeast(0)
+            REFINED -> (cap - 3).coerceAtLeast(0)
+            else -> 0
+        }
+    }
+
     fun scale(base: Int): Int {
         if (this == RUINED || base <= 0) return 0
         return (base * longevity).roundToInt().coerceAtLeast(1)

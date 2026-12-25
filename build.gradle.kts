@@ -202,6 +202,17 @@ kotlin {
     }
 }
 
+// Cloche still writes the legacy square logo key on 26.4.1.
+if (modern) {
+    tasks.matching { it.name == "generateNeoforge2641ModsToml" }.configureEach {
+        doLast {
+            outputs.files.asFileTree.matching { include("**/neoforge.mods.toml") }.forEach { file ->
+                file.writeText(file.readText().replace("logoFile =", "iconFile ="))
+            }
+        }
+    }
+}
+
 tasks.withType<JavaExec>().matching { it.name.startsWith("run") }.configureEach {
     javaLauncher.set(javaToolchains.launcherFor { languageVersion.set(JavaLanguageVersion.of(targetJava)) })
     workingDir = layout.projectDirectory.dir("run/$name").asFile

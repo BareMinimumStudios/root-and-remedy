@@ -4,6 +4,51 @@ All notable changes are recorded here using [Keep a Changelog](https://keepachan
 
 ## [Unreleased]
 
+## [1.1.0] - 2026-12-25
+
+### Added
+
+- Brew 20 new oils and coatings, bringing the total to 28. The tooltip shows each oil’s level and remaining charges.
+- Dip regular arrows in Concussive Oil for knockback or Echo Oil for two extra spectral shots. Reinforced arrows hit harder and Penetrating arrows pass through targets.
+- Use Returning or Torrent on a trident and Gravity on a mace. Melee weapons also gain Repulsion, Stormcaller, Sundering, Rejuvenating and Fortune.
+- Brew Honing, Preservative, Brine, Silverleaf, Frostbite, Corrosive, Hemorrhagic and Repellent oils. Venom, Numbing, Debilitating, Withering, Frostbite, Corrosive and Hemorrhagic work on both weapons and arrows.
+- Tune individual oil availability, strength caps, arrow duration, damage, piercing, durability protection and ailment timing.
+
+### Changed
+
+- **Vanilla brewing is completely disabled by default on new installations.** Water bottles still work. Existing servers keep their selected mode. For the new defaults, set `brewingMode` to `STRICT` and `blockVanillaBrewing` to `true`, then restart.
+- Mastery unlocks recipes. Preparation, heat control, stirring, timing and finishing determine batch quality. Masterwork reaches the highest configured level for medicines and oils with multiple strength levels.
+- Stations show every occupied inventory slot. Click a stack to equip it, drag it to the station or open the full grid with the inventory key or chest button.
+- Recipe pages explain how to dry and grind each ingredient and when to use bottles or other collection tools. Hive pages name the flowers and biomes available in your pack.
+- The mortar and cauldron show the tool tip, how turns count and how long to hold a pressure target. The cauldron now uses Temper & Tang’s updated bellows.
+- Glassware has thinner edges in hand and richer liquid shading in the inventory and at stations.
+
+### Fixed
+
+#### Recipe book
+
+- The forward arrow now advances from page one. Both arrows follow the visible page controls when you move the book.
+- Prevented the outgoing page from changing your recipe selection during a turn. Clicking between recipe tiles no longer selects a recipe.
+- Reduced clipping against nearby walls and stopped icons from showing through the back of a turning page.
+- Each station now shows its own recipes. Hives show honey varieties and the alembic shows distillation steps instead of the entire brewing list.
+- Kettle icons now match the ingredient named in the recipe, including compatible substitutes.
+- Cauldron pages now show ingredient quantities and stirring times for the selected batch size.
+
+#### Stations and controls
+
+- Holding a pressure target no longer counts as extra stirring or grinding. Moving into the target and resuming a turn no longer adds a stray stroke.
+- Enter on the drying rack now follows the highlighted hook. With one occupied hook and no manual selection, it picks that hook instead of defaulting to the leftmost slot.
+- You can change the cauldron batch size, operate the hive tap or alembic valve and collect roasted beans without finding an empty hotbar slot.
+- Adjusted the cauldron camera when raised terrain obstructs the bellows. The normal working angle stays in place on clear ground.
+- Reduced the mortar and pestle inventory preview so it fits inside its slot.
+- Fixed untranslated station and drinkware names on Minecraft 26.4.1.
+
+#### Brewing and combat
+
+- Dipping a small stack of arrows no longer empties the entire oil bottle. Each arrow uses one charge, other bottles in the stack stay full and the empty bottle returns after the last charge.
+- Matching enchantments now take precedence over the corresponding new coatings. A disabled coating no longer prevents applying an enabled replacement.
+- Closed gaps in Strict mode that allowed unlisted vanilla potions, brewing bases and splash conversions through the brewing stand.
+
 ## [1.0.0] - 2026-12-23
 
 ### Added

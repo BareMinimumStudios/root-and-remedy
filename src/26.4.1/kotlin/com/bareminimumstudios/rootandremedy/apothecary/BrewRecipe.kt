@@ -107,17 +107,23 @@ data class BrewRecipe(
             stack.set(RemedyComponents.infusion, revision)
             return stack
         }
+        val config = RootAndRemedy.config
         if (kind == "oil") {
-            val config = RootAndRemedy.config
             val uses = (result.quality.scale(charges) * config.oilCharges.get() / 100).coerceIn(1, 4096)
             val ticks = (duration * config.oilDuration.get() / 100).coerceIn(1, 72000)
-            stack.set(RemedyComponents.coating, Coating(effect, ticks, amplifier, uses))
+            stack.set(RemedyComponents.coating, Coating(effect, ticks, WeaponOils.potency(effect.path, result.quality, amplifier), uses))
             return stack
         }
         if (kind == "medicinal_tea" && result.quality < Quality.REFINED) return stack
         if (secondary.isNotEmpty()) stack.set(RemedyComponents.secondary, Identifier.parse(secondary))
-        stack.set(RemedyComponents.dose, Dose(effect, result.quality.scale(duration), amplifier,
-            (healing * result.quality.instantPotency).toFloat()))
+        val scaled = config.qualityMedicine.get()
+        val strength = when {
+            !scaled || kind == "antidote" || healing > 0 -> amplifier
+            effect.namespace == "minecraft" && effect.path in singleLevel -> 0
+            else -> result.quality.amplifier(config.medicineStrength.get()[id.path] ?: (amplifier + 2))
+        }
+        val healed = if (scaled) healing * result.quality.instantPotency else healing.toDouble()
+        stack.set(RemedyComponents.dose, Dose(effect, result.quality.scale(duration), strength, healed.toFloat()))
         return stack
     }
 
@@ -162,6 +168,9 @@ data class BrewRecipe(
     }
 
     companion object {
+        private val singleLevel = setOf("night_vision", "invisibility", "fire_resistance", "water_breathing",
+            "slow_falling", "dolphins_grace")
+
         private val codec = RecordCodecBuilder.create<BrewRecipe> { builder ->
             builder.group(
                 Codec.STRING.fieldOf("kind").forGetter(BrewRecipe::kind),
@@ -200,7 +209,7 @@ data class BrewRecipe(
                 }
                 recipe.validateDose(id)
                 recipe.apply { revision = json.toString().hashCode() }
-            }
+            }.filterValues { it.kind != "oil" || WeaponOils.enabled(it.effect) }
         }
     }
 }

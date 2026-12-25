@@ -33,7 +33,7 @@ import net.minecraft.world.level.storage.loot.LootParams
 import net.minecraft.world.level.storage.loot.parameters.LootContextParams
 import net.minecraft.world.phys.BlockHitResult
 
-open class DrinkwareItem(block: Block, name: String) : BlockItem(block, itemProperties(name).stacksTo(8)) {
+open class DrinkwareItem(block: Block, name: String) : BlockItem(block, itemProperties(name).useBlockDescriptionPrefix().stacksTo(8)) {
     override fun getName(stack: ItemStack): Component {
         val batch = stack.get(RemedyComponents.batch) ?: return super.getName(stack)
         val drink = Component.translatableWithFallback(batch.recipe.toLanguageKey("tea"), batch.recipe.path)

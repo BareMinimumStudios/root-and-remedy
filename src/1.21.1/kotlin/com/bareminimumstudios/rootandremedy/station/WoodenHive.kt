@@ -79,7 +79,7 @@ class WoodenHive(pos: BlockPos, state: BlockState) : StationInventory(Preparatio
             items[0] = held.split(1)
             sound(level, SoundEvents.DECORATED_POT_PLACE, 0.35f, 1.42f)
             publish(level, player)
-        } else if ((takeOnly || held.isEmpty || items[0].has(RemedyComponents.honey)) && !items[0].isEmpty) {
+        } else if (!items[0].isEmpty) {
             if (items[0].has(RemedyComponents.honey) || takeOnly || player.isShiftKeyDown) {
                 claim.update(null, level.gameTime)
                 take(0, player)

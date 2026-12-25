@@ -65,7 +65,7 @@ object PreparationStations {
     }
 
     fun item(name: String, block: Block) = if (name in TeaBlend.cups) CupItem(block, name)
-        else if (name == "jug" || name == "teapot") DrinkwareItem(block, name) else BlockItem(block, itemProperties(name))
+        else if (name == "jug" || name == "teapot") DrinkwareItem(block, name) else BlockItem(block, itemProperties(name).useBlockDescriptionPrefix())
 
     fun block(name: String): Block = BuiltInRegistries.BLOCK.getValue(remedyId(name))
 

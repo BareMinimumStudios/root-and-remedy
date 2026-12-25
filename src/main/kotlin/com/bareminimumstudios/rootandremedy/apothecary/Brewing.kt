@@ -32,7 +32,11 @@ class Brewing(val size: Int) {
     var timing = 0
     var ceiling = Quality.MASTERWORK
 
-    fun interval(step: BrewStep) = (step.interval - 2 * (size - 1)).coerceAtLeast(12)
+    companion object {
+        fun stirTicks(baseTicks: Int, size: Int) = (baseTicks - 2 * (size - 1)).coerceAtLeast(12)
+    }
+
+    fun interval(step: BrewStep) = stirTicks(step.interval, size)
     fun tolerance(step: BrewStep) = (step.window - 2 * (size - 1)).coerceAtLeast(6)
     fun scorched(step: BrewStep) = heat >= (step.temperature + step.scorchMargin) * 10
     fun expired(step: BrewStep) = elapsed > step.ticks + step.spoilTicks

@@ -1,0 +1,63 @@
+{
+  "kind": "oil",
+  "mastery": 40,
+  "difficulty": 40,
+  "effect": "rootandremedy:brine",
+  "duration": 100,
+  "color": 4234672,
+  "yield": 1,
+  "max_batch": 1,
+  "additions": [
+    {
+      "ingredient": {
+        "tag": "c:herbs/mint"
+      },
+      "dried": true,
+      "grind": 2,
+      "step": {
+        "temperature": 50,
+        "ticks": 240,
+        "window": 16,
+        "stir_interval": 28,
+        "reaction": 0
+      }
+    },
+    {
+      "ingredient": {
+        "item": "minecraft:prismarine_shard"
+      },
+      "step": {
+        "temperature": 65,
+        "ticks": 240,
+        "window": 16,
+        "stir_interval": 24,
+        "reaction": 3
+      }
+    },
+    {
+      "ingredient": {
+        "item": "minecraft:kelp"
+      },
+      "step": {
+        "temperature": 80,
+        "ticks": 240,
+        "window": 16,
+        "stir_interval": 22,
+        "reaction": -3
+      }
+    },
+    {
+      "ingredient": {
+        "tag": "rootandremedy:base_oils"
+      },
+      "step": {
+        "temperature": 65,
+        "ticks": 240,
+        "window": 16,
+        "stir_interval": 19,
+        "reaction": -5
+      }
+    }
+  ],
+  "charges": 16
+}

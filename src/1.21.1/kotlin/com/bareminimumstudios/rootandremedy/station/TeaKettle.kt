@@ -252,7 +252,6 @@ class TeaKettle(pos: BlockPos, state: BlockState) : StationInventory(Preparation
                 if (servings == 0) reset()
             }
             roastTicks >= 0 -> {
-                if (hit != null && !held.isEmpty) return
                 take(0, player)
                 reset()
                 sound(level, SoundEvents.BUNDLE_REMOVE_ONE, 0.6f, 1.05f)

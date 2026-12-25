@@ -5,6 +5,8 @@ import com.bareminimumstudios.rootandremedy.RemedyCommands
 import com.bareminimumstudios.rootandremedy.RootAndRemedy
 import com.bareminimumstudios.rootandremedy.apothecary.BrewRecipe
 import com.bareminimumstudios.rootandremedy.apothecary.Caffeinated
+import com.bareminimumstudios.rootandremedy.apothecary.OilAilment
+import com.bareminimumstudios.rootandremedy.apothecary.OilRules
 import com.bareminimumstudios.rootandremedy.apothecary.Medicine
 import com.bareminimumstudios.rootandremedy.apothecary.RemedyComponents
 import com.bareminimumstudios.rootandremedy.compat.BrewingRestrictions
@@ -50,7 +52,7 @@ class RootAndRemedyNeoForge(bus: IEventBus, container: ModContainer) {
             event.registrar("1").playToClient(GuidePayload.TYPE, GuidePayload.CODEC) { payload, _ -> payload.receive() }
         }
         NeoForge.EVENT_BUS.addListener { event: OnDatapackSyncEvent ->
-            val packets = GuidePayload.create()
+            val packets = GuidePayload.create(event.playerList.server.registryAccess())
             event.relevantPlayers.forEach { player ->
                 packets.forEach { PacketDistributor.sendToPlayer(player, it) }
             }
@@ -69,6 +71,9 @@ class RootAndRemedyNeoForge(bus: IEventBus, container: ModContainer) {
         val items = DeferredRegister.create(Registries.ITEM, MOD_ID)
         val effects = DeferredRegister.create(Registries.MOB_EFFECT, MOD_ID)
         effects.register("caffeinated", Supplier { Caffeinated() })
+        OilRules.ailments.forEach { (key, color) ->
+            effects.register(key, Supplier { OilAilment(key, color) })
+        }
         effects.register(bus)
         items.register("tea_leaf", Supplier { Item(Item.Properties()) })
         TeaBlend.ingredients.forEach { name -> items.register(name, Supplier { Item(Item.Properties()) }) }

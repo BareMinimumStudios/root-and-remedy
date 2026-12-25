@@ -1,5 +1,6 @@
 package com.bareminimumstudios.rootandremedy
 
+import com.bareminimumstudios.rootandremedy.apothecary.OilRules
 import com.bareminimumstudios.rootandremedy.apothecary.Coffee
 import com.bareminimumstudios.rootandremedy.apothecary.Pollination
 import me.fzzyhmstrs.fzzy_config.annotations.NonSync
@@ -35,7 +36,7 @@ object CropRates {
 }
 
 @RootConfig
-@Version(15)
+@Version(16)
 @Translatable.Name("Root & Remedy")
 class RemedyConfig : Config(remedyId("config")) {
     @Translatable.Name("Prefer Herbal Brews plants")
@@ -51,8 +52,12 @@ class RemedyConfig : Config(remedyId("config")) {
     var goldenBeanSource = ValidatedEnum(GoldenBeanSource.ROOT_AND_REMEDY)
 
     @Translatable.Name("Brewing mode")
-    @Translatable.Desc("Coexistence shares common tags. Integrated adds partner recipes. Strict also limits brewing stand outputs. Restart after changing.")
-    var brewingMode = ValidatedEnum(BrewingMode.COEXISTENCE)
+    @Translatable.Desc("Coexistence shares common tags. Integrated adds partner recipes. Strict blocks vanilla brewing and restricts tagged potions. Restart after changing.")
+    var brewingMode = ValidatedEnum(BrewingMode.STRICT)
+
+    @Translatable.Name("Block vanilla brewing in Strict mode")
+    @Translatable.Desc("Block vanilla potion outputs and restrict use of non-water vanilla potions. Turn off for tag-only restrictions.")
+    var blockVanillaBrewing = ValidatedBoolean(true)
 
     @Translatable.Name("Restrict consumable use")
     @Translatable.Desc("In Strict mode, block direct use of restricted potions and items in the restricted_consumables tag.")
@@ -129,6 +134,48 @@ class RemedyConfig : Config(remedyId("config")) {
 
     @Translatable.Name("Allow partner ingredients through shared tags")
     var sharedIngredients = ValidatedBoolean(true)
+
+    @Translatable.Name("Scale medicine strength with brewing quality")
+    @Translatable.Desc("Turn off for recipe-defined levels. Duration still follows quality.")
+    var qualityMedicine = ValidatedBoolean(true)
+
+    @Translatable.Name("Medicine level caps by recipe path")
+    @Translatable.Desc("Levels 1-5. Unlisted recipes use one level above their base strength. Single-level effects scale in duration.")
+    var medicineStrength = ValidatedStringMap(
+        mapOf("fleetfoot" to 2, "quicksilver" to 3, "stoneguard" to 2, "resolute" to 3,
+            "evergreen" to 3, "goldrush" to 3, "highstep" to 3),
+        ValidatedString(""), ValidatedInt(2, 5, 1))
+
+    @Translatable.Name("Scale oil strength with brewing quality")
+    @Translatable.Desc("Turn off for recipe-defined levels. Charges still follow quality.")
+    var qualityOils = ValidatedBoolean(true)
+
+    @Translatable.Name("Oil maximum strength by effect")
+    var oilStrength = ValidatedStringMap(OilRules.strengths, ValidatedString(""), ValidatedInt(2, 5, 1))
+
+    @Translatable.Name("Enabled oils by effect")
+    var enabledOils = ValidatedStringMap(OilRules.names.associateWith { true }, ValidatedString(""), ValidatedBoolean(true))
+
+    @Translatable.Name("Arrow duration percent by effect (zero disables dipping)")
+    var arrowDuration = ValidatedStringMap(OilRules.arrowPercent, ValidatedString(""), ValidatedInt(50, 300, 0))
+
+    @Translatable.Name("New oil damage in quarter hearts per level")
+    var oilDamage = ValidatedStringMap(OilRules.damage, ValidatedString(""), ValidatedInt(2, 20, 0))
+
+    @Translatable.Name("Preservative chance per wear event (%)")
+    var preservationChance = ValidatedInt(40, 100, 0)
+
+    @Translatable.Name("Extra targets for penetrating arrows")
+    var oilPiercing = ValidatedInt(1, 5, 1)
+
+    @Translatable.Name("Frostbite freezing ticks per tick")
+    var frostRate = ValidatedInt(6, 30, 3)
+
+    @Translatable.Name("Bleed interval in ticks")
+    var bleedInterval = ValidatedInt(30, 200, 10)
+
+    @Translatable.Name("Repellent retreat speed percent")
+    var retreatSpeed = ValidatedInt(110, 200, 10)
 
     @Translatable.Name("Weapon oil charge percent")
     var oilCharges = ValidatedInt(100, 300, 10)
