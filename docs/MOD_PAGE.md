@@ -21,7 +21,7 @@ Pick **chamomile** in a meadow and bring home an **oxeye daisy**. Those two flow
 ## Your first batch
 
 <p align="center">
-<img src="https://raw.githubusercontent.com/BareMinimumStudios/root-and-remedy/main/docs/images/book.webp" loading="lazy" decoding="async" alt="The floating recipe book opens beside the cauldron and shows ingredients and timing" width="736">
+<img src="https://raw.githubusercontent.com/BareMinimumStudios/root-and-remedy/main/docs/images/book.webp" loading="lazy" decoding="async" alt="The cauldron book turns from beeswax instructions to recipes that unlock at higher mastery levels" width="736">
 </p>
 
 Right-click a station. **R** toggles its recipe book. Click a recipe, scroll either page and drag the spine to move the book. Red means you’re missing an ingredient.
@@ -29,7 +29,7 @@ Right-click a station. **R** toggles its recipe book. Click a recipe, scroll eit
 Drag stacks straight to the station. Click the chest for your full inventory.
 
 <p align="center">
-<img src="https://raw.githubusercontent.com/BareMinimumStudios/root-and-remedy/main/docs/images/cauldron.webp" loading="lazy" decoding="async" alt="Chamomile and an oxeye daisy go into the cauldron before three bottles are filled" width="736">
+<img src="https://raw.githubusercontent.com/BareMinimumStudios/root-and-remedy/main/docs/images/cauldron.webp" loading="lazy" decoding="async" alt="Stirring chamomile and an oxeye daisy, adjusting the heat with the bellows and bottling a healing tonic" width="736">
 </p>
 
 Put the cauldron on solid ground with one level block in front for the bellows. Bring a water bucket, coal or charcoal, both flowers and **three empty glass bottles**.
