@@ -49,7 +49,9 @@ class DryingRack(pos: BlockPos, state: BlockState) : StationInventory(Preparatio
     }
 
     override fun use(level: ServerLevel, player: Player, hit: BlockHitResult) {
-        val index = ((hit.location.x - blockPos.x) * 4).toInt().coerceIn(0, 3)
+        val right = PairedStation.facing(blockState).counterClockWise
+        val offset = hit.location.subtract(blockPos.center)
+        val index = ((0.5 + offset.x * right.stepX + offset.z * right.stepZ) * 4).toInt().coerceIn(0, 3)
         handle(level, player, index, player.isShiftKeyDown)
     }
 

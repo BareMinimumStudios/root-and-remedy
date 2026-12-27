@@ -18,11 +18,12 @@ import net.minecraft.world.level.block.state.StateDefinition
 import net.minecraft.world.level.material.PushReaction
 import net.minecraft.world.phys.BlockHitResult
 
-class RemedyDisplayBlock : Workstation(
+class RemedyDisplayBlock : FacingWorkstation(
     BlockBehaviour.Properties.ofFullCopy(Blocks.DECORATED_POT).pushReaction(PushReaction.BLOCK).noLootTable(),
-    box(2.0, 0.0, 2.0, 14.0, 5.0, 14.0), ::RemedyDisplay
+    box(2.0, 0.0, 2.0, 14.0, 5.0, 14.0), ::RemedyDisplay, false
 ) {
     override fun createBlockStateDefinition(builder: StateDefinition.Builder<Block, BlockState>) {
+        super.createBlockStateDefinition(builder)
         builder.add(CupBlock.COUNT)
     }
 

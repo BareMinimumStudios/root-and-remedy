@@ -2,20 +2,52 @@ package com.bareminimumstudios.rootandremedy.station
 
 import com.bareminimumstudios.rootandremedy.apothecary.Medicine
 import com.bareminimumstudios.rootandremedy.remedyId
+import net.minecraft.core.BlockPos
+import net.minecraft.core.Direction
 import net.minecraft.core.registries.BuiltInRegistries
-import net.minecraft.world.item.context.BlockPlaceContext
-import net.minecraft.world.level.block.state.BlockState
-import net.minecraft.world.level.block.state.StateDefinition
-import net.minecraft.world.level.block.state.properties.BlockStateProperties.HORIZONTAL_FACING
-import net.minecraft.world.level.block.Rotation
-import net.minecraft.world.level.block.Mirror
 import net.minecraft.world.item.BlockItem
 import net.minecraft.world.item.Item
 import net.minecraft.world.item.ItemStack
+import net.minecraft.world.item.context.BlockPlaceContext
+import net.minecraft.world.level.BlockGetter
 import net.minecraft.world.level.block.Block
 import net.minecraft.world.level.block.Blocks
+import net.minecraft.world.level.block.Mirror
+import net.minecraft.world.level.block.Rotation
 import net.minecraft.world.level.block.entity.BlockEntityType
 import net.minecraft.world.level.block.state.BlockBehaviour
+import net.minecraft.world.level.block.state.BlockState
+import net.minecraft.world.level.block.state.StateDefinition
+import net.minecraft.world.level.block.state.properties.BlockStateProperties.HORIZONTAL_FACING
+import net.minecraft.world.phys.shapes.CollisionContext
+import net.minecraft.world.phys.shapes.VoxelShape
+
+open class FacingWorkstation(
+    properties: BlockBehaviour.Properties, bounds: VoxelShape,
+    factory: (BlockPos, BlockState) -> StationInventory, ticks: Boolean,
+    private val eastWest: VoxelShape = bounds
+) : Workstation(properties, bounds, factory, ticks) {
+    init {
+        registerDefaultState(defaultBlockState().setValue(HORIZONTAL_FACING, Direction.SOUTH))
+    }
+
+    override fun createBlockStateDefinition(builder: StateDefinition.Builder<Block, BlockState>) {
+        builder.add(HORIZONTAL_FACING)
+    }
+
+    override fun getStateForPlacement(context: BlockPlaceContext): BlockState =
+        defaultBlockState().setValue(HORIZONTAL_FACING, context.horizontalDirection.opposite)
+
+    override fun rotate(state: BlockState, rotation: Rotation): BlockState =
+        state.setValue(HORIZONTAL_FACING, rotation.rotate(state.getValue(HORIZONTAL_FACING)))
+
+    override fun mirror(state: BlockState, mirror: Mirror) =
+        rotate(state, mirror.getRotation(state.getValue(HORIZONTAL_FACING)))
+
+    override fun getShape(state: BlockState, level: BlockGetter, pos: BlockPos, context: CollisionContext) =
+        if (state.getValue(HORIZONTAL_FACING).axis == Direction.Axis.X) eastWest
+        else super.getShape(state, level, pos, context)
+}
 
 object PreparationStations {
     lateinit var remainder: (ItemStack) -> ItemStack
@@ -28,17 +60,8 @@ object PreparationStations {
     val blocks = linkedMapOf(
         "mortar_and_pestle" to {
             val half = 7 * Mortar.SCALE
-            object : Workstation(BlockBehaviour.Properties.ofFullCopy(Blocks.STONE),
-                Block.box(8 - half, 0.0, 8 - half, 8 + half, 9 * Mortar.SCALE, 8 + half), ::Mortar) {
-                override fun createBlockStateDefinition(builder: StateDefinition.Builder<Block, BlockState>) {
-                    builder.add(HORIZONTAL_FACING)
-                }
-                override fun getStateForPlacement(context: BlockPlaceContext) =
-                    defaultBlockState().setValue(HORIZONTAL_FACING, context.horizontalDirection.opposite)
-                override fun rotate(state: BlockState, rotation: Rotation) =
-                    state.setValue(HORIZONTAL_FACING, rotation.rotate(state.getValue(HORIZONTAL_FACING)))
-                override fun mirror(state: BlockState, mirror: Mirror) = rotate(state, mirror.getRotation(state.getValue(HORIZONTAL_FACING)))
-            }
+            FacingWorkstation(BlockBehaviour.Properties.ofFullCopy(Blocks.STONE),
+                Block.box(8 - half, 0.0, 8 - half, 8 + half, 9 * Mortar.SCALE, 8 + half), ::Mortar, true)
         },
         "brewing_cauldron" to { CauldronBlock() },
         "alembic" to {
@@ -46,7 +69,8 @@ object PreparationStations {
                 Block.box(0.0, 0.0, 3.0, 16.0, 10.0, 13.0), ::Alembic, vertical = false)
         },
         "drying_rack" to {
-            Workstation(BlockBehaviour.Properties.ofFullCopy(Blocks.OAK_PLANKS), Block.box(0.0, 0.0, 4.0, 16.0, 16.0, 12.0), ::DryingRack, true)
+            FacingWorkstation(BlockBehaviour.Properties.ofFullCopy(Blocks.OAK_PLANKS), Block.box(0.0, 0.0, 4.0, 16.0, 16.0, 12.0), ::DryingRack, true,
+                Block.box(4.0, 0.0, 0.0, 12.0, 16.0, 16.0))
         }
     ).apply {
         hives.forEach { name -> put(name, ::hiveBlock) }

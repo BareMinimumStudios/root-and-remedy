@@ -41,7 +41,8 @@
         "ticks": 240,
         "window": 16,
         "stir_interval": 24,
-        "reaction": 3
+        "reaction": -3,
+        "scorch_margin": 18
       }
     },
     {
@@ -53,7 +54,8 @@
         "ticks": 240,
         "window": 16,
         "stir_interval": 28,
-        "reaction": 0
+        "reaction": -3,
+        "scorch_margin": 18
       }
     }
   ],

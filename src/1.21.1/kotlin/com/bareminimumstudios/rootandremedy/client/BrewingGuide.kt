@@ -1,28 +1,32 @@
 package com.bareminimumstudios.rootandremedy.client
 
-import com.bareminimumstudios.rootandremedy.station.BrewingCauldron
-import net.minecraft.client.Minecraft
+import kotlin.math.PI
+import kotlin.math.cos
+import kotlin.math.roundToInt
+import kotlin.math.sin
 import net.minecraft.client.gui.GuiGraphics
-import net.minecraft.network.chat.Component
 
-object BrewingGuide {
-    private val stir = Component.translatable("brew.rootandremedy.stir_now")
+/** Keep guidance on the working surface, in the same coordinate space as the tool. */
+internal object BrewingGuide {
+    fun pointer(g: GuiGraphics, x: Int, y: Int, color: Int) {
+        for (i in 0..3) {
+            g.fill(x - 5 + i, y + i, x + 6 - i, y + i + 3, 0xff261912.toInt())
+        }
+        for (i in 0..3) g.fill(x - 4 + i, y + i + 1, x + 5 - i, y + i + 2, color)
+    }
 
-    fun draw(graphics: GuiGraphics, pot: BrewingCauldron, partial: Float) {
-        val game = Minecraft.getInstance()
-        val level = pot.level ?: return
-        val player = game.player ?: return
-        val title = pot.stageTitle ?: return
-        if (pot.actor != player.id || pot.stirInterval <= 0) return
-        val remaining = pot.stirDue - level.gameTime - partial
-        val progress = (1f - remaining / pot.stirInterval).coerceIn(0f, 1f)
-        val center = graphics.guiWidth() / 2
-        val half = (game.font.width(title) / 2 + 6).coerceIn(56, center - 4)
-        val ready = remaining <= 0
-        val color = if (ready) 0xff86eac7.toInt() else 0xffedc274.toInt()
-        graphics.fill(center - half, 5, center + half, 21, 0xb012100d.toInt())
-        graphics.drawCenteredString(game.font, title, center, 8, 0xffedc274.toInt())
-        graphics.fill(center - half, 19, center - half + (2 * half * progress).toInt(), 21, color)
-        if (ready) graphics.drawCenteredString(game.font, stir, center, 24, color)
+    fun trail(g: GuiGraphics, angle: Double, direction: Int, scale: Double, color: Int,
+              project: (Double, Double, Double) -> Pair<Double, Double>) {
+        val radius = if (scale < 1.0) 2.65 * scale else 3.6
+        val height = if (scale < 1.0) 4.64 * scale else 13.92
+        for (i in 4 downTo 0) {
+            val a = angle - direction * i * 0.24
+            val (px, py) = project(8 + cos(a) * radius, height, 8 + sin(a) * radius)
+            val x = px.roundToInt()
+            val y = py.roundToInt()
+            val r = if (i == 0) 2 else 1
+            g.fill(x-r-1, y-r-1, x+r+1, y+r+1, 0x99261912.toInt())
+            g.fill(x-r, y-r, x+r, y+r, if (i == 0) color else 0xcfffe6a2.toInt())
+        }
     }
 }

@@ -4,6 +4,40 @@ All notable changes are recorded here using [Keep a Changelog](https://keepachan
 
 ## [Unreleased]
 
+## [1.1.2] - 2026-12-27
+
+### Added
+
+- Chamomile with dried lavender, green tea with dried mint and black tea with dried ginger can give brief effects with honey, enough mastery and a well-timed lift. The kettle book lists the requirements. Servers can tune levels, timing and durations.
+- Each medicinal kettle infusion has its own page. Ingredients already in the kettle count toward the supplies needed for each serving.
+- The kettle warns about unsuitable herbs, sugar in place of honey and missed effect windows. Toggle these hints with `infusionHints`.
+- The cauldron shows the maximum grade after a permanent penalty. Configure it with `showQualityLimit` independently of `showCondition`.
+
+### Changed
+
+- Stir ordinary brews at your own pace. The book previews slow folds, bursts and skimming. The cauldron shows current stability and allows recovery after a missed skim.
+- Practice adds timing leeway on familiar recipes. New settings control stirring, skimming, mortar presses, cooling recovery and feedback.
+- Coarse grinds no longer need a pressure hold by default. Later presses can recover lost accuracy.
+- Ordinary kettles use steam and sound without a timing bar by default. Infusion timing remains visible. Hives signal a full batch and active colonies sound busier.
+- Each brewing recipe has its own sequence of heat, stirring and timing. Set the heat before stirring. Simple preparations skip skimming, while advanced oils and medicines demand closer attention.
+- Condensation reflects cooling, roast sounds deepen and hives warn when flowers cannot support their bees.
+
+### Fixed
+
+- The rest prompt now follows the same clock as stirring during a skim. Pumping the bellows no longer restarts a completed pause. Long configured rests no longer cap delicate batches before a stir is due.
+- Stirring instructions change with each step, including when a hot mixture cools enough to stop needing bursts.
+- Time spent letting a thick or volatile mixture settle no longer counts against the next stir.
+- Full batches of pressed oil and beeswax can reach temperature in time. Cooling steps allow time to lower the fire without instantly scorching a correctly heated batch.
+- Kettles show heating, steeping and when to lift the lid. Removing the heat after the whistle no longer freezes the timer.
+- Taking herbs out before completing the first grind no longer produces coarse ground herbs.
+- Removed the white selection underline on the drying rack. The animated dots and ready checkmarks are unchanged.
+- Station prompts now point to the working surface, lid, valve or bellows. The cauldron shows the next item over the bowl and highlights a matching stack.
+- The cauldron names the next item above the bowl and gives separate preparation and action cues. Stirring pauses for the handoff. Adjusting the fire can recover up to one second of stirring time per stage.
+- Keyboard stirring follows the recipe and batch size. Lap feedback explains pace, and a skim no longer competes with the next ingredient or bottling window. Holds tolerate a skipped tick but still require three separate samples.
+- The mortar counts quarter turns from the path of the pestle. Continuing past Fine no longer ruins accuracy. The last completed grade stays available while you work toward the next.
+- Mortar and cauldron rings follow the bowl surface. Holds resolve even if you release the mouse. The cauldron pauses the stir countdown during skimming, and the alembic distinguishes early, on-time and late clicks.
+- Drying racks face the player, including their hooks, herbs and hitboxes. Placed remedies face the player too. Kettles now support rotation and mirroring.
+
 ## [1.1.1] - 2026-12-25
 
 ### Fixed

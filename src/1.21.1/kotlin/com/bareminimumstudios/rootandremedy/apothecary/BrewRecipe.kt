@@ -94,6 +94,24 @@ data class BrewRecipe(
     val cuts: List<Int>, val charges: Int, val secondary: String = ""
 ) {
     val scoring = Scoring(weights, thresholds)
+
+    fun mixing(level: Int): Mixing? {
+        val config = RootAndRemedy.config
+        if (!config.naturalMixing.get()) return null
+        val skims = when {
+            difficulty < config.skimDifficulty.get() -> 0
+            difficulty >= config.advancedDifficulty.get() -> config.advancedSkimLaps.get()
+            else -> config.regularSkimLaps.get()
+        }
+        val experience = ((level - mastery).coerceAtLeast(0) / 8).coerceAtMost(config.masteryGrace.get())
+        return Mixing.recipe(kind, difficulty, additions.maxOf { it.step.temperature },
+            additions.maxOf { it.grind }.coerceAtLeast(0), skims,
+            config.mixingGrace.get() + experience, config.recoveryPerLap.get()).copy(
+            pulseThreshold = config.volatilityThreshold.get(), foldThreshold = config.viscosityThreshold.get(),
+            pulsePause = config.volatilePause.get(), foldPause = config.heavyPause.get(),
+            dissolveGrace = config.dissolveGrace.get(), heatGrace = config.stableHeatGrace.get()
+        )
+    }
     val distillation = if (cuts.isEmpty()) null else Distillation(cuts[0], cuts[1], cuts[2])
     var revision: Int = 0
         private set

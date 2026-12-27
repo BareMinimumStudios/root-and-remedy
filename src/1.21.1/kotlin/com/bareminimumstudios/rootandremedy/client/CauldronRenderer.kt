@@ -41,7 +41,12 @@ class CauldronRenderer(private val model: (ResourceLocation) -> BakedModel) : Bl
         val turn = if (hand != null) -hand.turn else StationMotion.turn(age) +
             StationMotion.turn(level.gameTime - pot.previousStir + partial.toDouble()) +
             StationMotion.turn(level.gameTime - pot.earlierStir + partial.toDouble())
-        val force = hand?.speed ?: sin(PI * (age / 12).coerceIn(0.0, 1.0))
+        val response = when (pot.stirStyle) {
+            "fold" -> 0.55
+            "pulse" -> 1.25
+            else -> 1.0
+        }
+        val force = (hand?.speed ?: sin(PI * (age / 12).coerceIn(0.0, 1.0))) * response
         val pour = level.gameTime - pot.pourAt + partial
         val drain = StationMotion.ease((pour - 5) / 16.0).toFloat()
         if (pot.filled || pour in 0f..21f) {

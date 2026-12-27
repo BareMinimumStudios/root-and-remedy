@@ -3,7 +3,6 @@ package com.bareminimumstudios.rootandremedy.apothecary
 import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.math.atan2
-import kotlin.math.hypot
 
 /** Integrate short, signed arcs. Crossing north, reversing and starting a new drag are distinct. */
 class ToolPath {
@@ -12,10 +11,10 @@ class ToolPath {
     private var z = 0.0
     private var travel = 0.0
 
-    private var anchor = -1
+    private var completedDirection = 0
 
     fun reset() {
-        anchor = -1
+        completedDirection = 0
         last = -100L
         travel = 0.0
     }
@@ -26,15 +25,12 @@ class ToolPath {
         if (now <= last) return state
         if (pressing) {
             sample(now, u, v, true, true)
-            if (last == now) anchor = Grinding.sector(u, v)
             return state
         }
         if (!sample(now, u, v, start, true, now - lastStroke >= 3)) return state
-        val base = if (anchor < 0) state else state.copy(sector = anchor)
-        anchor = -1
-        val scale = 0.2 / hypot(u, v)
-        val next = base.stroke(u * scale, v * scale)
-        return if (next.turns == state.turns) state else next
+        // The integrated arc already measures the quarter turn. Its endpoint can be
+        // anywhere after dragging to a target, lifting the tool or crossing the seam.
+        return state.quarterTurn(Grinding.sector(u, v), completedDirection)
     }
 
     fun stir(now: Long, u: Double, v: Double, start: Boolean, pressing: Boolean): Boolean =
@@ -54,7 +50,6 @@ class ToolPath {
         z = v
         if (start || elapsed > 7 || abs(step) > minOf(1.45, elapsed * 1.1)) {
             travel = 0.0
-            if (grinding && anchor >= 0) anchor = Grinding.sector(u, v)
             return false
         }
         travel += step
@@ -64,7 +59,8 @@ class ToolPath {
             return false
         }
         if (abs(travel) + 0.045 < goal) return false
-        travel -= if (travel > 0) goal else -goal
+        completedDirection = if (travel > 0) 1 else -1
+        travel -= completedDirection * goal
         return true
     }
 }

@@ -71,7 +71,7 @@
         "window": 11,
         "stir_interval": 22,
         "reaction": -5,
-        "scorch_margin": 14
+        "scorch_margin": 17
       },
       "honey": "rootandremedy:mountain"
     }

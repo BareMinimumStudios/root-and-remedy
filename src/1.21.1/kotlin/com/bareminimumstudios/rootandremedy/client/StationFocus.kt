@@ -1,5 +1,8 @@
 package com.bareminimumstudios.rootandremedy.client
 
+import net.minecraft.ChatFormatting
+import com.bareminimumstudios.rootandremedy.apothecary.Quality
+import com.bareminimumstudios.rootandremedy.station.KettleInfusions
 import com.bareminimumstudios.rootandremedy.RootAndRemedy
 import com.bareminimumstudios.rootandremedy.apothecary.BookLayout
 import com.bareminimumstudios.rootandremedy.apothecary.StationSlots
@@ -34,7 +37,6 @@ import kotlin.math.cos
 import kotlin.math.exp
 import kotlin.math.roundToInt
 import kotlin.math.sin
-import kotlin.math.sqrt
 import kotlin.math.tan
 import net.minecraft.core.registries.BuiltInRegistries
 import net.minecraft.client.Minecraft
@@ -193,7 +195,19 @@ class StationFocus(val station: StationInventory, val view: StationView) : Scree
 
     override fun isPauseScreen() = false
 
+    private var brewStatus: Component = Component.empty()
+
     fun showHint(message: Component) {
+        when ((message.contents as? TranslatableContents)?.key) {
+            "brew.rootandremedy.status" -> {
+                brewStatus = message
+                hintTicks = 0
+                return
+            }
+            // These already have feedback on the bowl. Never replay them above the hotbar.
+            "mortar.rootandremedy.begin", "work.rootandremedy.hit", "work.rootandremedy.miss",
+            "work.rootandremedy.press_herbs", "work.rootandremedy.grind" -> return
+        }
         hint = message
         hintTicks = 55
     }
@@ -526,6 +540,9 @@ class StationFocus(val station: StationInventory, val view: StationView) : Scree
         val seconds = args[2].toString().toFloatOrNull()
         val interval = if (seconds == null) args[2] else Brewing.stirTicks((seconds * 20).roundToInt(), batch) / 20f
         val ingredient = if (batch == 1) args[0] else Component.translatable("book.rootandremedy.quantity", batch, args[0])
+        if (RootAndRemedy.config.naturalMixing.get()) {
+            return Component.translatable("book.rootandremedy.free_step", ingredient, args[1], args[3], number)
+        }
         return Component.translatable("book.rootandremedy.step", ingredient, args[1], args[3], interval, number)
     }
 
@@ -660,7 +677,8 @@ class StationFocus(val station: StationInventory, val view: StationView) : Scree
             return
         }
         val radius = (if (grinding) 0.17 else 0.225) * (if (inner) 0.65 else 1.0)
-        val angle = atan2(hand.targetZ, hand.targetX) + keyTurn * PI / (if (grinding) 8 else 16)
+        val lapTicks = Pressure.lapTicks(if (station is BrewingCauldron) station.stirInterval else 0, station.cue >= 0)
+        val angle = atan2(hand.targetZ, hand.targetX) + keyTurn * 2 * PI / lapTicks
         hand.aim(cos(angle) * radius, sin(angle) * radius, radius)
     }
 
@@ -958,6 +976,8 @@ class StationFocus(val station: StationInventory, val view: StationView) : Scree
             return true
         }
         if (pendingStir && button == 0 && !closing) {
+            // During the ingredient window a little mouse drift must not turn a click into stirring.
+            if (station is BrewingCauldron && station.switchTools(station.level?.gameTime ?: 0L)) return true
             if (abs(x - dragStartX) + abs(y - dragStartY) < 3.0) return true
             pendingStir = false
             keyGrip = false
@@ -1002,11 +1022,12 @@ class StationFocus(val station: StationInventory, val view: StationView) : Scree
         if (station.isRemoved || level.getBlockEntity(pos) !== station || !player.canInteractWithBlock(pos, 0.0)) return
         val reach = if (station is Mortar) dx.coerceIn(-0.42, 0.42) * Mortar.SCALE else dx
         val side = facing.counterClockWise
-        val offsetX = side.stepX * reach + facing.stepX * dz
-        val offsetZ = side.stepZ * reach + facing.stepZ * dz
+        val depth = if (station is DryingRack) 0.0 else dz
+        val offsetX = side.stepX * reach + facing.stepX * depth
+        val offsetZ = side.stepZ * reach + facing.stepZ * depth
         if (sneak && (station is Mortar || station is DryingRack || station is WoodenHive ||
                 station is TeaKettle && station.roast != null)) {
-            send(ToolPayload.TAKE, ((0.5 + offsetX) * 4).toInt().coerceIn(0, 3))
+            send(ToolPayload.TAKE, ((0.5 + reach) * 4).toInt().coerceIn(0, 3))
             return
         }
         // A drag may change slots and use the item before the next game-mode tick.
@@ -1028,16 +1049,18 @@ class StationFocus(val station: StationInventory, val view: StationView) : Scree
         graphics.pose().translate(0f, 0f, 350f)
         val pouringDose = (station.level?.gameTime ?: 0L) - station.pourAt in 0..28
         if (station is BrewingCauldron && station.stageTitle != null && station.actor == player.id) {
-            BrewingGuide.draw(graphics, station, partial)
+            if (helpOpen) station.stageTitle?.let { caption(graphics, it, 8, 0xffedc274.toInt()) }
         } else {
-            caption(graphics, title, 8, 0xffedc274.toInt())
+            if (helpOpen || station is BrewingCauldron || station is DryingRack) {
+                caption(graphics, title, 8, 0xffedc274.toInt())
+            }
             val help = when (station) {
-                is TeaKettle -> if (pouringDose) null else "kettle_${station.hint}"
-                is Mortar -> if (station[0].isEmpty) "load" else "grind"
+                is TeaKettle -> if (pouringDose || station.running || station.roast != null && !station.heated) null else "kettle_${station.hint}"
+                is Mortar -> if (station[0].isEmpty) "load" else null
                 is DryingRack -> "rack"
                 is WoodenHive -> when {
                     station.fullness < 5 && !station.open -> "lane"
-                    station.fullness < 5 && !station.hasFlowers -> "flowers"
+                    station.fullness < 5 && (!station.hasFlowers || station.shortOnFlowers) -> "flowers"
                     station.fullness < 5 && station.residents == 0 -> "bees"
                     station[0].isEmpty -> "hive"
                     station.dispensing || station[0].has(RemedyComponents.honey) -> null
@@ -1071,7 +1094,11 @@ class StationFocus(val station: StationInventory, val view: StationView) : Scree
             graphics.drawString(font, count, 11, 34, 0xffffdc98.toInt())
         }
         if (station is TeaKettle && !pouringDose) {
-            if (!station.finished && station.roast == null) {
+            if (!book && station.running && station.ready) {
+                val (lx, ly) = project(8.0, 12.5, 8.0)
+                BrewingGuide.pointer(graphics, lx.roundToInt(), ly.roundToInt() - 14, 0xff87e4bb.toInt())
+            }
+            if (helpOpen && !station.finished && station.roast == null && (!station.running || station.ready)) {
                 val label = if (station.open) "close_lid" else "lift_lid"
                 graphics.fill(width - 78, 7, width - 5, 24, 0xe021180d.toInt())
                 graphics.drawCenteredString(font, Component.translatable("work.rootandremedy.$label"),
@@ -1079,7 +1106,9 @@ class StationFocus(val station: StationInventory, val view: StationView) : Scree
             }
             val x = centerX - 52
             val roast = station.roast
-            val line = if (roast != null) {
+            val line = if (roast?.next != null && !station.heated) {
+                Component.translatable("work.rootandremedy.no_heat")
+            } else if (roast != null) {
                 val end = Roast.BURNT.ticks
                 graphics.fill(x, 46, x + 104, 52, 0xff241b17.toInt())
                 for (stage in Roast.entries) {
@@ -1096,25 +1125,47 @@ class StationFocus(val station: StationInventory, val view: StationView) : Scree
             } else if (station.running) {
                 val stage = station.steep
                 val progress = stage.progress(station.elapsed)
-                graphics.fill(x, 46, x + 104, 51, 0xc0271b16.toInt())
-                graphics.fill(x + 1, 47, x + 1 + 102 * progress / stage.bitterAt, 50, 0xffdda75e.toInt())
-                graphics.fill(x + 1 + 102 * stage.ticks / stage.bitterAt, 47, x + 103, 50, 0xff75a882.toInt())
-                val marker = x + 102 * progress / stage.bitterAt
-                graphics.fill(marker, 45, marker + 2, 52, -1)
-                Component.literal("${stage.temperature(station.elapsed)} \u00b0C  \u00b7  ${(stage.ticks - progress).coerceAtLeast(0) / 2 / 10f}s")
+                if (station.infusion != null || RootAndRemedy.config.showKettleTimer.get()) {
+                    graphics.fill(x, 46, x + 104, 51, 0xc0271b16.toInt())
+                    graphics.fill(x + 1, 47, x + 1 + 102 * progress / stage.bitterAt, 50, 0xffdda75e.toInt())
+                    graphics.fill(x + 1 + 102 * stage.ticks / stage.bitterAt, 47, x + 103, 50, 0xff75a882.toInt())
+                    val marker = x + 102 * progress / stage.bitterAt
+                    graphics.fill(marker, 45, marker + 2, 52, -1)
+                }
+                val infusion = station.infusion
+                val required = infusion?.let(KettleInfusions::level) ?: 0
+                val eligible = infusion != null && station.brewMastery >= required
+                val window = infusion?.let(KettleInfusions::window) ?: 0
+                val remaining = if (station.ready) stage.bitterAt - progress else stage.ticks - progress
+                val tenths = (remaining + 1) / 2
+                when {
+                    !station.heated && !station.ready -> Component.translatable("work.rootandremedy.no_heat")
+                    eligible && station.ready && progress <= stage.ticks + window ->
+                        Component.translatable("work.rootandremedy.infuse").withStyle(ChatFormatting.GREEN)
+                    eligible && station.ready && RootAndRemedy.config.infusionHints.get() ->
+                        Component.translatable("work.rootandremedy.missed_tea").withStyle(ChatFormatting.GOLD)
+                    station.ready -> Component.translatable("work.rootandremedy.lift_now", tenths / 10, tenths % 10)
+                    infusion != null && !eligible -> Component.translatable("work.rootandremedy.practice", required)
+                    stage.temperature(station.elapsed) < stage.degrees -> Component.translatable("work.rootandremedy.warming")
+                    else -> Component.translatable("work.rootandremedy.steeping", tenths / 10, tenths % 10)
+                }
             } else if (station.finished) Component.translatable("tea.rootandremedy.servings", station.servings)
             else station.ingredientProgress()
+                ?: station.infusionPreview(if (carrying) game.player?.inventory?.getItem(dragSlot) else game.player?.mainHandItem)
                 ?: station.blend?.let { Component.translatableWithFallback(it.toLanguageKey("tea"), it.path) }
                 ?: if (station.servings > 0) Component.translatable("tea.rootandremedy.quantity", station.servings) else null
-            if (line != null) caption(graphics, line, 34, 0xffffd69c.toInt())
+            if (line != null) caption(graphics, line, 34, when {
+                station.running && station.ready -> if (station.steep.bitterAt - station.steep.progress(station.elapsed) <= 20)
+                    0xffff9479.toInt() else 0xff87e4bb.toInt()
+                else -> 0xffffd69c.toInt()
+            })
             if (lifting) caption(graphics, Component.translatable("work.rootandremedy.kettle_release"), inventoryTop - 18, 0xffffd69c.toInt())
         }
-        if (station.actor == player.id) timing(graphics, partial)
+        if (station.actor == player.id || station is Mortar) timing(graphics, partial)
         if (station is DryingRack) {
             for (i in 0..3) {
                 val x = centerX + ((i - 1.5) * focalLength / (4 * distance)).toInt()
                 val y = centerY + (height * 0.16).toInt()
-                if (i == hook && (helpOpen || selectingHook)) graphics.fill(x - 9, y + 9, x + 9, y + 11, -1)
                 when {
                     station[i].isEmpty -> graphics.drawCenteredString(font, "+", x, y, 0xffedc274.toInt())
                     station.ready(i) -> {
@@ -1151,17 +1202,9 @@ class StationFocus(val station: StationInventory, val view: StationView) : Scree
             }
             station is WoodenHive && station.dispensing -> Component.translatable("work.rootandremedy.pouring")
             station is WoodenHive && station[0].has(RemedyComponents.honey) -> Component.translatable("work.rootandremedy.jar")
-            station is Alembic && station.active && station.actor == player.id -> {
-                val ticks = station.target - station.time(station.level?.gameTime ?: 0L, partial)
-                when {
-                    abs(ticks) <= station.tolerance -> Component.translatable("brew.rootandremedy.now")
-                    ticks < 0 -> Component.translatable("brew.rootandremedy.late")
-                    else -> Component.literal("${(ticks / 2).roundToInt() / 10f}s")
-                }
-            }
+            station is Alembic && station.active && station.actor == player.id -> null
             station is BrewingCauldron && station.active && station.fuel == 0 ->
                 Component.translatable("work.rootandremedy.need_fuel")
-            nowShowingResult() -> null
             hintTicks > 0 -> hint
             else -> null
         }
@@ -1186,6 +1229,8 @@ class StationFocus(val station: StationInventory, val view: StationView) : Scree
         graphics.fill(toggleX, barY, toggleX + 20, barY + 20, if (hovered || inventoryOpen) 0xffedc274.toInt() else 0xff493728.toInt())
         graphics.fill(toggleX + 1, barY + 1, toggleX + 19, barY + 19, 0xff2c2119.toInt())
         graphics.renderItem(chest, toggleX + 2, barY + 2)
+        val suggested = if (station is BrewingCauldron && station.active && station.actor == player.id &&
+            station.switchTools(station.level?.gameTime ?: 0L)) suggestedSlot(station) else -1
         for (slot in 0..35) {
             val index = if (inventoryOpen) slot else compactSlots.index(slot)
             if (index < 0) continue
@@ -1193,6 +1238,9 @@ class StationFocus(val station: StationInventory, val view: StationView) : Scree
             val y = barY + if (inventoryOpen) StationSlots.y(slot) else compactSlots.top(index)
             val stack = player.inventory.getItem(slot)
             val selected = slot == player.inventory.selected
+            if (slot == suggested && !stack.isEmpty) {
+                graphics.fill(x - 1, y - 1, x + 21, y + 21, 0xff87e4bb.toInt())
+            }
             graphics.fill(x, y, x + 20, y + 20, if (selected) 0xffedc274.toInt() else 0x881b100a.toInt())
             graphics.fill(x + 1, y + 1, x + 19, y + 19, 0xe02c2119.toInt())
             graphics.renderItem(stack, x + 2, y + 2)
@@ -1290,13 +1338,15 @@ class StationFocus(val station: StationInventory, val view: StationView) : Scree
         val fueling = near(logs, x, y, 0.083)
         val hovering = near(handle, x, y, 0.069)
         if (pot.active) {
-            WorkshopHud.heat(graphics, pot, hint, remaining)
+            WorkshopHud.heat(graphics, pot, brewStatus, remaining)
             val label = Component.translatable(if (gripButton >= 0 || hovering) "work.rootandremedy.heat"
                 else "work.rootandremedy.grab")
             val right = width - font.width(label) - 10
             val row = if (width < 450) centerY + 16 else inventoryTop - 14
-            graphics.fill(right - 4, row - 3, width - 6, row + 11, 0xdf271810.toInt())
-            graphics.drawString(font, label, right, row, 0xffffd394.toInt())
+            if (helpOpen || hovering || gripButton >= 0) {
+                graphics.fill(right - 4, row - 3, width - 6, row + 11, 0xdf271810.toInt())
+                graphics.drawString(font, label, right, row, 0xffffd394.toInt())
+            }
             if (gripButton >= 0 || hovering) {
                 val (u, v) = handle
                 val gx = u.toInt() + 15
@@ -1319,9 +1369,11 @@ class StationFocus(val station: StationInventory, val view: StationView) : Scree
         }
     }
 
-    private fun nowShowingResult(): Boolean =
-        (station is Mortar || station is BrewingCauldron) &&
-            (station.level?.gameTime ?: 0) - station.judgmentAt in 0..15
+    private fun suggestedSlot(pot: BrewingCauldron): Int {
+        val args = (brewStatus.contents as? TranslatableContents)?.args ?: return -1
+        if (args.getOrNull(7)?.toString()?.toIntOrNull() != pot.guideStage) return -1
+        return args.getOrNull(6)?.toString()?.toIntOrNull()?.takeIf { it in 0..35 } ?: -1
+    }
 
     private fun timing(graphics: GuiGraphics, partial: Float) {
         val now = station.level?.gameTime ?: return
@@ -1330,25 +1382,142 @@ class StationFocus(val station: StationInventory, val view: StationView) : Scree
         val red = 0xffff9479.toInt()
         val cue = station.cue
         val age = now - cue + partial
+        val clock = (now % 10000).toDouble() + partial
+        val rim = if (station is Mortar) project(8.0, 5.6, 4.0) else project(8.0, 14.4, 2.0)
+        val row = (rim.second.roundToInt() - 15).coerceAtLeast(22)
         val challenge = when {
-            station is Mortar && !station[0].isEmpty -> Component.translatable("work.rootandremedy.grind_count",
-                station.grind.turns % station.strokesPerStage, station.strokesPerStage,
-                Component.translatable("grind.rootandremedy.${(station.grind.turns / station.strokesPerStage).coerceAtMost(2)}"))
-            station is BrewingCauldron && station.active -> Component.translatable("work.rootandremedy.laps",
-                station.revolutions % 2)
+            station is Mortar && !station[0].isEmpty -> {
+                val grind = station.grind
+                val count = station.strokesPerStage
+                val (stage, accuracy) = grind.grade(count)
+                val name = Component.translatable("grind.rootandremedy.$stage")
+                val score = when {
+                    grind.turns == 0 -> Component.translatable("work.rootandremedy.grind")
+                    grind.turns < count -> Component.translatable("work.rootandremedy.first_grade")
+                    else -> Component.translatable("mortar.rootandremedy.progress", name, accuracy)
+                }
+                if (cue < 0 && !grind.finished(count) && !hand.dragging) {
+                    val sign = if (grind.direction < 0) -1 else 1
+                    BrewingGuide.trail(graphics, sign * clock * PI / 14, sign, Mortar.SCALE, gold, ::project)
+                }
+                if (grind.finished(count) && cue < 0) {
+                    caption(graphics, Component.translatable("work.rootandremedy.take_grind", name, accuracy), row, mint)
+                    return
+                }
+                if (cue < 0) {
+                    for (i in 0 until count) {
+                        val x = centerX + i * 6 - count * 3
+                        graphics.fill(x, row + 12, x + 5, row + 16, 0xcc211710.toInt())
+                        graphics.fill(x + 1, row + 13, x + 4, row + 15, if (i < grind.turns % count) mint else gold)
+                    }
+                }
+                score
+            }
+            station is BrewingCauldron && station.active -> {
+                val status = brewStatus.contents as? TranslatableContents
+                val next = status?.args?.getOrNull(4) as? Component
+                val wax = (next?.contents as? TranslatableContents)?.key == "work.rootandremedy.wax"
+                val action = when {
+                    !station.finalStep -> "add"
+                    wax -> "wax"
+                    else -> "bottle"
+                }
+                val item = if (!station.finalStep && station.fill > 1)
+                    Component.literal(station.fill.toString() + " x ").append(next ?: Component.empty()) else next
+                if (station.switchTools(now) && cue < 0) {
+                    val wait = station.stepOpens - now
+                    val tenths = (wait + 1) / 2
+                    val phase = if (wait > 0) "prepare" else "now"
+                    val text = Component.translatable("brew.rootandremedy.${phase}_$action", item ?: Component.empty())
+                    val late = now > station.stepCloses
+                    val color = if (late) red else if (wait > 0) gold else mint
+                    val slot = suggestedSlot(station)
+                    val stack = if (slot >= 0) game.player?.inventory?.getItem(slot) else null
+                    val (x, y) = project(8.0, 14.0, 7.4)
+                    val tip = y.roundToInt() - (if (wait > 0) 15 else 4) + (sin(clock * 0.46) * 2).roundToInt()
+                    if (stack != null && !stack.isEmpty) {
+                        graphics.renderItem(stack, x.roundToInt() - 8, tip - 19)
+                    }
+                    BrewingGuide.pointer(graphics, x.roundToInt(), tip, color)
+                    val label = if (wait > 0) text.append("  ").append((tenths / 10).toString() + "." + tenths % 10 + "s") else text
+                    caption(graphics, label, minOf(row, tip - 34).coerceAtLeast(8), color)
+                    return
+                }
+                val target = status?.args?.getOrNull(2)?.toString()?.toIntOrNull()
+                if (target != null && cue < 0 && station.fuel > 0) {
+                    val setting = ((target - 35 + 7) / 15).coerceIn(1, 4)
+                    if (station.fire != setting) {
+                        val key = if (station.fire < setting) "raise_heat" else "lower_heat"
+                        val (hx, hy) = handle
+                        BrewingGuide.pointer(graphics, hx.roundToInt(), hy.roundToInt() - 15, gold)
+                        caption(graphics, Component.translatable("brew.rootandremedy.$key", target), row, gold)
+                        return
+                    }
+                }
+                if (now < station.stirFrom) {
+                    caption(graphics, Component.translatable("work.rootandremedy.settle"), row, mint)
+                    return
+                }
+                if (cue < 0 && !hand.dragging && station.stirInterval > 0) {
+                    val lap = if (station.stirStyle.isEmpty()) (now - station.stirDue + partial).toDouble() / station.stirInterval else clock / 40.0
+                    BrewingGuide.trail(graphics, lap * 2 * PI, 1, 1.0, gold, ::project)
+                }
+                if (station.stirStyle.isNotEmpty() && cue < 0 && now - station.judgmentAt !in 0..7) {
+                    val late = now > station.stirDue + station.allowance
+                    val action = when {
+                        station.stirStyle == "pulse" && now < station.restUntil && station.stirFrom <= station.lastStir -> "rest"
+                        now < station.restUntil -> "slow"
+                        late -> "resume"
+                        else -> station.stirStyle
+                    }
+                    val message = Component.translatable("mix.rootandremedy.$action")
+                    val color = if (late || station.condition < 60) red else if (now < station.restUntil || station.condition < 90) gold else mint
+                    if (RootAndRemedy.config.showQualityLimit.get() && station.qualityLimit < Quality.MASTERWORK.ordinal) {
+                        message.append(Component.translatable("mix.rootandremedy.limit",
+                            Component.translatable("quality.rootandremedy.${station.qualityLimit}")).withStyle(ChatFormatting.GOLD))
+                    } else if (RootAndRemedy.config.showCondition.get() && station.lastStir >= station.stirFrom) {
+                        message.append(Component.translatable("mix.rootandremedy.condition", station.condition))
+                    }
+                    caption(graphics, message, row, color)
+                    return
+                }
+                val feedback = when {
+                    now - station.lastStir !in 0..9 -> null
+                    station.stirOffset < -5 -> "early_lap"
+                    station.stirOffset > 5 -> "late_lap"
+                    else -> "good_lap"
+                }
+                if (feedback != null) Component.translatable("work.rootandremedy.$feedback")
+                else {
+                    val left = (station.stirDue - now).toInt()
+                    val tenths = (left + 1) / 2
+                    when {
+                        left < -5 -> Component.translatable("brew.rootandremedy.stir_late")
+                        left <= 5 -> Component.translatable("brew.rootandremedy.stir_now")
+                        else -> Component.translatable("brew.rootandremedy.stir_in", tenths / 10, tenths % 10)
+                    }
+                }
+            }
             station is Alembic && station.active && station.target > 0 -> {
                 cooling(graphics, station)
                 val window = station.tolerance.toFloat()
                 val lead = station.target - station.time(now, partial)
+                if (abs(lead) <= window) {
+                    val scale = PairedStation.scale(station.blockState).toDouble()
+                    val (vx, vy) = project(8.0 + 1.7 * scale, 10.4 * scale, 8.0 + 6.4 * scale)
+                    BrewingGuide.pointer(graphics, vx.roundToInt(), vy.roundToInt() - 9, mint)
+                }
                 val half = maxOf(window * 3, 50f)
                 val ratio = window / half
                 track(graphics, (1 - lead / half) / 2, (1 - ratio) / 2, (1 + ratio) / 2, mint)
                 val prompt = when {
                     abs(lead) <= window -> if (station.collecting) "bottle_now" else "open_now"
+                    lead < -window -> "cut_late"
                     station.collecting -> "cut_end"
                     else -> "cut_start"
                 }
-                caption(graphics, Component.translatable("work.rootandremedy.$prompt"), 35, mint)
+                caption(graphics, Component.translatable("work.rootandremedy.$prompt"), 35,
+                    if (lead < -window) red else if (lead > window) gold else mint)
                 return
             }
             else -> return
@@ -1361,7 +1530,9 @@ class StationFocus(val station: StationInventory, val view: StationView) : Scree
                 val angle = Pressure.angle(cue)
                 val (x, y) = project(8 + cos(angle) * radius, (if (grinding) 0.29 * scale else 0.87) * 16,
                     8 + sin(angle) * radius)
-                val inside = hand.dragging && Pressure.inside(cue, grinding, hand.targetX, hand.targetZ)
+                val aimX = (hand.targetX * 320).roundToInt() / 320.0
+                val aimZ = (hand.targetZ * 320).roundToInt() / 320.0
+                val inside = hand.dragging && Pressure.inside(cue, grinding, aimX, aimZ)
                 val ready = Pressure.hit(cue, now, station.pressureGrace)
                 val color = if (!ready) 0xffdbd3c6.toInt() else if (contrast) -1 else if (inside) mint else gold
                 val cx = x.roundToInt()
@@ -1370,22 +1541,21 @@ class StationFocus(val station: StationInventory, val view: StationView) : Scree
                 val edge = project(8 + cos(angle) * radius + tolerance * 16,
                     (if (grinding) 0.29 * scale else 0.87) * 16, 8 + sin(angle) * radius)
                 val r = (edge.first - x).roundToInt().coerceAtLeast(5)
-                // Symmetric scanlines keep the target continuous at every GUI scale.
-                val inner = r - 2
+                // Project the same bowl-space boundary used for scoring, including camera tilt.
                 val dark = 0xff241508.toInt()
-                for (dy in -r..r) {
-                    val outer = sqrt((r*r - dy*dy).toDouble()).roundToInt()
-                    val gap = if (abs(dy) >= inner) 0 else sqrt((inner*inner - dy*dy).toDouble()).roundToInt()
-                    val row = cy + dy
-                    if (gap == 0) graphics.fill(cx-outer, row, cx+outer+1, row+1, color)
-                    else {
-                        graphics.fill(cx-outer, row, cx-gap+1, row+1, color)
-                        graphics.fill(cx+gap, row, cx+outer+1, row+1, color)
-                    }
+                val segments = maxOf(32, r * 8)
+                for (i in 0 until segments) {
+                    val theta = i * 2 * PI / segments
+                    val point = project(8 + cos(angle) * radius + cos(theta) * tolerance * 16,
+                        (if (grinding) 0.29 * scale else 0.87) * 16,
+                        8 + sin(angle) * radius + sin(theta) * tolerance * 16)
+                    val px = point.first.roundToInt()
+                    val py = point.second.roundToInt()
+                    graphics.fill(px-1, py-1, px+1, py+1, color)
                 }
                 if (hand.dragging) {
-                    val tip = project(8 + hand.targetX * scale * 16, (if (grinding) 0.29 * scale else 0.87) * 16,
-                        8 + hand.targetZ * scale * 16)
+                    val tip = project(8 + aimX * scale * 16, (if (grinding) 0.29 * scale else 0.87) * 16,
+                        8 + aimZ * scale * 16)
                     val tx = tip.first.roundToInt()
                     val ty = tip.second.roundToInt()
                     graphics.fill(tx-2, ty-2, tx+3, ty+3, dark)
@@ -1395,19 +1565,26 @@ class StationFocus(val station: StationInventory, val view: StationView) : Scree
                 val remaining = ((duration - age) / duration).coerceIn(0f, 1f)
                 graphics.fill(cx-r-1, cy+r+3, cx+r+2, cy+r+7, dark)
                 graphics.fill(cx-r, cy+r+4, cx-r+((2*r+1)*remaining).roundToInt(), cy+r+6, color)
-                val prompt = if (inside && !ready) "steady" else if (inside) "hold" else if (grinding) "press_herbs" else "skim"
-                caption(graphics, Component.translatable("work.rootandremedy.$prompt"), 35, color)
+                val prompt = if (inside && !ready && !contrast) "steady" else if (inside) "hold" else if (grinding) "press_herbs" else "skim"
+                caption(graphics, Component.translatable("work.rootandremedy.$prompt"), row, color)
             }
-            cue >= 0 && age <= 30 + station.pressureGrace -> caption(graphics, Component.translatable("work.rootandremedy.miss"), 35, red)
-            now - station.judgmentAt in 0..15 -> {
+            cue >= 0 -> caption(graphics, Component.translatable("work.rootandremedy.miss"), row, red)
+            now - station.judgmentAt in 0..7 && (station !is Mortar || station.lastStroke <= station.judgmentAt) -> {
                 val success = station.hitCue
                 val result = if (success) "hit" else "miss"
-                caption(graphics, Component.translatable("work.rootandremedy.$result"), 35, if (success) mint else red)
+                caption(graphics, Component.translatable("work.rootandremedy.$result"), row, if (success) mint else red)
             }
-            station is Mortar && station.grind.turns > 0 && station.grind.turns % station.strokesPerStage == 0 ->
-                caption(graphics, Component.translatable("work.rootandremedy.collect_grade",
-                    Component.translatable("grind.rootandremedy.${station.grind.grade(station.strokesPerStage).first}")), 35, mint)
-            else -> caption(graphics, challenge, 35, 0xffedc274.toInt())
+            station is Mortar && !hand.dragging && station.grind.turns > 0 && station.grind.turns % station.strokesPerStage == 0 ->
+                caption(graphics, Component.translatable("work.rootandremedy.take_grind",
+                    Component.translatable("grind.rootandremedy.${station.grind.grade(station.strokesPerStage).first}"),
+                    station.grind.grade(station.strokesPerStage).second), row, mint)
+            hand.dragging && hand.targetX * hand.targetX + hand.targetZ * hand.targetZ <
+                (if (station is Mortar) 0.003 else 0.009) ->
+                caption(graphics, Component.translatable("work.rootandremedy.rim"), row, red)
+            station is BrewingCauldron && now - station.lastStir in 0..9 ->
+                caption(graphics, challenge, row, if (abs(station.stirOffset) <= 5) mint else red)
+            station is BrewingCauldron && now - station.stirDue in -5..5 -> caption(graphics, challenge, row, mint)
+            else -> caption(graphics, challenge, row, gold)
         }
     }
 

@@ -16,9 +16,9 @@
       "grind": 2,
       "step": {
         "temperature": 50,
-        "ticks": 240,
+        "ticks": 210,
         "window": 12,
-        "stir_interval": 28,
+        "stir_interval": 26,
         "reaction": 0
       }
     },
@@ -28,7 +28,7 @@
       },
       "step": {
         "temperature": 65,
-        "ticks": 240,
+        "ticks": 220,
         "window": 12,
         "stir_interval": 24,
         "reaction": 3
@@ -40,9 +40,9 @@
       },
       "step": {
         "temperature": 80,
-        "ticks": 240,
+        "ticks": 250,
         "window": 12,
-        "stir_interval": 22,
+        "stir_interval": 20,
         "reaction": -3
       }
     },
@@ -52,9 +52,9 @@
       },
       "step": {
         "temperature": 65,
-        "ticks": 240,
+        "ticks": 220,
         "window": 12,
-        "stir_interval": 19,
+        "stir_interval": 24,
         "reaction": -5
       }
     }

@@ -39,7 +39,7 @@
         "item": "minecraft:beetroot"
       },
       "step": {
-        "temperature": 80,
+        "temperature": 65,
         "ticks": 180,
         "window": 10,
         "stir_interval": 24,

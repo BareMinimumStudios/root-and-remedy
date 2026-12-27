@@ -29,7 +29,7 @@
       "dried": true,
       "grind": 2,
       "step": {
-        "temperature": 80,
+        "temperature": 65,
         "ticks": 260,
         "window": 12,
         "stir_interval": 26,
@@ -42,7 +42,7 @@
         "item": "minecraft:ghast_tear"
       },
       "step": {
-        "temperature": 80,
+        "temperature": 65,
         "ticks": 240,
         "window": 12,
         "stir_interval": 24,
@@ -56,7 +56,7 @@
       },
       "honey": "rootandremedy:chamomile",
       "step": {
-        "temperature": 65,
+        "temperature": 50,
         "ticks": 260,
         "window": 12,
         "stir_interval": 26,

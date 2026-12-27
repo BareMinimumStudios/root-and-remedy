@@ -1,5 +1,6 @@
 package com.bareminimumstudios.rootandremedy.client
 
+import com.bareminimumstudios.rootandremedy.station.KettleInfusions
 import net.minecraft.client.renderer.item.ItemStackRenderState
 import net.minecraft.client.renderer.texture.TextureAtlas
 import com.bareminimumstudios.rootandremedy.MOD_ID
@@ -76,7 +77,10 @@ object PreparationRendering {
             lines.add(Component.translatable("guide.rootandremedy.${id.path}").withStyle(ChatFormatting.YELLOW))
         if (batch != null && (TeaBlend.cup(stack) || TeaBlend.jug(stack) || id.path == "teapot") &&
             (!TeaBlend.isCoffee(batch.recipe) || batch.quality < Quality.STANDARD) && !stack.has(RemedyComponents.dose))
-            lines.add(Component.translatable("tooltip.rootandremedy.plain").withStyle(ChatFormatting.GRAY))
+            lines.add(KettleInfusions.effect(batch)?.let {
+                Component.translatable("tea.rootandremedy.benefit", Component.translatable(it.descriptionId), it.duration / 20)
+                    .withStyle(ChatFormatting.GREEN)
+            } ?: Component.translatable("tooltip.rootandremedy.plain").withStyle(ChatFormatting.GRAY))
         if (batch != null && batch.quality >= Quality.STANDARD) {
             TeaBlend.coffee(batch.recipe)?.let { roast ->
                 val speed = Caffeinated.speed(roast)
@@ -171,8 +175,8 @@ class MortarRenderer : StationRenderer<Mortar>() {
                     else RenderTypes.entityCutout(atlas))
                 val hop = if (contact) sin(PI * ((age - 1.0) / 3).coerceIn(0.0, 1.0)) else 0.0
                 val rotation = hand?.turn?.times(0.24) ?: ((strokes - 1 + travel) * 0.36 * mortar.grind.direction)
-                val bits = 12 + (106 * fineness).toInt()
-                val radius = (0.039 - 0.024 * fineness).toFloat()
+                val bits = 8 + (84 * fineness).toInt()
+                val radius = (0.049 - 0.033 * fineness).toFloat()
                 for (i in 0 until bits) {
                     val spin = i * 2.4 + sin(i * 7.1) * 0.19 + rotation
                     val spread = (0.195 + hop * 0.04) * sqrt((i + 0.3) / bits)
@@ -246,7 +250,9 @@ class RackRenderer : StationRenderer<DryingRack>() {
             val stack = rack[i]
             if (stack.isEmpty) continue
             pose.pushPose()
-            pose.translate(0.125 + i * 0.25, 0.763, 0.553)
+            pose.translate(0.5, 0.0, 0.5)
+            pose.rotate(Axis.YP.rotationDegrees(-PairedStation.facing(rack.blockState).toYRot()))
+            pose.translate(-0.375 + i * 0.25, 0.763, 0.053)
             val time = (now % 120 + partial) * PI / 60
             val age = rack.hangingAge(i, now) + partial.toDouble()
             val approach = 1 - StationMotion.ease(age / 14)

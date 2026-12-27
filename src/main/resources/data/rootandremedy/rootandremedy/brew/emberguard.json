@@ -26,7 +26,7 @@
         "item": "minecraft:magma_cream"
       },
       "step": {
-        "temperature": 80,
+        "temperature": 65,
         "ticks": 240,
         "window": 16,
         "stir_interval": 24,
@@ -38,7 +38,7 @@
         "item": "minecraft:cactus"
       },
       "step": {
-        "temperature": 65,
+        "temperature": 80,
         "ticks": 240,
         "window": 16,
         "stir_interval": 24,
@@ -66,7 +66,7 @@
         "ticks": 140,
         "window": 22,
         "stir_interval": 32,
-        "reaction": 0
+        "reaction": -3
       }
     }
   ]

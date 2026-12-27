@@ -48,15 +48,21 @@ The `beeSize` setting scales vanilla bees and their hitboxes from 25% to 100%. T
 
 Right-click one of four positions along a drying rack to hang an herb. Moving dots mean the herb is drying. Hover over the hook to see its name and status. When the checkmark appears, use an empty hand to take it down. Shift-click to take it early. The timers advance while the rack is loaded.
 
-Place one ingredient in a mortar. Hold and drag the pestle around the bowl. Each quarter circle counts as a stroke. At each grade, bring the pestle to the ring and hold it steady for three ticks before the ring runs out. Missing it costs 12 accuracy. Pick either direction and keep it steady. Reversing costs accuracy. The [plant guide](herbs.md#field-guide) lists drying times and strokes per grade. Stop at coarse, medium or fine and Shift-click the bowl with an empty hand to collect it. Extra strokes past fine permanently reduce accuracy. Dry first when a recipe needs both steps. Coarse herbs have large pieces, medium herbs have small flakes and fine herbs form a powder. Dried herbs keep their muted color through grinding. Prepared vanilla and modded ingredients use colors from the active resource pack. See the [texture override guide](herbs.md#vanilla-and-modded-ingredients) for custom sprites.
+Place one ingredient in a mortar. Hold and drag the pestle in circles around the bowl. Each quarter turn advances the counter. Keep going in one direction. Reversing costs 18 accuracy points. The [plant guide](herbs.md#field-guide) lists strokes per grade.
+
+When a ring appears, stop circling. Keep dragging the white dot into the ring and hold there until you hear the chime. The first grade needs no hold. By default, press at medium and fine. A miss costs 12 points and a successful press restores up to six lost points. Check the grade and accuracy above the bowl. Shift-click after the hold to collect, or continue circling for a finer grind. Your last full grade stays available between milestones. Fine locks in automatically.
+
+Dry first when a recipe needs both steps. Coarse herbs have large pieces, medium herbs have small flakes and fine herbs form a powder. Dried herbs keep their muted color through grinding. Prepared vanilla and modded ingredients use colors from the active resource pack. See the [texture override guide](herbs.md#vanilla-and-modded-ingredients) for custom sprites.
 
 Datapacks can change these rules in `data/<namespace>/rootandremedy/ingredient/`. Higher priority wins when ingredients overlap.
 
-Right-drag up or down on the alembic to move the cooling valve one notch at a time. Match the white pointer to the marked setting as the condenser warms and cools. Sustained errors reduce accuracy. Open and bottle during the two cut windows.
+Right-drag up or down on the alembic to move the cooling valve one notch at a time. Match the white pointer to the marked setting as the condenser warms and cools. Match the target again to recover from brief drift. Sustained errors reduce accuracy. Open and bottle during the two cut windows.
 
 Sneak-use a bottled remedy on a sturdy surface to place it. Add up to two more of the same vessel type. The last bottle placed is picked up first with an empty hand. Breaking the display releases the original bottles with their individual effects, quality and color.
 
 ## Making tea and coffee
+
+The kettle heats automatically. Watch for steam and listen for the whistle. You control when to lift the lid. Only the brewing cauldron needs manual heat adjustments.
 
 1. Place a copper or iron kettle over a lit campfire or compatible stove. Fire and magma blocks also provide heat. Extend `rootandremedy:kettle_heaters` to support more heat sources. Kettles never consume fuel directly.
 2. The recipe book opens beside the kettle. Press **R** to hide or reopen it. Right-click or press **L** to lift the lid. A water bottle makes one serving and a bucket makes three. Add a herb such as mint, then optionally add berries or another herb and sweeten with sugar or honey.
@@ -68,11 +74,11 @@ Sneak-use a bottled remedy on a sturdy surface to place it. Add up to two more o
 
 Grow regular tea for green, oolong and black tea. Pick the mature plant and hang a fresh leaf once. Hover over its hook to see the next stage. Use an empty hand to take the current leaf as soon as it is ready. The timer runs only while the rack is loaded.
 
-| Time on rack | Leaf | Kettle |
+| Time on rack | Leaf | Drink |
 | --- | --- | --- |
-| 45 seconds | Olive green | Green tea at 75 °C |
-| 90 seconds | Copper edges and olive centers | Oolong at 85 °C |
-| 135 seconds or longer | Dark brown | Black tea at 95 °C |
+| 45 seconds | Olive green | Green tea |
+| 90 seconds | Copper edges and olive centers | Oolong |
+| 135 seconds or longer | Dark brown | Black tea |
 
 Look for yerba mate in jungles and rooibos in savannas. Pick their leaves and use them fresh or dried. Serve yerba mate in a cup or pot and collect rooibos in a pitcher. Both crops grow without Herbal Brews.
 
@@ -85,7 +91,7 @@ Look for yerba mate in jungles and rooibos in savannas. Pick their leaves and us
 
 Each well-brewed cup grants Caffeinated. A new cup replaces the previous boost. Milk and sugar preserve the roast, including when served from a pot or pitcher. Bitter coffee and ordinary tea give no bonus.
 
-| Roast | Heat | Steep after heating | Mining speed | Duration |
+| Roast | Automatic heat | Steep after heating | Mining speed | Duration |
 | --- | ---: | ---: | ---: | ---: |
 | Light | 85 °C | 5 s | +6% | 120 s |
 | Medium | 90 °C | 6 s | +8% | 90 s |
@@ -94,6 +100,22 @@ Each well-brewed cup grants Caffeinated. A new cup replaces the previous boost. 
 Edit `coffeeSpeed` (percent) and `coffeeDuration` (seconds) in `config/rootandremedy/config.json5`. Each has `light`, `medium` and `dark` entries. Zero in either field disables that roast's bonus. The existing `caffeineSeconds` setting scales all durations by its value divided by 60. Leave it at 60 for the listed values, use 30 for half duration or 0 to disable caffeine. Older milk and sweet coffees count as medium.
 
 Surround a dark roast with eight gold nuggets to craft Golden Coffee Beans. At mastery 70, brew Goldrush Tonic at the cauldron with a cup of plain dark coffee, finely ground dried rosemary, Golden Coffee Beans and Golden Blossom Honey. Standard gives Haste I for 30 seconds. Superior gives Haste II and Masterwork gives Haste III.
+
+### Medicinal tea
+
+### How to brew tea with an effect
+
+**Three ingredients alone won't do it.** Start with the base, then add one dried herb and one bottle or jar of honey per serving. Close the lid yourself. The kettle uses your apothecary mastery at that moment. Practice by finishing successful remedies at the cauldron. Brewing plain tea grants no mastery.
+
+| Base | Dried herb | Mastery | Lift within | Effect at Refined |
+| --- | --- | ---: | ---: | --- |
+| Chamomile | Lavender | 15 | 1.6 s | Regeneration I for 5 s |
+| Green tea | Mint | 30 | 1.3 s | Speed I for 18 s |
+| Black tea | Ginger | 45 | 1.1 s | Haste I for 24 s |
+
+Count from the first whistle. Press **L** when the lid prompt appears. A faster lift with 10 or 25 more mastery levels can earn Superior or Masterwork. The benefit lasts longer and stays at level I. If you miss the window, lift within five seconds to save the drink as plain tea. Fresh garnish, sugar or an unmatched combination gives no effect.
+
+Pack makers can change `kettleInfusions`, `infusionLevels`, `infusionWindows` (20 ticks per second) and `infusionSeconds`.
 
 ### Medicinal tea
 
@@ -116,19 +138,47 @@ Open the Root & Remedy creative tab to browse stations, ingredients and prepared
 Run `/rootandremedy recipes` and click a name for its ingredients and timing. Try Minor Healing first. Bring a water bucket, coal or charcoal, chamomile, an oxeye daisy and three empty bottles.
 
 1. Fill a brewing cauldron with water. Select coal or charcoal and click the logs under the bowl. Add the chamomile to start. The first flame setting holds 50 °C.
-2. Watch the bar under the recipe name. With an empty hand, hold and drag the paddle in circles. Finish one lap as the bar fills. Every second lap, skim the marked spot with the paddle. Keep it in the ring for three ticks, then resume stirring. A miss caps quality at Refined and another at Standard.
-3. A chime marks the start of the timing window. When the daisy prompt says **Now**, add it. Follow the new stirring rhythm.
+2. Keep the first flame setting. Stir at a comfortable pace and complete full circles. There's no need to chase the moving dots. This tonic skips skimming.
+3. Watch for **Get Oxeye Daisy ready**. Stop stirring. The daisy appears over the pot and its inventory slot lights up. Select it or drag it onto the pot when prompted. At the chime, **Add Oxeye Daisy now!** means click the cauldron. The stirring timer pauses for this handoff. Heat still changes, so set the flame before switching. The first two full bellows adjustments per ingredient can each give you half a second to get back to the paddle.
 4. When the bottle prompt says **Now**, use a glass bottle. Fill two more from the same batch. Only the first awards XP, and the batch must reach Standard or better.
 
 The campfire in the crafting recipe heats the built-in firebox. It holds two pieces of coal or charcoal. Each gives 80 seconds of active heating. Fuel carries over between batches. If you run out, the cauldron cools and the recipe clock keeps running. For Incendiary Oil, click the mixture with coal to use it as an ingredient.
 
 Place the cauldron on two level, sturdy surfaces. One must be directly under the cauldron and the other one step toward you, below the tap. Leave the space above the front surface clear. Only the cauldron consumes a block space. The bellows appear on the front surface while you use the cauldron. Grab the handle. Drag down to pump air into the fire or lift the handle to cool it. Release or return to the middle before another stroke. While holding the paddle, right-drag to work the bellows and release the right button to resume stirring. Watch the thermometer against the green target mark. The settings are off, 50, 65, 80 and 95 °C. Embers cool gradually. The recipe lists the temperature change when each ingredient goes in. Start cooling early if the next stage needs lower heat, especially before adding honey.
 
-The technique score measures the whole batch. A serious mistake can cap its grade even with a high score. Three stirs at half the target interval or faster in a single stage cap the batch at Crude. The same cap applies if the mixture stays more than 10 °C below target throughout the scored part of a stage. Watch chat for warnings about temperature, stirring and ingredient order. Shift-click with an empty hand to discard a batch.
+The technique score measures the whole batch. A serious mistake can cap its grade even with a high score. With natural stirring enabled, quick laps are fine in a gentle mixture. Quality drops to Crude or worse if the mixture stays more than 10 °C below target throughout the scored part of a stage. Watch chat for warnings about temperature, stirring and ingredient order. Shift-click with an empty hand to discard a batch.
 
 Before adding the first ingredient, hover over an icon to preview it, then click to select the recipe. Press **R** to hide or reopen the book. Click the spyglass to search by name. Drag the spine to move the book. Scroll over the left page to browse recipes and the right page to read the steps. A regular book in hand still cycles recipes. An empty hand cycles available batch sizes. Levels 25, 50 and 75 unlock doubles, triples and quadruples when a loaded recipe supports them. A double batch needs two of every ingredient and more frequent stirring.
 
 By default the server reserves cauldron setup and bottling, each occupied rack hook, each kettle batch and each hive bottle for 30 seconds after the player's last successful action. Other hooks stay usable. Mortars use 10 seconds. Set `stationReservationSeconds` and `mortarReservationSeconds` independently from 0 to 300. Zero allows immediate sharing. Active cauldron and alembic work remains assigned to its brewer. Reservations survive saves and expire on server game time. They do not prevent breaking blocks. `toolSamplesPerTick` limits each player's server targeting checks to eight per tick by default. Active batches continue while the chunk is ticking. By default a missed final prompt leaves a minute to salvage the mixture. Changing an active recipe during a datapack reload spoils that batch. Finished doses keep their properties. The shared medicine cooldown defaults to 12 seconds of server time and survives reconnects.
+
+### Reading the mixture
+
+The book previews the difficulty and technique before you commit ingredients. Set the heat during the opening pause. Then watch the surface.
+
+- **Stir gently** for ordinary mixtures. A faster circle is fine. If the paddle sits idle too long, the mixture suffers.
+- **Keep mixing** when ingredients are slow to dissolve. These mixtures need more frequent stirring.
+- **Fold slowly** for thick mixtures. Give each fold time to settle.
+- **Stir in bursts** for volatile oils. Ease off when the prompt changes, then start again. The settling pause is added to your next stirring window.
+- **Skim** when a ring appears. Hold the paddle on the mark until it chimes. The stove keeps heating. The ring only appears if there is enough time before the next handoff.
+
+The stability percentage describes the current mixture. Final grade also accounts for ingredient preparation, heat history and timing. Clean laps and successful holds help recover from misses. Severe scorching, neglect and incorrect additions can still cap the grade. Every eight levels above a recipe's unlock level grants one extra tick of leeway, up to five ticks. You still have to perform the work.
+
+### Station settings
+
+| Setting | What it changes |
+| --- | --- |
+| `naturalMixing` | Turn off to use the original timed circles and strict missed-skim penalties. |
+| `mixingGrace`, `masteryGrace` | Extra stirring and handoff time, and the maximum bonus from practice. 20 ticks equal one second. |
+| `skimDifficulty`, `advancedDifficulty` | Skimming starts at difficulty 20 and becomes more frequent at 60. Set the first to 101 to disable it. |
+| `regularSkimLaps`, `advancedSkimLaps` | Circles between skims, normally three and two. |
+| `volatilityThreshold`, `viscosityThreshold`, `volatilePause`, `heavyPause` | Which mixtures need bursts or folds and how long to ease off. |
+| `dissolveGrace`, `stableHeatGrace` | Extra time for soluble ingredients and heat tolerance for stable mixtures. |
+| `recoveryPerLap`, `grindRecovery`, `pressPenalty` | Recovery from clean laps or presses and the cost of missed mortar presses. |
+| `mortarPressEvery`, `pressureGrace` | Grades between presses and extra hold time. A zero frequency disables mortar presses. |
+| `cutGrace`, `coolingRecovery` | Extra distillation window and correctly cooled ticks per point of drift removed. Zero recovery disables that benefit. |
+| `stationFeedback`, `showCondition`, `showKettleTimer` | Extra sound and particles, live stability and the optional ordinary drink timer bar. |
+| `reducedStationMotion`, `contrastCues` | Reduce camera motion or increase cue contrast. |
 
 ## Mastery milestones
 
@@ -161,9 +211,9 @@ Salves come straight from the cauldron. Hold use to apply them. Antidotes only c
 
 ## Coating a weapon
 
-Grind a sunflower or pumpkin seeds for two strokes in the mortar. Shift-click the mortar to collect the crushed ingredient, even with an occupied hotbar slot. Add it to a water-filled, fueled cauldron, stir at 65 °C for seven seconds and collect pressed oil with a glass bottle. Using pressed oil in a recipe returns the bottle. The `rootandremedy:base_oils` tag also accepts Rustic Delight cooking oil and `c:foods/cooking_oil` when available.
+Grind a sunflower or pumpkin seeds for two strokes in the mortar. Shift-click the mortar to collect the crushed ingredient, even with an occupied hotbar slot. Add it to a water-filled, fueled cauldron, stir at 50 °C for 7.5 seconds and collect pressed oil with a glass bottle. Using pressed oil in a recipe returns the bottle. The `rootandremedy:base_oils` tag also accepts Rustic Delight cooking oil and `c:foods/cooking_oil` when available.
 
-For beeswax, stir honeycomb in the cauldron at 65 °C for seven seconds and lift the wax with a stick. Salves use both oil and wax. Neither extraction grants mastery XP.
+For beeswax, stir honeycomb in the cauldron at 65 °C for 9.5 seconds and lift the wax with a stick. Salves use both oil and wax. Neither extraction grants mastery XP.
 
 Pick up a bottle in your inventory and right-click a compatible weapon or a stack of regular arrows. You can also hold the target in your off hand and use the bottle in your main hand.
 

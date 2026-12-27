@@ -43,7 +43,8 @@
         "ticks": 240,
         "window": 16,
         "stir_interval": 24,
-        "reaction": 5
+        "reaction": -3,
+        "scorch_margin": 18
       }
     }
   ],

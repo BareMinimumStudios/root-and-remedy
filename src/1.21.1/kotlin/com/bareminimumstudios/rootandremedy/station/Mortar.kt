@@ -37,7 +37,7 @@ class Mortar(pos: BlockPos, state: BlockState) : StationInventory(PreparationSta
         private set
 
     private fun preserveGrind() {
-        if (grind.turns == 0 || items[0].isEmpty) return
+        if (grind.turns < strokesPerStage || items[0].isEmpty) return
         val (index, accuracy) = grind.grade(strokesPerStage)
         val crushed = when (items[0].item) {
             Items.SUNFLOWER -> "crushed_sunflower"
@@ -76,7 +76,11 @@ class Mortar(pos: BlockPos, state: BlockState) : StationInventory(PreparationSta
             player.displayClientMessage(Component.translatable("station.rootandremedy.busy"), true)
             return
         } else if (takeOnly) {
-            resolveCue(level, player, false, ::miss)
+            expireCue(level, ::miss)
+            if (cue >= 0) {
+                player.displayClientMessage(Component.translatable("work.rootandremedy.press_herbs"), true)
+                return
+            }
             preserveGrind()
             take(0, player)
             sound(level, SoundEvents.BUNDLE_INSERT, 0.45f, 1.18f)
@@ -90,8 +94,16 @@ class Mortar(pos: BlockPos, state: BlockState) : StationInventory(PreparationSta
         publish(level, player)
     }
 
+    override fun tick(level: ServerLevel) {
+        if (cue >= 0) expireCue(level, ::miss)
+    }
+
+    override fun steady() {
+        grind = grind.copy(error = (grind.error - RootAndRemedy.config.grindRecovery.get()).coerceAtLeast(0))
+    }
+
     private fun miss() {
-        grind = grind.copy(error = (grind.error + 12).coerceAtMost(100))
+        grind = grind.copy(error = (grind.error + RootAndRemedy.config.pressPenalty.get()).coerceAtMost(100))
     }
 
     override fun moveTool(player: ServerPlayer, x: Double, z: Double, action: Int) {
@@ -102,16 +114,17 @@ class Mortar(pos: BlockPos, state: BlockState) : StationInventory(PreparationSta
         val pressing = cue >= 0
         if (pressing && owner == player.uuid) checkAim(level, player, x, z, ::miss)
         else if (cue >= 0) advanceCue(level, player, false, ::miss)
+        // Let the last hold resolve, then lock Fine even if the mouse keeps moving.
+        if (grind.finished(strokesPerStage)) return
         val next = path.grind(grind, now, lastStroke, x, z, action == ToolPayload.START, pressing)
         if (next == grind) return
         owner = player.uuid
         grind = next
         lastStroke = now
-        advanceCue(level, player, grind.turns % strokesPerStage == 0, ::miss)
-        val (stage, accuracy) = grind.grade(strokesPerStage)
-        player.displayClientMessage(Component.translatable(
-            "mortar.rootandremedy.progress", Component.translatable("grind.rootandremedy.$stage"), accuracy
-        ), true)
+        val every = RootAndRemedy.config.mortarPressEvery.get()
+        val due = every > 0 && (grind.turns % (strokesPerStage * every) == 0 || grind.finished(strokesPerStage))
+        advanceCue(level, player, due, ::miss)
+        val stage = grind.grade(strokesPerStage).first
         sound(level, SoundEvents.TUFF_HIT, 0.58f, 0.8f + stage * 0.12f)
         if (grind.turns % strokesPerStage == 0) sound(level, SoundEvents.GRINDSTONE_USE, 0.22f, 1.36f + stage * 0.14f)
         publish(level, player)

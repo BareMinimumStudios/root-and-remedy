@@ -2,41 +2,46 @@ package com.bareminimumstudios.rootandremedy.apothecary
 
 import kotlin.test.Test
 import kotlin.test.assertEquals
-import kotlin.test.assertTrue
+import kotlin.math.cos
+import kotlin.math.sin
 
 class GrindingTest {
     @Test
-    fun `either direction works but rocking between two points loses accuracy`() {
-        val start = Grinding().stroke(0.12, 0.0).stroke(0.0, -0.12)
-        assertEquals(100, start.stroke(-0.12, 0.0).grade(3).second)
-        val reversed = start.stroke(0.12, 0.0)
-        assertEquals(82, reversed.grade(3).second)
-        assertTrue(reversed.stroke(0.0, -0.12).grade(4).second < 82)
-    }
-
-    @Test
-    fun `rotating by a quarter turn reaches all three targets`() {
-        val circle = listOf(0.12 to 0.0, 0.0 to 0.12, -0.12 to 0.0, 0.0 to -0.12)
-        var state = Grinding()
-        repeat(15) { index ->
-            val (x, z) = circle[index % 4]
-            state = state.stroke(x, z)
-            if (index < 12 && state.turns % 4 == 0) {
-                assertEquals((state.turns / 4 - 1) to 100, state.grade(4))
+    fun `steady arcs keep full accuracy across holds and every configured grade`() {
+        for (count in 2..12) for (speed in listOf(-0.38, 0.23, 0.48)) {
+            val path = ToolPath()
+            var state = Grinding()
+            var last = 0L
+            var holdUntil = 0L
+            for (tick in 0L..600L) {
+                val angle = speed * tick
+                val next = path.grind(state, tick, last, cos(angle) * 0.15, sin(angle) * 0.15,
+                    tick == 0L, tick < holdUntil)
+                if (next == state) continue
+                state = next
+                last = tick
+                if (state.turns % count == 0) holdUntil = tick + 12
+                if (state.turns >= count) assertEquals((state.turns / count - 1) to 100, state.grade(count))
+                if (state.finished(count)) break
             }
+            assertEquals(count * 3, state.turns)
+            assertEquals(2 to 100, state.copy(turns = state.turns + 3).grade(count))
         }
-        assertEquals(2 to 0, state.grade(4))
     }
 
     @Test
-    fun `idle clicks and non-finite inputs never advance the mortar`() {
-        val first = Grinding().stroke(0.1, 0.0)
-        assertEquals(first, first.stroke(0.1, 0.0))
-        assertEquals(first, first.stroke(0.0, 0.0))
-        assertEquals(first, first.stroke(Double.NaN, 0.0))
-        assertEquals(first, first.stroke(2.0, 0.0))
-        val mistake = first.stroke(-0.1, 0.0).stroke(0.0, 0.1)
-        assertTrue(mistake.grade(3).second < 100)
-        assertTrue(mistake.grade(3).second > 0)
+    fun `only a completed reversal loses direction points`() {
+        val start = Grinding(turns = 3, direction = 1)
+        assertEquals(100, start.quarterTurn(5, 1).grade(3).second)
+        assertEquals(82, start.quarterTurn(5, -1).quarterTurn(3, -1).grade(3).second)
+    }
+
+    @Test
+    fun `idle clicks and invalid inputs cannot advance a grind`() {
+        val path = ToolPath()
+        val state = Grinding()
+        for ((i, x) in listOf(0.1, 0.1, 0.0, Double.NaN, 2.0).withIndex()) {
+            assertEquals(state, path.grind(state, i.toLong(), -10L, x, 0.0, false, false))
+        }
     }
 }

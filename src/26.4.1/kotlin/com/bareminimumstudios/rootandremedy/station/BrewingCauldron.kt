@@ -61,6 +61,19 @@ class BrewingCauldron(pos: BlockPos, state: BlockState) : StationInventory(Prepa
 
     private var selection: Identifier? = null
     private var revision = 0
+    private var sentCondition = -1
+    var allowance = 0
+        private set
+    var stirStyle = ""
+        private set
+    var qualityLimit = Quality.MASTERWORK.ordinal
+    var condition = 100
+        private set
+    var restUntil = 0L
+        private set
+    private var practice = 0
+    var stirOffset = 0
+        private set
     var revolutions = 0
         private set
     private var brew = Brewing(1)
@@ -82,6 +95,17 @@ class BrewingCauldron(pos: BlockPos, state: BlockState) : StationInventory(Prepa
         private set
     var stirInterval = 0
         private set
+    var stepOpens = Long.MAX_VALUE
+        private set
+    var stepCloses = Long.MAX_VALUE
+        private set
+    var prepareStep = Long.MAX_VALUE
+        private set
+    var finalStep = false
+        private set
+    fun switchTools(now: Long) = now >= prepareStep || stirDue >= prepareStep
+    var stirFrom = 0L
+        private set
     var stirDue = 0L
         private set
     private var hasWater = false
@@ -93,6 +117,7 @@ class BrewingCauldron(pos: BlockPos, state: BlockState) : StationInventory(Prepa
         stroke.release()
         path.reset()
         revolutions = 0
+        practice = 0
         if (level?.isClientSide == false) cue = -1L
         owner = null
         hasWater = false
@@ -118,7 +143,14 @@ class BrewingCauldron(pos: BlockPos, state: BlockState) : StationInventory(Prepa
         player.sendOverlayMessage(Component.translatable("brew.rootandremedy.$key", *args))
     }
 
+    override fun steady() = brew.recover()
+
     private fun miss() {
+        val profile = brew.mixing
+        if (profile != null) {
+            brew.strain(8 + profile.potency / 8)
+            return
+        }
         brew.cap(if (brew.ceiling > Quality.REFINED) Quality.REFINED else Quality.STANDARD)
     }
 
@@ -165,6 +197,7 @@ class BrewingCauldron(pos: BlockPos, state: BlockState) : StationInventory(Prepa
             pumped = up
             lastFireChange = now
             brew.adjustFire(up)
+            brew.resumeAfterBellows()
             if (up) level.sendParticles(ParticleTypes.SMALL_FLAME, blockPos.x + 0.5 + facing.stepX * 0.49,
                 blockPos.y + 0.23, blockPos.z + 0.5 + facing.stepZ * 0.49, 3, 0.055, 0.025, 0.02, 0.012)
             sound(level, SoundEvents.ARMOR_EQUIP_LEATHER.value(), 0.42f, if (up) 0.82f else 1.16f)
@@ -177,16 +210,27 @@ class BrewingCauldron(pos: BlockPos, state: BlockState) : StationInventory(Prepa
         val recipe = BrewRecipe.recipes[selection] ?: return
         val step = recipe.additions.getOrNull(brew.stage - 1)?.step ?: return
         if (recipe.revision != revision) return
+        if ((brew.elapsed < brew.settle(step) || brew.switching(step)) && cue < 0) return
         val pressing = cue >= 0
         if (pressing) checkAim(level, player, x, z, ::miss)
         if (!path.stir(level.gameTime, x, z, action == ToolPayload.START, pressing)) return
         val limit = brew.ceiling
+        val offset = brew.sinceStir - brew.interval(step)
+        val profile = brew.mixing
         if (!brew.stir(step)) return
+        stirOffset = if (profile == null) offset else offset - profile.allowance(step)
         if (brew.ceiling < limit && brew.ceiling == Quality.CRUDE) warn(player, "rushed", brew.ceiling)
         earlierStir = previousStir
         previousStir = lastStir
         lastStir = level.gameTime
-        advanceCue(level, player, ++revolutions % 2 == 0, ::miss)
+        revolutions++
+        val frequency = profile?.skimEvery ?: when {
+            recipe.difficulty < 20 -> 0
+            recipe.difficulty >= 60 -> 2
+            else -> 3
+        }
+        val skim = frequency > 0 && revolutions % frequency == 0
+        advanceCue(level, player, skim && brew.canSkim(step, now, pressureGrace), ::miss)
         level.playSound(null, blockPos, SoundEvents.PLAYER_SPLASH, SoundSource.BLOCKS, 0.25f, 1.6f)
         publish(level, player)
     }
@@ -293,6 +337,10 @@ class BrewingCauldron(pos: BlockPos, state: BlockState) : StationInventory(Prepa
                 addedAt = now
                 resolveCue(level, player, false, ::miss)
                 path.reset()
+                if (brew.stage == 0) {
+                    practice = mastery
+                    brew.mixing = recipe.mixing(mastery)
+                }
                 add(player, held, next, recipe)
                 if (brew.ceiling < previousLimit) warn(player, if (cold) "cold" else "addition", brew.ceiling)
                 level.playSound(null, blockPos, SoundEvents.BREWING_STAND_BREW, SoundSource.BLOCKS, 0.45f, 1.25f)
@@ -376,7 +424,15 @@ class BrewingCauldron(pos: BlockPos, state: BlockState) : StationInventory(Prepa
             else -> Component.literal("${remaining / 2 / 10f}s")
         }
         val stir = (brew.interval(step) - brew.sinceStir).coerceAtLeast(0)
-        hint(player, "status", if (burning) fire else 0, brew.heat / 10, step.temperature, stir / 2 / 10f, next, timing)
+        // Only the server knows which prepared variants satisfy the active recipe.
+        val addition = recipe.additions.getOrNull(brew.stage)
+        val tool = if (recipe.kind == "beeswax") Items.STICK else Items.GLASS_BOTTLE
+        val slot = (0..35).firstOrNull {
+            val stack = player.inventory.getItem(it)
+            !stack.isEmpty && if (addition == null) stack.`is`(tool)
+            else stack.count >= brew.size && addition.matches(stack)
+        } ?: -1
+        hint(player, "status", if (burning) fire else 0, brew.heat / 10, step.temperature, stir / 2 / 10f, next, timing, slot, brew.stage)
     }
 
     override fun tick(level: ServerLevel) {
@@ -388,7 +444,16 @@ class BrewingCauldron(pos: BlockPos, state: BlockState) : StationInventory(Prepa
         if (step != null && recipe.revision == revision) {
             if (brew.heat >= 480 && brew.elapsed % 48 == 19) sound(level, SoundEvents.BUBBLE_COLUMN_BUBBLE_POP, 0.27f, 0.83f + fire * 0.11f)
             val hot = burning
-            brew.tick(step, hot)
+            expireCue(level, ::miss)
+            brew.tick(step, hot, holding = cue >= 0 || brew.elapsed < brew.settle(step))
+            if (brew.mixing != null && RootAndRemedy.config.stationFeedback.get()) {
+                if (brew.sinceStir == brew.lateAt(step) && !brew.switching(step)) {
+                    sound(level, SoundEvents.BUBBLE_COLUMN_BUBBLE_POP, 0.45f, 0.55f)
+                }
+                if (brew.heat >= (step.temperature + 7) * 10 && brew.elapsed % 32 == 0) {
+                    sound(level, SoundEvents.FIRE_EXTINGUISH, 0.16f, 1.6f)
+                }
+            }
             if (hot) {
                 fuel--
                 if (fuel == 0) publish(level)
@@ -415,10 +480,18 @@ class BrewingCauldron(pos: BlockPos, state: BlockState) : StationInventory(Prepa
         }
         if (brew.elapsed % 4 != 0) return
         val player = level.getPlayerByUUID(owner!!)
-        if (player != null && targetedBy(player)) status(player, recipe)
-        if (brew.heat >= 450 && brew.elapsed % 8 == 0) {
+        if (player != null && targetedBy(player)) {
+            status(player, recipe)
+            if (brew.mixing != null && brew.elapsed % 12 == 0 && abs(brew.condition(step) - sentCondition) >= 5) {
+                publish(level)
+            }
+        }
+        val bubbling = RootAndRemedy.config.stationFeedback.get() && brew.mixing != null
+        val excess = brew.heat / 10 - step.temperature
+        val period = if (!bubbling) 8 else if (excess > 5) 4 else if (excess < -5) 16 else 8
+        if (brew.heat >= 450 && brew.elapsed % period == 0) {
             level.sendParticles(ParticleTypes.BUBBLE_POP, blockPos.x + 0.5, blockPos.y + 0.88, blockPos.z + 0.5,
-                2, 0.16, 0.02, 0.16, 0.012)
+                if (bubbling && excess > 5) 4 else 2, 0.16, 0.02, 0.16, 0.012)
             if (brew.heat >= 700) level.sendParticles(ParticleTypes.CLOUD, blockPos.x + 0.5, blockPos.y + 0.94,
                 blockPos.z + 0.5, 1, 0.08, 0.01, 0.08, 0.018)
         }
@@ -436,16 +509,32 @@ class BrewingCauldron(pos: BlockPos, state: BlockState) : StationInventory(Prepa
         putInt("size", fill)
         putInt("color", color)
         putBoolean("active", active)
+        putInt("stirOffset", stirOffset)
         putInt("revolutions", revolutions)
         if (active) {
             val recipe = BrewRecipe.recipes[selection]
             val step = recipe?.additions?.getOrNull(brew.stage - 1)?.step
             if (step != null) {
                 putString("recipe", selection.toString())
+                putInt("qualityLimit", brew.ceiling.ordinal)
                 putInt("stage", brew.stage)
                 putInt("steps", recipe.additions.size)
+                brew.mixing?.let {
+                    putString("stirStyle", it.style(step))
+                    sentCondition = brew.condition(step)
+                    putInt("condition", sentCondition)
+                    putLong("restUntil", (level?.gameTime ?: 0L) + brew.remainingRest())
+                    putInt("allowance", it.allowance(step) + brew.restCredit)
+                }
                 putInt("interval", brew.interval(step))
-                putLong("due", (level?.gameTime ?: 0L) + brew.interval(step) - brew.sinceStir)
+                val deadline = (level?.gameTime ?: 0L) + step.ticks - brew.elapsed
+                putBoolean("finalStep", brew.stage == recipe.additions.size)
+                putLong("prepareStep", deadline - step.ticks + brew.prepareAt(step))
+                putLong("stepOpens", deadline - brew.tolerance(step))
+                putLong("stepCloses", deadline + brew.tolerance(step))
+                val stirStart = deadline - step.ticks + brew.settle(step)
+                putLong("stirFrom", stirStart)
+                putLong("due", maxOf(stirStart, level?.gameTime ?: 0L) + brew.interval(step) - brew.sinceStir)
             }
             putInt("ingredient", BuiltInRegistries.ITEM.getId(ingredient.item))
             putLong("addedAt", addedAt)
@@ -475,7 +564,11 @@ class BrewingCauldron(pos: BlockPos, state: BlockState) : StationInventory(Prepa
         tag.putInt("flame", brew.flame)
         tag.putInt("fire", brew.fire)
         tag.putInt("peakHeat", brew.peakHeat)
+        tag.putInt("practice", practice)
+        tag.putInt("restCredit", brew.restCredit)
+        tag.putInt("strain", brew.strain)
         tag.putInt("rushed", brew.rushed)
+        tag.putInt("bellowsAllowance", brew.bellowsAllowance)
         tag.putInt("sinceStir", brew.sinceStir)
         tag.putInt("preparation", brew.preparation)
         tag.putInt("temperature", brew.temperature)
@@ -488,6 +581,11 @@ class BrewingCauldron(pos: BlockPos, state: BlockState) : StationInventory(Prepa
         fuel = tag.getIntOr("fuel", 0).coerceIn(0, CAPACITY)
         if (tag.getInt("filled").isPresent && level?.isClientSide != false) {
             reset()
+            stirStyle = tag.getStringOr("stirStyle", "")
+            qualityLimit = tag.getIntOr("qualityLimit", Quality.MASTERWORK.ordinal)
+            condition = tag.getIntOr("condition", 0)
+            restUntil = tag.getLongOr("restUntil", 0L)
+            stirOffset = tag.getIntOr("stirOffset", 0)
             revolutions = tag.getIntOr("revolutions", 0)
             hasWater = tag.getBooleanOr("filled", false)
             bottles = tag.getIntOr("bottles", 0).coerceIn(0, 16)
@@ -500,7 +598,13 @@ class BrewingCauldron(pos: BlockPos, state: BlockState) : StationInventory(Prepa
             if (tag.getBooleanOr("active", false)) {
                 brew.stage = tag.getIntOr("stage", 0).coerceIn(1, 12)
                 stirInterval = tag.getIntOr("interval", 0)
+                finalStep = tag.getBooleanOr("finalStep", false)
+                prepareStep = tag.getLongOr("prepareStep", Long.MAX_VALUE)
+                stepOpens = tag.getLongOr("stepOpens", Long.MAX_VALUE)
+                stepCloses = tag.getLongOr("stepCloses", Long.MAX_VALUE)
+                stirFrom = tag.getLongOr("stirFrom", 0L)
                 stirDue = tag.getLongOr("due", 0L)
+                allowance = tag.getIntOr("allowance", 0)
                 Identifier.tryParse(tag.getStringOr("recipe", ""))?.let { id ->
                     stageTitle = Component.translatable("brew.rootandremedy.stage",
                         Medicine.name(id), brew.stage, tag.getIntOr("steps", 0))
@@ -532,7 +636,12 @@ class BrewingCauldron(pos: BlockPos, state: BlockState) : StationInventory(Prepa
         brew.flame = tag.getIntOr("flame", 0).coerceIn(200, 950)
         brew.fire = tag.getIntOr("fire", 0).coerceIn(0, 4)
         brew.peakHeat = if (tag.getInt("peakHeat").isPresent) tag.getIntOr("peakHeat", 0).coerceIn(0, 1050) else brew.heat
+        practice = tag.getIntOr("practice", 0).coerceIn(0, 100)
+        brew.restCredit = tag.getIntOr("restCredit", 0).coerceIn(0, 24)
+        brew.strain = tag.getIntOr("strain", 0).coerceIn(0, 100)
+        brew.mixing = BrewRecipe.recipes[selection]?.mixing(practice)
         brew.rushed = tag.getIntOr("rushed", 0).coerceIn(0, 3)
+        brew.bellowsAllowance = tag.getIntOr("bellowsAllowance", 20).coerceIn(0, 20)
         brew.sinceStir = tag.getIntOr("sinceStir", 0).coerceIn(0, 3602)
         brew.preparation = tag.getIntOr("preparation", 0).coerceIn(0, 1200)
         brew.temperature = tag.getIntOr("temperature", 0).coerceIn(0, 4800000)

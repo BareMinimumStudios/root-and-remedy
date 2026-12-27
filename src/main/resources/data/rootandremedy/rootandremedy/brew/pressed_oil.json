@@ -12,10 +12,10 @@
         "tag": "rootandremedy:crushed_oilseeds"
       },
       "step": {
-        "temperature": 65,
-        "ticks": 140,
+        "temperature": 50,
+        "ticks": 150,
         "window": 22,
-        "stir_interval": 32,
+        "stir_interval": 36,
         "reaction": 0
       }
     }

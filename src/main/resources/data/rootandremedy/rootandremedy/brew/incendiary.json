@@ -14,9 +14,9 @@
       },
       "step": {
         "temperature": 50,
-        "ticks": 240,
-        "window": 16,
-        "stir_interval": 28,
+        "ticks": 210,
+        "window": 14,
+        "stir_interval": 27,
         "reaction": 0
       }
     },
@@ -26,9 +26,9 @@
       },
       "step": {
         "temperature": 65,
-        "ticks": 240,
-        "window": 16,
-        "stir_interval": 24,
+        "ticks": 220,
+        "window": 14,
+        "stir_interval": 25,
         "reaction": 3
       }
     },
@@ -38,9 +38,9 @@
       },
       "step": {
         "temperature": 80,
-        "ticks": 240,
-        "window": 16,
-        "stir_interval": 22,
+        "ticks": 250,
+        "window": 14,
+        "stir_interval": 21,
         "reaction": -3
       }
     },
@@ -49,10 +49,10 @@
         "tag": "rootandremedy:base_oils"
       },
       "step": {
-        "temperature": 65,
+        "temperature": 95,
         "ticks": 240,
-        "window": 16,
-        "stir_interval": 19,
+        "window": 14,
+        "stir_interval": 21,
         "reaction": -5
       }
     }

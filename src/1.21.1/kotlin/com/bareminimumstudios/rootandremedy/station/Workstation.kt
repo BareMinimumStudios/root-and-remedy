@@ -174,7 +174,15 @@ abstract class StationInventory(
 
     open fun moveTool(player: ServerPlayer, x: Double, z: Double, action: Int) = Unit
 
-    protected fun resolveCue(level: ServerLevel, player: Player, pressed: Boolean, miss: () -> Unit) {
+    protected fun expireCue(level: ServerLevel, miss: () -> Unit) {
+        if (cue >= 0 && Pressure.expired(cue, level.gameTime, pressureGrace)) {
+            resolveCue(level, null, false, miss)
+        }
+    }
+
+    protected open fun steady() = Unit
+
+    protected fun resolveCue(level: ServerLevel, player: Player?, pressed: Boolean, miss: () -> Unit) {
         if (cue < 0) return
         val success = pressed && Pressure.hit(cue, level.gameTime, pressureGrace)
         hitCue = success
@@ -182,9 +190,9 @@ abstract class StationInventory(
             0.38f, if (success) 1.4f else 0.78f)
         judgmentAt = level.gameTime
         cue = -1L
-        if (!success) miss()
+        if (!success) miss() else steady()
         val key = if (success) "hit" else "miss"
-        player.displayClientMessage(Component.translatable("work.rootandremedy.$key"), true)
+        player?.displayClientMessage(Component.translatable("work.rootandremedy.$key"), true)
         publish(level, player)
     }
 

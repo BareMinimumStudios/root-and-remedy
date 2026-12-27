@@ -9,6 +9,8 @@ object Pressure {
     const val SWEEP = 46
     const val WIDTH = 32
 
+    fun lapTicks(interval: Int, aiming: Boolean) = if (aiming || interval <= 0) 16 else interval.coerceAtLeast(12)
+
     fun angle(cue: Long) = ((cue xor (cue shr 4)) and 7) * PI / 4
     fun radius(cue: Long, grinding: Boolean) =
         (if (grinding) 0.155 else 0.225) * (if (cue and 8L == 0L) 1.0 else 0.65)
@@ -29,22 +31,22 @@ object Pressure {
 }
 
 
-/** Only consecutive server ticks inside the target count. A burst of input packets cannot finish a hold. */
+/** Three distinct samples in the target, at most two ticks apart. A burst of input packets cannot finish a hold. */
 class SteadyHand {
     private var last = -1L
-    private var since = -1L
+    private var samples = 0
     private var current = -1L
 
     fun sample(cue: Long, now: Long, grinding: Boolean, x: Double, z: Double, grace: Int = 0): Boolean {
         if (now <= last || !Pressure.hit(cue, now, grace)) return false
-        if (current != cue || now != last + 1) since = -1
+        // Allow a delayed packet, but never award a missing or duplicate sample.
+        if (current != cue || now - last > 2) samples = 0
         current = cue
         last = now
         if (!Pressure.inside(cue, grinding, x, z)) {
-            since = -1
+            samples = 0
             return false
         }
-        if (since < 0) since = now
-        return now - since >= 2
+        return ++samples >= 3
     }
 }

@@ -30,7 +30,7 @@ internal object WorkshopHud {
 
     fun heat(g: GuiGraphics, pot: BrewingCauldron, hint: Component, fuel: Int) {
         val state = hint.contents as? TranslatableContents
-        val active = state?.key == "brew.rootandremedy.status" && state.args.size == 6
+        val active = state?.key == "brew.rootandremedy.status" && state.args.size >= 6
         val y = (g.guiHeight() - 114) / 2
         val x = 8
         panel(g, x, y, 65, 114)
@@ -72,25 +72,7 @@ internal object WorkshopHud {
         val info = message.contents as? TranslatableContents ?: return false
         val center = g.guiWidth() / 2
         val y = inventoryTop - 20
-        if (info.key == "brew.rootandremedy.status" && info.args.size == 6) {
-            val next = info.label(4)
-            val whenDue = info.label(5)
-            val ready = (whenDue.contents as? TranslatableContents)?.key == "brew.rootandremedy.now"
-            if (g.guiHeight() < 300) {
-                val mid = g.guiWidth() - 51
-                val top = g.guiHeight() / 2 - 32
-                panel(g, mid - 44, top, 88, 38)
-                g.drawCenteredString(font, font.plainSubstrByWidth(next.string, 78), mid, top + 7, cream)
-                g.drawCenteredString(font, whenDue, mid, top + 22, if (ready) mint else gold)
-                return true
-            }
-            val half = minOf(center - 4, (font.width(next) + font.width(whenDue)) / 2 + 13)
-            panel(g, center - half, y - 5, half * 2, 19)
-            g.drawString(font, font.plainSubstrByWidth(next.string, 2 * half - font.width(whenDue) - 22),
-                center - half + 7, y + 1, cream)
-            g.drawString(font, whenDue, center + half - font.width(whenDue) - 7, y + 1, if (ready) mint else gold)
-            return true
-        }
+        if (info.key == "brew.rootandremedy.status") return true
         if (info.key != "brew.rootandremedy.finish" || info.args.size != 4) return false
         val grade = info.label(0)
         val accuracy = info.label(1).string.toIntOrNull()?.coerceIn(0, 100) ?: return false

@@ -49,7 +49,8 @@ class AlembicRenderer : StationRenderer<Alembic>() {
         // One travelling column passes through both transparent sections of the condenser.
         val phase = if (still.collecting) (now - still.actionTime + partial).coerceAtLeast(0f) % 21 else 0f
         val front = phase * 0.49f
-        val back = (front - 2.1f).coerceAtLeast(0f)
+        val coolingOffset = (still.cooling - still.coolingTarget).coerceIn(-3, 3)
+        val back = (front - (2.1f + coolingOffset * 0.5f)).coerceAtLeast(0f)
         pose.pushPose()
         pose.translate(5.48f, 11.38f, 8f)
         pose.rotate(Axis.ZP.rotationDegrees(-90f))

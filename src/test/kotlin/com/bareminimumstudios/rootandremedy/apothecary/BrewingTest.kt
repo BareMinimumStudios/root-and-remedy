@@ -5,6 +5,75 @@ import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
 class BrewingTest {
+    @Test fun largeBatchesCanReachHeatBeforeTheFirstHandoff() {
+        for (step in listOf(BrewStep(65, 190, 22, 32, 0), BrewStep(50, 150, 22, 36, 0))) {
+            val brew = Brewing(4)
+            brew.add(step, 100)
+            brew.fire = (step.temperature - 35) / 15
+            repeat(brew.prepareAt(step)) {
+                brew.tick(step, holding = brew.elapsed < brew.settle(step))
+                if (brew.sinceStir == brew.interval(step)) brew.stir(step)
+            }
+            assertTrue(!brew.underheated(step))
+        }
+    }
+
+    @Test
+    fun `hand off the paddle before adding ingredients without losing stir points`() {
+        val pot = Brewing(1)
+        pot.add(gentle, 100)
+        repeat(pot.prepareAt(gentle) - 1) {
+            pot.tick(gentle)
+            if (pot.sinceStir == gentle.interval) pot.stir(gentle)
+        }
+        val before = pot.sinceStir
+        while (pot.elapsed < gentle.ticks + pot.tolerance(gentle)) pot.tick(gentle)
+        assertEquals(before, pot.sinceStir)
+        assertEquals(pot.samples * 100, pot.stirring)
+        pot.tick(gentle)
+        assertEquals(before + 1, pot.sinceStir)
+    }
+
+    @Test
+    fun `bellows allow two short returns to the paddle per ingredient`() {
+        val pot = Brewing(1)
+        pot.add(gentle, 100)
+        repeat(3) {
+            pot.sinceStir = 17
+            pot.resumeAfterBellows()
+            assertEquals(if (it < 2) 7 else 17, pot.sinceStir)
+        }
+        pot.add(gentle, 100)
+        assertEquals(20, pot.bellowsAllowance)
+    }
+
+    @Test
+    fun `skimming never overlaps the next ingredient window`() {
+        for (size in 1..4) for (grace in listOf(0, 8, 20)) for (now in 100L..107L) {
+            val pot = Brewing(size)
+            pot.add(gentle, 100)
+            val limit = pot.prepareAt(gentle) - Pressure.start(now) - Pressure.WIDTH - grace
+            repeat(limit) { pot.tick(gentle) }
+            assertTrue(pot.canSkim(gentle, now, grace))
+            pot.tick(gentle)
+            assertTrue(!pot.canSkim(gentle, now, grace))
+        }
+    }
+
+    @Test
+    fun `skimming pauses only the stir timer`() {
+        val pot = Brewing(1)
+        pot.add(gentle, 100)
+        repeat(10) { pot.tick(gentle) }
+        val before = pot.sinceStir
+        val elapsed = pot.elapsed
+        repeat(25) { pot.tick(gentle, holding = true) }
+        assertEquals(before, pot.sinceStir)
+        assertEquals(elapsed + 25, pot.elapsed)
+        pot.tick(gentle)
+        assertEquals(before + 1, pot.sinceStir)
+    }
+
     @Test
     fun `bellows and damper stop at the extremes and spent fuel cools even at full blast`() {
         val pot = Brewing(1)

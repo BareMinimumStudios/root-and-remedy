@@ -68,6 +68,7 @@ class CupItem(block: Block) : DrinkwareItem(block) {
     override fun finishUsingItem(stack: ItemStack, level: Level, entity: LivingEntity): ItemStack {
         if (level !is ServerLevel || entity !is Player || entity.isCreative || !stack.has(RemedyComponents.batch)) return stack
         val batch = stack.get(RemedyComponents.batch) ?: return stack
+        KettleInfusions.effect(batch)?.let { entity.addEffect(it) }
         if (batch.quality >= Quality.STANDARD) TeaBlend.coffee(batch.recipe)?.let { Caffeinated.drink(entity, it) }
         stack.shrink(1)
         if (stack.isEmpty) return ItemStack(this)

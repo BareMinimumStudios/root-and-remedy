@@ -2,12 +2,27 @@ package com.bareminimumstudios.rootandremedy.apothecary
 
 import kotlin.math.PI
 import kotlin.math.cos
+import kotlin.math.round
 import kotlin.math.sin
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 
 class ToolPathTest {
+    @Test
+    fun `keyboard laps fit fast and slow recipes with packet rounding and one missed tick`() {
+        for (interval in 12..36) for (direction in listOf(-1, 1)) {
+            val path = ToolPath()
+            val ticks = Pressure.lapTicks(interval, false)
+            val laps = (0..interval * 3).filter { tick ->
+                val angle = direction * 2 * PI * tick / ticks
+                tick != 5 && path.stir(tick.toLong(), round(72 * cos(angle)) / 320,
+                    round(72 * sin(angle)) / 320, tick == 0, false)
+            }
+            assertEquals(listOf(interval, interval * 2, interval * 3), laps)
+        }
+    }
+
     @Test
     fun `a continuous loop works in both directions and crosses the angle seam`() {
         for (sign in listOf(1, -1)) for (grinding in listOf(true, false)) {

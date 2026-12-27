@@ -56,8 +56,8 @@
         "ticks": 180,
         "window": 10,
         "stir_interval": 20,
-        "reaction": 1,
-        "scorch_margin": 15
+        "reaction": -3,
+        "scorch_margin": 17
       }
     },
     {
@@ -83,7 +83,7 @@
         "window": 10,
         "stir_interval": 22,
         "reaction": -8,
-        "scorch_margin": 12,
+        "scorch_margin": 17,
         "missed_stirs": 1
       }
     }

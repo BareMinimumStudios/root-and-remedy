@@ -27,6 +27,7 @@ internal enum class Garnish(sprite: String?) {
 
     companion object {
         private val blends = mapOf(
+            "meadow_calm" to LAVENDER, "mint_stride" to MINT, "ginger_focus" to LEAF,
             "herbal_blend" to LEAF, "berry_blend" to BERRY, "honey_blend" to FLOWER, "mint" to MINT,
             "green_tea" to GREEN, "green_leaf" to GREEN, "lavender" to LAVENDER,
             "chamomile" to CHAMOMILE, "ginger" to GINGER, "black_tea" to BLACK,

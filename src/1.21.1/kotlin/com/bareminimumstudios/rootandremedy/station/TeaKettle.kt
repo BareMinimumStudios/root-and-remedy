@@ -1,5 +1,7 @@
 package com.bareminimumstudios.rootandremedy.station
 
+import com.bareminimumstudios.rootandremedy.RootAndRemedy
+import com.bareminimumstudios.rootandremedy.apothecary.ApothecaryProgress
 import com.bareminimumstudios.rootandremedy.apothecary.Batch
 import com.bareminimumstudios.rootandremedy.apothecary.KettleIngredients
 import com.bareminimumstudios.rootandremedy.apothecary.Medicine
@@ -26,23 +28,13 @@ import net.minecraft.world.entity.player.Player
 import net.minecraft.world.item.ItemStack
 import net.minecraft.world.item.Items
 import net.minecraft.world.item.alchemy.Potions
-import net.minecraft.world.item.context.BlockPlaceContext
-import net.minecraft.world.level.block.Block
 import net.minecraft.world.level.block.state.BlockState
-import net.minecraft.world.level.block.state.StateDefinition
 import net.minecraft.world.level.block.state.properties.BlockStateProperties
 import net.minecraft.world.level.material.PushReaction
 import net.minecraft.world.phys.BlockHitResult
 
-class KettleBlock(properties: Properties) : Workstation(properties.pushReaction(PushReaction.BLOCK),
-    box(0.0, 0.0, 0.0, 16.0, 13.5, 16.0), ::TeaKettle, true) {
-    override fun createBlockStateDefinition(builder: StateDefinition.Builder<Block, BlockState>) {
-        builder.add(BlockStateProperties.HORIZONTAL_FACING)
-    }
-
-    override fun getStateForPlacement(context: BlockPlaceContext): BlockState =
-        defaultBlockState().setValue(BlockStateProperties.HORIZONTAL_FACING, context.horizontalDirection.opposite)
-}
+class KettleBlock(properties: Properties) : FacingWorkstation(properties.pushReaction(PushReaction.BLOCK),
+    box(0.0, 0.0, 0.0, 16.0, 13.5, 16.0), ::TeaKettle, true)
 
 class TeaKettle(pos: BlockPos, state: BlockState) : StationInventory(PreparationStations.kettle, pos, state, KettleIngredients.SLOTS) {
     private val claim = StationClaim()
@@ -57,6 +49,9 @@ class TeaKettle(pos: BlockPos, state: BlockState) : StationInventory(Preparation
         private set
     var servings = 0
         private set
+    var brewMastery = 0
+        private set
+    val infusion get() = KettleInfusions.find(blend)
     var elapsed = 0
         private set
     var running = false
@@ -94,6 +89,30 @@ class TeaKettle(pos: BlockPos, state: BlockState) : StationInventory(Preparation
         Component.translatable("tea.rootandremedy.portions", items[it].hoverName, portions(it), servings)
     }
 
+    fun infusionPreview(candidate: ItemStack? = null): Component? {
+        if (!RootAndRemedy.config.infusionHints.get() || !open || running || finished) return null
+        val tea = KettleInfusions.base(blend) ?: return null
+        val name = Component.translatable("tea.rootandremedy.${tea.id}")
+        val herb = Component.translatable("block.rootandremedy.${tea.herb}")
+        val missingHerb = items[1].isEmpty
+        val missingHoney = items[2].isEmpty
+        return when {
+            candidate != null && !candidate.isEmpty && (
+                missingHerb && candidate.`is`(flavors) && !KettleInfusions.accepts(tea, candidate) ||
+                    missingHoney && candidate.`is`(Items.SUGAR)
+            ) -> Component.translatable("work.rootandremedy.plain_tea", herb)
+            missingHerb && missingHoney -> null
+            (0 until servings).any { row ->
+                val offset = row * KettleIngredients.COLUMNS
+                (!missingHerb && !KettleInfusions.accepts(tea, items[offset + 1])) ||
+                    (!missingHoney && !Medicine.isHoney(items[offset + 2]))
+            } -> Component.translatable("work.rootandremedy.plain_tea", herb)
+            missingHerb -> Component.translatable("work.rootandremedy.add_dried", name, herb)
+            missingHoney -> Component.translatable("work.rootandremedy.add_honey", name)
+            else -> Component.translatable("work.rootandremedy.tea_level", name, KettleInfusions.level(tea))
+        }
+    }
+
     val hint get() = when {
         roast == Roast.BURNT -> "burnt"
         roast != null && !heated -> "fuel"
@@ -103,7 +122,7 @@ class TeaKettle(pos: BlockPos, state: BlockState) : StationInventory(Preparation
         finished && pitcher -> "pitcher"
         finished && bitter -> "bitter"
         finished -> "serve"
-        running && !heated -> "fuel"
+        running && !heated && !ready -> "fuel"
         running && ready -> "lift"
         running -> "steep"
         !open && servings == 0 -> "start"
@@ -128,6 +147,7 @@ class TeaKettle(pos: BlockPos, state: BlockState) : StationInventory(Preparation
         blend = null
         pitcherBase = false
         color = 0x6199af
+        brewMastery = 0
         elapsed = 0
         running = false
         finished = false
@@ -179,7 +199,9 @@ class TeaKettle(pos: BlockPos, state: BlockState) : StationInventory(Preparation
         return true
     }
 
-    private fun start(player: Player) {
+    private fun start(level: ServerLevel, player: Player) {
+        val special = KettleInfusions.match(blend, servings, items)
+        if (special != null) brewMastery = ApothecaryProgress.get(level.server).level(player.uuid)
         // Sweetening or mixing changes the recipe ID, but the base still needs a pitcher.
         pitcherBase = TeaBlend.pitcher(blend)
         val coffee = TeaBlend.coffee(blend)
@@ -197,6 +219,7 @@ class TeaKettle(pos: BlockPos, state: BlockState) : StationInventory(Preparation
             }
             color = ((color and 0xfefefe) + (tone and 0xfefefe)) shr 1
             blend = remedyId(when {
+                special != null -> special.id
                 coffee != null -> coffee.sweet
                 berries -> "berry_blend"
                 !items[1].isEmpty -> "herbal_blend"
@@ -240,7 +263,9 @@ class TeaKettle(pos: BlockPos, state: BlockState) : StationInventory(Preparation
                 val point = (hit ?: return).location.subtract(blockPos.center)
                 if (point.x * side.stepX + point.z * side.stepZ > -0.12) return
                 val drink = ItemStack(held.item)
-                val quality = if (bitter) Quality.POOR else Quality.STANDARD
+                val quality = if (bitter) Quality.POOR else infusion?.let {
+                    it.grade(brewMastery, KettleInfusions.level(it), steep.progress(elapsed) - steep.ticks, KettleInfusions.window(it))
+                } ?: Quality.STANDARD
                 drink.set(RemedyComponents.batch, Batch(blend ?: return, quality, steep.accuracy(elapsed), color))
                 pourRecipe = blend
                 val wholeBatch = pitcher || TeaBlend.teapot(held)
@@ -275,7 +300,7 @@ class TeaKettle(pos: BlockPos, state: BlockState) : StationInventory(Preparation
             held.isEmpty -> {
                 if (open && blend != null) {
                     if (!heated || incomplete != null) return
-                    start(player)
+                    start(level, player)
                 }
                 lid(level)
             }
@@ -314,7 +339,8 @@ class TeaKettle(pos: BlockPos, state: BlockState) : StationInventory(Preparation
                 publish(level)
             }
         }
-        if (!heated) return
+        if (!heated && !(running && ready)) return
+        val enhanced = RootAndRemedy.config.stationFeedback.get()
         val current = roast
         if (current != null) {
             val next = current.next ?: return
@@ -324,14 +350,14 @@ class TeaKettle(pos: BlockPos, state: BlockState) : StationInventory(Preparation
                 // Replace the actual stack so breaking the kettle cannot refund a spent bean.
                 items[0] = ItemStack(Medicine.item(next.item), items[0].count)
                 sound(level, if (next == Roast.BURNT) SoundEvents.FIRE_EXTINGUISH else SoundEvents.CAMPFIRE_CRACKLE,
-                    0.48f, if (next == Roast.BURNT) 0.85f else 1.45f - next.ordinal * 0.15f)
+                    0.48f, if (next == Roast.BURNT) 0.85f else 1.45f - next.ordinal * (if (enhanced) 0.22f else 0.15f))
                 publish(level)
             } else if (roastTicks % 10 == 0) {
-                if (roastTicks % 30 == 0) sound(level, SoundEvents.CAMPFIRE_CRACKLE, 0.21f, 1.05f)
+                if (roastTicks % 30 == 0) sound(level, SoundEvents.CAMPFIRE_CRACKLE, 0.21f, 1.25f - current.ordinal * 0.1f)
                 publish(level)
             }
             val burnt = roast == Roast.BURNT
-            if (burnt || roastTicks % 40 == 0) {
+            if (burnt || roastTicks % (if (enhanced && current.ordinal >= 2) 20 else 40) == 0) {
                 val spout = facing.clockWise
                 level.sendParticles(if (burnt) ParticleTypes.SMOKE else ParticleTypes.WHITE_ASH,
                     blockPos.x + 0.5 + spout.stepX * 0.391, blockPos.y + 0.61,
@@ -346,11 +372,20 @@ class TeaKettle(pos: BlockPos, state: BlockState) : StationInventory(Preparation
         if (elapsed % 10 == 0) {
             publish(level)
             if (stage > 0) {
+                if (enhanced && stage >= steep.ticks - 30) {
+                    val spout = facing.clockWise
+                    level.sendParticles(ParticleTypes.CLOUD, blockPos.x + 0.5 + spout.stepX * 0.4,
+                        blockPos.y + 0.67, blockPos.z + 0.5 + spout.stepZ * 0.4,
+                        if (ready) 2 else 1, 0.02, 0.03, 0.02, 0.012)
+                }
                 level.sendParticles(ParticleTypes.WHITE_ASH, blockPos.x + 0.5 + facing.clockWise.stepX * 0.391,
                     blockPos.y + 0.61, blockPos.z + 0.5 + facing.clockWise.stepZ * 0.391, 0, 0.0, 0.025, 0.0, 0.4)
-                if (elapsed % 40 == 0) sound(level, SoundEvents.BUBBLE_COLUMN_BUBBLE_POP, 0.28f, 1.22f)
+                if (elapsed % (if (enhanced && stage >= steep.ticks - 40) 10 else 40) == 0) {
+                    sound(level, SoundEvents.BUBBLE_COLUMN_BUBBLE_POP, 0.28f, if (enhanced) 0.9f + 0.5f * stage / steep.ticks else 1.22f)
+                }
             }
         }
+        if (ready && infusion?.let { stage == steep.ticks + KettleInfusions.window(it) + 1 } == true) publish(level)
         if (stage == steep.ticks || stage == steep.ticks + 4) {
             sound(level, SoundEvents.NOTE_BLOCK_FLUTE.value(), 0.65f, if (stage == steep.ticks) 1.35f else 1.61f)
             publish(level)
@@ -370,6 +405,7 @@ class TeaKettle(pos: BlockPos, state: BlockState) : StationInventory(Preparation
         if (roastTicks >= 0) tag.putInt("roastTicks", roastTicks)
         tag.putBoolean("open", open)
         tag.putInt("servings", servings)
+        tag.putInt("brewMastery", brewMastery)
         tag.putInt("elapsed", elapsed)
         tag.putBoolean("running", running)
         tag.putBoolean("finished", finished)
@@ -397,6 +433,7 @@ class TeaKettle(pos: BlockPos, state: BlockState) : StationInventory(Preparation
         poured = tag.getInt("poured").coerceIn(1, 3)
         open = tag.getBoolean("open")
         servings = tag.getInt("servings").coerceIn(0, KettleIngredients.CAPACITY)
+        brewMastery = tag.getInt("brewMastery").coerceIn(0, 100)
         elapsed = tag.getInt("elapsed").coerceIn(0, 800)
         running = tag.getBoolean("running")
         finished = tag.getBoolean("finished")

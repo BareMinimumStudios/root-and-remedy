@@ -1,5 +1,7 @@
 package com.bareminimumstudios.rootandremedy.compat.viewer
 
+import com.bareminimumstudios.rootandremedy.apothecary.KettleIngredients
+import com.bareminimumstudios.rootandremedy.station.KettleInfusions
 import com.bareminimumstudios.rootandremedy.RootAndRemedy
 import com.bareminimumstudios.rootandremedy.apothecary.IngredientSupply
 import com.bareminimumstudios.rootandremedy.apothecary.Mastery
@@ -33,6 +35,7 @@ import net.minecraft.network.codec.StreamCodec
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload
 import net.minecraft.resources.ResourceLocation
 import net.minecraft.world.item.ItemStack
+import net.minecraft.world.item.Items
 import net.minecraft.world.item.component.DyedItemColor
 
 data class GuidePage(val id: ResourceLocation, val stack: ItemStack, val lines: List<Component>, val mastery: Int = 1, val inputs: List<ItemStack> = emptyList())
@@ -111,7 +114,21 @@ class GuidePayload(val first: Boolean, val pages: List<GuidePage>, val level: In
                         }
                         quantity >= needed
                     }
-                    masks[remedyId("tea/${id.namespace}/${id.path}")] = if (enough) 1 else 0
+                    val baseMask = if (enough && (station.blend == null || started)) 1 else 0
+                    masks[remedyId("tea/${id.namespace}/${id.path}")] = baseMask
+                    val tea = KettleInfusions.base(id) ?: continue
+                    if (masks.size >= 1024) break
+                    fun supplied(column: Int, accepts: (ItemStack) -> Boolean): Boolean {
+                        val loaded = (0 until amount).map { station[it * KettleIngredients.COLUMNS + column] }.filterNot { it.isEmpty }
+                        if (loaded.any { !accepts(it) }) return false
+                        if (loaded.size == amount) return true
+                        return items.filter { accepts(it) && (loaded.isEmpty() || it.item == loaded.first().item) }
+                            .groupBy { it.item }.values.any { stacks -> stacks.sumOf { it.count } >= amount - loaded.size }
+                    }
+                    val herb = supplied(1) { KettleInfusions.accepts(tea, it) }
+                    val honey = supplied(2) { Medicine.isHoney(it) }
+                    masks[remedyId("tea/${id.namespace}/${id.path}/${tea.id}")] =
+                        baseMask + (if (herb) 2 else 0) + (if (honey) 4 else 0)
                 }
             }
             return GuidePayload(false, emptyList(), level, masks)
@@ -189,7 +206,7 @@ class GuidePayload(val first: Boolean, val pages: List<GuidePage>, val level: In
             val cuts = Alembic.spiritCuts
             pages.add(GuidePage(remedyId("distill/spirit"), ItemStack(Medicine.item("spirit")),
                 listOf(Component.translatable("book.rootandremedy.spirit"),
-                    Component.translatable("guide.rootandremedy.cuts", cuts.start / 20f, cuts.end / 20f, cuts.window / 20f))))
+                    Component.translatable("guide.rootandremedy.cuts", cuts.start / 20f, cuts.end / 20f, (cuts.window + RootAndRemedy.config.cutGrace.get()).coerceAtMost(30) / 20f))))
             for ((id, honey) in HoneyVariety.varieties) {
                 val item = ItemStack(Medicine.item("honey_jar"))
                 item.set(RemedyComponents.honey, id)
@@ -236,6 +253,15 @@ class GuidePayload(val first: Boolean, val pages: List<GuidePage>, val level: In
                 pages.add(GuidePage(remedyId("tea/${id.namespace}/${id.path}"), item,
                     listOf(Component.translatable(if (pitcher) "book.rootandremedy.glass" else "book.rootandremedy.cup"), line,
                         Component.translatable(if (TeaBlend.isCoffee(id)) "effect.rootandremedy.caffeinated.description" else "book.rootandremedy.plain")), inputs = listOf(sample)))
+                KettleInfusions.base(id)?.let { tea ->
+                    val herb = ItemStack(Medicine.item(tea.herb))
+                    herb.set(RemedyComponents.dried, true)
+                    val cup = item.copy()
+                    cup.set(RemedyComponents.batch, Batch(remedyId(tea.id), Quality.REFINED, 100, blend.color))
+                    pages.add(GuidePage(remedyId("tea/${id.namespace}/${id.path}/${tea.id}"), cup,
+                        listOf(KettleInfusions.guide(tea), Component.translatable("book.rootandremedy.cup"), line), KettleInfusions.level(tea),
+                        listOf(sample, herb, ItemStack(Items.HONEY_BOTTLE))))
+                }
                 if (pitcher) {
                     val glass = ItemStack(PreparationStations.block("tea_glass"))
                     glass.set(RemedyComponents.batch, Batch(id, Quality.STANDARD, 100, blend.color))
@@ -260,9 +286,25 @@ class GuidePayload(val first: Boolean, val pages: List<GuidePage>, val level: In
                     lines.add(Component.translatable("oil.rootandremedy." + WeaponOils.hint(oil)))
                 }
                 if (recipe.kind == "pressed_oil") lines.add(Component.translatable("work.rootandremedy.press"))
+                recipe.mixing(recipe.mastery)?.let { profile ->
+                    val tier = when {
+                        profile.potency >= 80 -> "master"
+                        profile.potency >= 60 -> "expert"
+                        profile.potency >= 35 -> "skilled"
+                        profile.potency >= 20 -> "apprentice"
+                        else -> "everyday"
+                    }
+                    if (lines.size + recipe.additions.size + (if (recipe.distillation == null) 0 else 1) < 16) {
+                        val hint = Component.translatable("mix.rootandremedy.$tier")
+                            .append(" - ").append(Component.translatable("mix.rootandremedy.${profile.style}"))
+                        hint.append(Component.translatable(if (profile.skimEvery == 0) "mix.rootandremedy.no_skim"
+                            else "mix.rootandremedy.skim", profile.skimEvery))
+                        lines.add(hint)
+                    }
+                }
                 recipe.additions.mapTo(lines) { it.instructions() }
                 recipe.distillation?.let {
-                    lines.add(Component.translatable("guide.rootandremedy.cuts", it.start / 20f, it.end / 20f, it.window / 20f))
+                    lines.add(Component.translatable("guide.rootandremedy.cuts", it.start / 20f, it.end / 20f, (it.window + RootAndRemedy.config.cutGrace.get()).coerceAtMost(30) / 20f))
                 }
                 pages.add(GuidePage(remedyId("brew/${id.namespace}/${id.path}"), item, lines, recipe.mastery,
                     recipe.additions.map { it.ingredient.items.firstOrNull() ?: ItemStack.EMPTY }))

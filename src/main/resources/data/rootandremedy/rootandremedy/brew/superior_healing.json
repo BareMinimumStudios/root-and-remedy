@@ -53,7 +53,7 @@
         "item": "minecraft:ghast_tear"
       },
       "step": {
-        "temperature": 65,
+        "temperature": 80,
         "ticks": 180,
         "window": 10,
         "stir_interval": 21,

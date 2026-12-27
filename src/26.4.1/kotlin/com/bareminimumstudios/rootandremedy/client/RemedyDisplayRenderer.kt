@@ -3,6 +3,7 @@ package com.bareminimumstudios.rootandremedy.client
 import com.bareminimumstudios.rootandremedy.apothecary.Medicine
 import com.bareminimumstudios.rootandremedy.apothecary.RemedyComponents
 import com.bareminimumstudios.rootandremedy.apothecary.Vessel
+import com.bareminimumstudios.rootandremedy.station.PairedStation
 import com.bareminimumstudios.rootandremedy.station.RemedyDisplay
 import com.mojang.math.Axis
 import com.mojang.blaze3d.vertex.PoseStack
@@ -31,7 +32,7 @@ class RemedyDisplayRenderer : StationRenderer<RemedyDisplay>() {
             val spot = arrangements[count - 1][i]
             pose.pushPose()
             pose.translate(0.5f, 0f, 0.5f)
-            pose.rotate(Axis.YP.rotationDegrees(90f * (display.blockPos.hashCode() and 3)))
+            pose.rotate(Axis.YP.rotationDegrees(-PairedStation.facing(display.blockState).toYRot()))
             pose.translate((spot.x - 8f) / 16f, 0f, (spot.z - 8f) / 16f)
             pose.rotate(Axis.YP.rotationDegrees(spot.yaw))
             pose.scale(0.04375f, 0.04375f, 0.04375f)

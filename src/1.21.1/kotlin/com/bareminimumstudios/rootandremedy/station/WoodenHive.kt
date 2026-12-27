@@ -40,6 +40,7 @@ class WoodenHive(pos: BlockPos, state: BlockState) : StationInventory(Preparatio
     var open = false
         private set
     val hasFlowers get() = places > 0
+    val shortOnFlowers get() = places < minOf(residents, batchCapacity)
     val natural get() = RootAndRemedy.config.naturalColonization.get()
     private val workers get() = minOf(residents, places, batchCapacity)
     val capacity get() = RootAndRemedy.config.hiveCapacity.get()
@@ -188,10 +189,15 @@ class WoodenHive(pos: BlockPos, state: BlockState) : StationInventory(Preparatio
         if (remaining == 0 || !open || workers == 0) return
         val before = fullness
         remaining = (remaining - workers).coerceAtLeast(0)
-        if (remaining == 0) residueColor = null
+        if (remaining == 0) {
+            residueColor = null
+            if (RootAndRemedy.config.stationFeedback.get()) sound(level, SoundEvents.AMETHYST_BLOCK_CHIME, 0.35f, 1.55f)
+        }
         if (before != fullness) publish(level) else if (retry % 20 == 0) saveProgress(level)
         if (level.gameTime % 400 == workPhase) {
-            level.playSound(null, blockPos, SoundEvents.BEEHIVE_WORK, SoundSource.BLOCKS, 0.26f, 0.94f + workPhase / 3400f)
+            level.playSound(null, blockPos, SoundEvents.BEEHIVE_WORK, SoundSource.BLOCKS,
+                if (RootAndRemedy.config.stationFeedback.get()) 0.12f + 0.2f * workers / capacity.coerceAtLeast(1) else 0.26f,
+                0.94f + workPhase / 3400f)
             val rear = PairedStation.facing(blockState).opposite
             val scale = PairedStation.scale(blockState)
             val lift = PairedStation.trunkLift(blockState)

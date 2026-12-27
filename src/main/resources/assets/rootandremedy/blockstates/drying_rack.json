@@ -1,7 +1,20 @@
 {
   "variants": {
-    "": {
-      "model": "rootandremedy:block/drying_rack"
+    "facing=south": {
+      "model": "rootandremedy:block/drying_rack",
+      "y": 0
+    },
+    "facing=west": {
+      "model": "rootandremedy:block/drying_rack",
+      "y": 90
+    },
+    "facing=north": {
+      "model": "rootandremedy:block/drying_rack",
+      "y": 180
+    },
+    "facing=east": {
+      "model": "rootandremedy:block/drying_rack",
+      "y": 270
     }
   }
 }

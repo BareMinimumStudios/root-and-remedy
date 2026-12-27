@@ -1,5 +1,6 @@
 package com.bareminimumstudios.rootandremedy.station
 
+import com.bareminimumstudios.rootandremedy.RootAndRemedy
 import com.bareminimumstudios.rootandremedy.apothecary.ApothecaryProgress
 import com.bareminimumstudios.rootandremedy.apothecary.Batch
 import com.bareminimumstudios.rootandremedy.apothecary.BrewRecipe
@@ -82,8 +83,11 @@ class Alembic(pos: BlockPos, state: BlockState) : StationInventory(PreparationSt
         }
     }
 
-    private fun cuts(): Distillation? = if (Medicine.isHoney(items[0])) spiritCuts
-        else recipe(items[0])?.distillation
+    private fun cuts(): Distillation? {
+        val base = if (Medicine.isHoney(items[0])) spiritCuts else recipe(items[0])?.distillation ?: return null
+        val grace = RootAndRemedy.config.cutGrace.get()
+        return if (grace == 0) base else base.copy(window = (base.window + grace).coerceAtMost(30))
+    }
 
     override fun drop(level: ServerLevel) {
         items[0] = ItemStack.EMPTY
@@ -175,7 +179,11 @@ class Alembic(pos: BlockPos, state: BlockState) : StationInventory(PreparationSt
             sound(level, SoundEvents.AMETHYST_BLOCK_CHIME, 0.55f, if (required > cooling) 1.4f else 0.8f)
             publish(level)
         }
-        if (elapsed <= cuts.end) coolingError += abs(cooling - required)
+        if (elapsed <= cuts.end) {
+            val recovery = RootAndRemedy.config.coolingRecovery.get()
+            if (cooling != required) coolingError += abs(cooling - required)
+            else if (recovery > 0 && elapsed % recovery == 0 && coolingError > 0) coolingError--
+        }
         saveProgress(level)
         if (!collecting && elapsed % 52 == 24) sound(level, SoundEvents.BUBBLE_COLUMN_BUBBLE_POP, 0.28f, 0.82f)
         val remaining = (if (collecting) cuts.end else cuts.start) - elapsed

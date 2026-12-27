@@ -29,21 +29,23 @@ Right-click a station. **R** toggles its recipe book. Click a recipe, scroll eit
 Drag stacks straight to the station. Click the chest for your full inventory.
 
 <p align="center">
-<img src="https://raw.githubusercontent.com/BareMinimumStudios/root-and-remedy/main/docs/images/cauldron.webp" loading="lazy" decoding="async" alt="Stirring chamomile and an oxeye daisy, adjusting the heat with the bellows and bottling a healing tonic" width="736">
+<img src="https://raw.githubusercontent.com/BareMinimumStudios/root-and-remedy/main/docs/images/cauldron.webp" loading="lazy" decoding="async" alt="A daisy goes into the cauldron as the next stirring stage begins" width="736">
 </p>
 
 Put the cauldron on solid ground with one level block in front for the bellows. Bring a water bucket, coal or charcoal, both flowers and **three empty glass bottles**.
 
 1. Fill the cauldron, fuel the logs underneath and choose **Minor Healing**. Keep the heat at **50 °C**.
-2. Add the chamomile. Drag the paddle in circles, finishing one lap as the bar fills. Pause on the marked spot when it appears.
+2. Add the chamomile. Stir in comfortable circles. This tonic needs a low flame and no skimming.
 3. Listen for the chime. Add the daisy when you see **Now** and follow the new rhythm.
 4. Use a glass bottle at the next cue, then fill the other two from the same batch.
+
+Follow the cue over the cauldron. Fold thick salves slowly. For Stormcaller oil, stir in bursts when the mixture gets hot. When a ring appears, hold the paddle tip inside it. The stirring clock pauses while you skim. Wait for the rest cue to clear before you start another lap.
 
 For hotter recipes, pull the bellows down to raise the heat or lift the handle to cool the fire. Right-drag while stirring to work the bellows without dropping the paddle.
 
 ## What makes a stronger remedy?
 
-**Mastery unlocks recipes. Your performance determines the strength of each batch.** Grinding, heat, stirring, timing and finishing all count. Scorching a batch can cap its grade even if you recover.
+**Mastery unlocks recipes. Your performance determines the strength of each batch.** Grinding, heat, stirring, timing and finishing all count. Stability tells you how the mixture is doing right now. A steady lap can recover a missed skim. If you scorch the batch and see **Max Crude**, even perfect stirring can only get that batch back to Crude.
 
 | Goldrush Tonic | Brewing score | Effect |
 | --- | --- | --- |
@@ -71,10 +73,10 @@ Look for mint along rivers and ginseng in forests. Use a book on a plant to chec
 Each rack hook has its own timer. Hang three fresh tea leaves together and collect one at **45 seconds** for green tea, **90** for oolong and **135** for black tea.
 
 <p align="center">
-<img src="https://raw.githubusercontent.com/BareMinimumStudios/root-and-remedy/main/docs/images/mortar.webp" loading="lazy" decoding="async" alt="The pestle circles the bowl and pauses over the pressure target" width="736">
+<img src="https://raw.githubusercontent.com/BareMinimumStudios/root-and-remedy/main/docs/images/mortar.webp" loading="lazy" decoding="async" alt="A coarse grind followed by a pressure hold for a finer grind" width="736">
 </p>
 
-Drag the pestle around the bowl in one direction. Hold the tip on the pressure mark when it appears. Shift-click to collect a coarse, medium or fine grind. Extra strokes after fine cost accuracy.
+Drag the pestle around the bowl in one direction. Stop at coarse for everyday recipes. For finer grinds, hold the tip inside the pressure mark when it appears. Shift-click to collect a coarse, medium or fine grind. Changing direction costs accuracy. The pestle stops at fine.
 
 ## Keep a working apiary
 
@@ -91,7 +93,7 @@ All three hive styles hold six bees by default. With enough flowers, three worke
 ## Brew tea and serve it
 
 <p align="center">
-<img src="https://raw.githubusercontent.com/BareMinimumStudios/root-and-remedy/main/docs/images/tea.webp" loading="lazy" decoding="async" alt="A copper kettle steeps mint tea over a campfire and pours it into a pot" width="736">
+<img src="https://raw.githubusercontent.com/BareMinimumStudios/root-and-remedy/main/docs/images/tea.webp" loading="lazy" decoding="async" alt="Lifting the kettle lid at the whistle and pouring Meadow Calm" width="736">
 </p>
 
 Set an iron or copper kettle over fire, a lit campfire, a magma block or a compatible stove. **Kettles don’t take coal.** Press **L** to lift the lid, add water and ingredients, then close it. Open it within five seconds of the whistle to avoid bitterness.
@@ -116,7 +118,17 @@ For other teas, fill a cup, glazed mug or stoneware pot. Want a clear glass? Pou
 
 Sneak-use a drink to set it down. Add two matching servings to display a pot with two cups or a pitcher with two glasses. Pick them up one at a time.
 
-**Ordinary tea gives no status effects.** For medicinal tea, take a plain, non-bitter cup to the cauldron. Add the fine dried herb, reagent and honey in the recipe. Only Refined or better gives the effect.
+**Ordinary tea has no status effects.** For a kettle infusion, add the base, a dried herb and honey before closing the lid. Use one of each per cup, or three of each for a bucket. Open the book to check which ingredients you still need.
+
+| Infusion | Base + dried herb | Mastery | Lift after the whistle | Effect |
+| --- | --- | --- | --- | --- |
+| Meadow Calm | Chamomile + dried lavender | 15 | Within 1.6 s | Regeneration |
+| Mint Stride | Green tea + dried mint | 30 | Within 1.3 s | Speed |
+| Ginger Focus | Black tea + dried ginger | 45 | Within 1.1 s | Haste |
+
+These are the defaults. Sugar cannot replace honey. Using a fresh garnish, missing the timing or brewing below the required mastery gives you a drink without the effect.
+
+**Cauldron teas** start with a plain, non-bitter cup. Add the finely ground dried herb, reagent and honey in the recipe. Only Refined or better gives the effect.
 
 ## Roast coffee
 
@@ -135,7 +147,7 @@ Put up to three raw beans in a dry, heated kettle. Collect them before they burn
 ## Distill tinctures and make salves
 
 <p align="center">
-<img src="https://raw.githubusercontent.com/BareMinimumStudios/root-and-remedy/main/docs/images/alembic.webp" loading="lazy" decoding="async" alt="The alembic condenses vapor and the valve releases liquid into the receiver" width="736">
+<img src="https://raw.githubusercontent.com/BareMinimumStudios/root-and-remedy/main/docs/images/alembic.webp" loading="lazy" decoding="async" alt="Cooling and collecting a Nightwatch tincture at the alembic" width="736">
 </p>
 
 At **mastery 15**, give the alembic two blocks of counter space. Add bottled or jarred honey. Open the valve at the first green marker and catch the spirit in a glass bottle at the second.
@@ -143,7 +155,7 @@ At **mastery 15**, give the alembic two blocks of counter space. Add bottled or 
 Brew the spirit into an infusion at the cauldron. Return it to the alembic for the final cut. **You can’t drink the unfinished infusion.**
 
 <p align="center">
-<img src="https://raw.githubusercontent.com/BareMinimumStudios/root-and-remedy/main/docs/images/remedies.webp" loading="lazy" decoding="async" alt="Tonics, salves and tinctures arranged in groups of one, two and three" width="736">
+<img src="https://raw.githubusercontent.com/BareMinimumStudios/root-and-remedy/main/docs/images/remedies.webp" loading="lazy" decoding="async" alt="Bottling a finished batch of Minor Healing tonic" width="736">
 </p>
 
 Salves use oil and beeswax and come straight from the cauldron. Hold use to apply one. Sneak-use a bottled remedy on a sturdy surface to display up to three of the same vessel type.
@@ -151,10 +163,10 @@ Salves use oil and beeswax and come straight from the cauldron. Hold use to appl
 ## Coat weapons and dip arrows
 
 <p align="center">
-<img src="https://raw.githubusercontent.com/BareMinimumStudios/root-and-remedy/main/docs/images/oils.webp" loading="lazy" decoding="async" alt="A finished weapon oil is applied to a sword in the inventory and leaves an empty bottle" width="736">
+<img src="https://raw.githubusercontent.com/BareMinimumStudios/root-and-remedy/main/docs/images/oils.webp" loading="lazy" decoding="async" alt="Resting and stirring Stormcaller oil to recover stability after a missed skim" width="736">
 </p>
 
-Grind pumpkin seeds or a sunflower. Stir the crushed ingredient in a fueled, water-filled cauldron at **65 °C for seven seconds** and collect pressed oil with a glass bottle. For beeswax, use honeycomb instead and lift it out with a stick.
+Grind pumpkin seeds or a sunflower. Stir the crushed ingredient in a fueled, water-filled cauldron at **50 °C for 7.5 seconds** and collect pressed oil with a glass bottle. For beeswax, stir honeycomb at **65 °C for 9.5 seconds** and lift it out with a stick.
 
 Choose from **28 oils**. Pick up the finished bottle in your inventory and right-click a compatible weapon or stack of regular arrows.
 
@@ -177,6 +189,10 @@ Install Root & Remedy and its dependencies on **both the client and server**. Us
 | --- | --- |
 | Fabric | Fabric API, Fabric Language Kotlin, Fzzy Config, [Diegesis](https://modrinth.com/mod/diegesis-api) |
 | NeoForge | Kotlin for Forge, Fzzy Config, [Diegesis](https://modrinth.com/mod/diegesis-api) |
+
+**Need more time to aim?** On your server, raise `pressureGrace` by 5 for an extra quarter second on mortar and cauldron holds. Use `cutGrace` for the alembic. Both allow up to 20 extra ticks. For kettle infusions, tune `infusionLevels`, `infusionWindows` and `infusionSeconds` separately for each drink.
+
+**Want fewer prompts?** Turn off `infusionHints`, `showCondition` or `showQualityLimit` individually. For a steadier view, enable `reducedStationMotion`.
 
 **EMI, JEI and REI are optional.** They show ingredients and timing. The station book works without them.
 

@@ -1,5 +1,6 @@
 package com.bareminimumstudios.rootandremedy
 
+import com.bareminimumstudios.rootandremedy.apothecary.Infusion
 import com.bareminimumstudios.rootandremedy.apothecary.OilRules
 import com.bareminimumstudios.rootandremedy.apothecary.Coffee
 import com.bareminimumstudios.rootandremedy.apothecary.Pollination
@@ -39,6 +40,93 @@ object CropRates {
 @Version(16)
 @Translatable.Name("Root & Remedy")
 class RemedyConfig : Config(remedyId("config")) {
+    @Translatable.Name("Show timing bar for ordinary drinks")
+    var showKettleTimer = ValidatedBoolean(false)
+
+    @Translatable.Name("Rest after a volatile stir in ticks")
+    var volatilePause = ValidatedInt(14, 24, 0)
+
+    @Translatable.Name("Minimum fold time for thick brews in ticks")
+    var heavyPause = ValidatedInt(12, 24, 0)
+
+    @Translatable.Name("Volatility needed for burst stirring")
+    var volatilityThreshold = ValidatedInt(70, 101, 1)
+
+    @Translatable.Name("Viscosity needed for slow folds")
+    var viscosityThreshold = ValidatedInt(65, 101, 1)
+
+    @Translatable.Name("Maximum extra ticks for easily dissolved ingredients")
+    var dissolveGrace = ValidatedInt(11, 30, 0)
+
+    @Translatable.Name("Maximum extra heat tolerance in degrees")
+    var stableHeatGrace = ValidatedInt(5, 10, 0)
+
+    @Translatable.Name("Accuracy lost on a missed mortar press")
+    var pressPenalty = ValidatedInt(12, 50, 0)
+
+    @Translatable.Name("Natural stirring and recoverable mistakes")
+    var naturalMixing = ValidatedBoolean(true)
+
+    @Translatable.Name("Extra stirring and handoff time in ticks")
+    var mixingGrace = ValidatedInt(0, 16, 0)
+
+    @Translatable.Name("Maximum practice bonus in ticks")
+    var masteryGrace = ValidatedInt(5, 12, 0)
+
+    @Translatable.Name("Condition restored per clean lap")
+    var recoveryPerLap = ValidatedInt(3, 10, 0)
+
+    @Translatable.Name("First difficulty with skimming (101 disables)")
+    var skimDifficulty = ValidatedInt(20, 101, 1)
+
+    @Translatable.Name("First difficulty with frequent skimming")
+    var advancedDifficulty = ValidatedInt(60, 101, 1)
+
+    @Translatable.Name("Standard circles between skims")
+    var regularSkimLaps = ValidatedInt(3, 12, 2)
+
+    @Translatable.Name("Advanced circles between skims")
+    var advancedSkimLaps = ValidatedInt(2, 12, 2)
+
+    @Translatable.Name("Grind grades between presses (zero disables)")
+    var mortarPressEvery = ValidatedInt(2, 3, 0)
+
+    @Translatable.Name("Accuracy restored by a successful press")
+    var grindRecovery = ValidatedInt(6, 20, 0)
+
+    @Translatable.Name("Correct cooling ticks per error removed (zero disables)")
+    var coolingRecovery = ValidatedInt(4, 20, 0)
+
+    @Translatable.Name("Extra distillation time in each direction")
+    var cutGrace = ValidatedInt(0, 20, 0)
+
+    @Translatable.Name("Extra station sound and particle cues")
+    var stationFeedback = ValidatedBoolean(true)
+
+    @Translatable.Name("Show live mixing condition")
+    var showCondition = ValidatedBoolean(true)
+
+    @Translatable.Name("Show quality limit when a brew is capped")
+    var showQualityLimit = ValidatedBoolean(true)
+
+    @Translatable.Name("Preview medicinal tea requirements")
+    var infusionHints = ValidatedBoolean(true)
+
+    @Translatable.Name("Kettle infusions")
+    var kettleInfusions = ValidatedBoolean(true)
+
+    @Translatable.Name("Infusion mastery levels")
+    var infusionLevels = ValidatedStringMap(Infusion.entries.associate { it.id to it.unlock },
+        ValidatedString(""), ValidatedInt(15, 100, 1))
+
+    @Translatable.Name("Infusion lift windows in ticks")
+    var infusionWindows = ValidatedStringMap(Infusion.entries.associate { it.id to it.ticks },
+        ValidatedString(""), ValidatedInt(30, 99, 10))
+
+    @Translatable.Name("Infusion durations in seconds")
+    var infusionSeconds = ValidatedStringMap(Infusion.entries.associate { it.id to it.seconds },
+        ValidatedString(""), ValidatedInt(15, 300, 3))
+
     @Translatable.Name("Prefer Herbal Brews plants")
     @Translatable.Desc("Use Herbal Brews lavender, hibiscus, tea, yerba mate and rooibos where available. Existing plants are preserved.")
     var preferHerbalBrewsPlants = ValidatedBoolean(true)
