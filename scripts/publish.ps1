@@ -3,19 +3,23 @@ param(
     [ValidateSet("prepare", "github", "modrinth", "curseforge", "all")]
     [string]$Target = "prepare",
 
-    [ValidateSet("all", "fabric", "neoforge")]
+    [ValidateSet("all", "fabric", "forge", "neoforge")]
     [string]$Loader = "all",
 
     [ValidateSet("alpha", "beta", "release")]
     [string]$Channel = "release",
 
-    [ValidateSet("1.21.1", "26.4.1")]
+    [ValidateSet("1.20.1", "1.21.1", "26.4.1")]
     [string]$Minecraft = "1.21.1",
 
     [switch]$Upload
 )
 
 $ErrorActionPreference = "Stop"
+if (($Minecraft -eq "1.20.1" -and $Loader -eq "neoforge") -or
+    ($Minecraft -ne "1.20.1" -and $Loader -eq "forge")) {
+    throw "Minecraft 1.20.1 uses Forge. Later versions use NeoForge."
+}
 if ($Target -ne "prepare" -and -not $Upload) {
     throw "Pass -Upload to dispatch a publishing run, or use -Target prepare."
 }

@@ -1,7 +1,7 @@
 param(
     [switch]$Clean,
     [switch]$Offline,
-    [ValidateSet("1.21.1", "26.4.1")]
+    [ValidateSet("1.20.1", "1.21.1", "26.4.1")]
     [string]$Minecraft = "1.21.1"
 )
 $ErrorActionPreference = "Stop"

@@ -1,5 +1,7 @@
 package com.bareminimumstudios.rootandremedy.platform
 
+import com.bareminimumstudios.rootandremedy.station.Reagent
+import net.minecraft.world.item.Items
 import com.bareminimumstudios.rootandremedy.MOD_ID
 import com.bareminimumstudios.rootandremedy.RemedyCommands
 import com.bareminimumstudios.rootandremedy.RootAndRemedy
@@ -88,6 +90,7 @@ object RootAndRemedyFabric : ModInitializer {
         }
         Registry.register(BuiltInRegistries.ITEM, remedyId("tea_leaf"), Item(Item.Properties()))
         TeaBlend.ingredients.forEach { Registry.register(BuiltInRegistries.ITEM, remedyId(it), Item(Item.Properties())) }
+        Reagent.entries.forEach { Registry.register(BuiltInRegistries.ITEM, remedyId(it.id), Item(Item.Properties().stacksTo(16).craftRemainder(Items.GLASS_BOTTLE))) }
         Medicine.kinds.forEach { kind ->
             val display = Registry.register(BuiltInRegistries.BLOCK, remedyId(kind), RemedyDisplayBlock())
             Registry.register(BuiltInRegistries.ITEM, remedyId(kind), Medicine(kind, display))
@@ -121,6 +124,7 @@ object RootAndRemedyFabric : ModInitializer {
         ItemGroupEvents.modifyEntriesEvent(CreativeModeTabs.NATURAL_BLOCKS).register { entries ->
             if (!Herbs.usePartner("tea_leaf")) entries.accept(Herbs.ingredient("tea_leaf"))
             TeaBlend.ingredients.forEach { entries.accept(Medicine.item(it)) }
+            Reagent.entries.forEach { entries.accept(Medicine.item(it.id)) }
             Herbs.species.filterNot(Herbs::usePartner).forEach { entries.accept(Herbs.block(it)) }
         }
         RemedyComponents.types.forEach { (path, type) ->

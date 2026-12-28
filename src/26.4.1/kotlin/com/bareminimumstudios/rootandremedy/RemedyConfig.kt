@@ -6,6 +6,7 @@ import com.bareminimumstudios.rootandremedy.apothecary.Coffee
 import com.bareminimumstudios.rootandremedy.apothecary.Pollination
 import me.fzzyhmstrs.fzzy_config.annotations.NonSync
 import me.fzzyhmstrs.fzzy_config.annotations.RootConfig
+import me.fzzyhmstrs.fzzy_config.annotations.ConfigDeprecated
 import me.fzzyhmstrs.fzzy_config.annotations.Version
 import me.fzzyhmstrs.fzzy_config.api.FileType
 import me.fzzyhmstrs.fzzy_config.config.Config
@@ -14,7 +15,9 @@ import me.fzzyhmstrs.fzzy_config.validation.collection.ValidatedStringMap
 import me.fzzyhmstrs.fzzy_config.validation.misc.ValidatedBoolean
 import me.fzzyhmstrs.fzzy_config.validation.misc.ValidatedString
 import me.fzzyhmstrs.fzzy_config.validation.misc.ValidatedEnum
+import me.fzzyhmstrs.fzzy_config.validation.number.ValidatedDouble
 import me.fzzyhmstrs.fzzy_config.validation.number.ValidatedInt
+import kotlin.math.roundToInt
 
 enum class BrewingMode {
     STANDALONE, COEXISTENCE, INTEGRATED, STRICT;
@@ -37,7 +40,7 @@ object CropRates {
 }
 
 @RootConfig
-@Version(16)
+@Version(17)
 @Translatable.Name("Root & Remedy")
 class RemedyConfig : Config(remedyId("config")) {
     @Translatable.Name("Show timing bar for ordinary drinks")
@@ -98,10 +101,44 @@ class RemedyConfig : Config(remedyId("config")) {
     var coolingRecovery = ValidatedInt(4, 20, 0)
 
     @Translatable.Name("Extra distillation time in each direction")
+    var netherwortTincture = ValidatedBoolean(true)
+    var luminousTincture = ValidatedBoolean(true)
+    var mineralTincture = ValidatedBoolean(true)
+    var reagentMastery = ValidatedInt(1, 100, 1)
+    var reagentStageSeconds = ValidatedInt(3, 60, 3)
+    var reagentWindowTicks = ValidatedInt(30, 30, 6)
+
     var cutGrace = ValidatedInt(0, 20, 0)
 
     @Translatable.Name("Extra station sound and particle cues")
     var stationFeedback = ValidatedBoolean(true)
+
+    @Translatable.Name("Compact apothecary tooltips with Shift details")
+    var layeredTooltips = ValidatedBoolean(true)
+
+    @Translatable.Name("Always expand apothecary details")
+    var expandedTooltips = ValidatedBoolean(false)
+
+    @Translatable.Name("Show habitats and preparation hints")
+    var herbDetails = ValidatedBoolean(true)
+
+    @Translatable.Name("Compare recipe outcomes and show upcoming unlocks")
+    var recipePreviews = ValidatedBoolean(true)
+
+    @Translatable.Name("Sign newly prepared remedies and oils with the maker name")
+    var recordMaker = ValidatedBoolean(false)
+
+    @Translatable.Name("Explain why an oil cannot be applied")
+    var explainOilFailures = ValidatedBoolean(true)
+
+    @Translatable.Name("Explain missed holds and changes of rhythm")
+    var practiceFeedback = ValidatedBoolean(true)
+
+    @Translatable.Name("Show hive production estimates")
+    var hiveEstimates = ValidatedBoolean(true)
+
+    @Translatable.Name("Open the book only on the first visit per station type per session")
+    var rememberStationHelp = ValidatedBoolean(true)
 
     @Translatable.Name("Show live mixing condition")
     var showCondition = ValidatedBoolean(true)
@@ -301,9 +338,21 @@ class RemedyConfig : Config(remedyId("config")) {
     @Translatable.Name("Allow weapon oils against players")
     var oilPvp = ValidatedBoolean(true)
 
-    @Translatable.Name("Medicine cooldown")
-    @Translatable.Desc("Ticks before a player may use another medicine. Twenty ticks make one second.")
+    @ConfigDeprecated("Converted to seconds in version 17")
     var medicineCooldown = ValidatedInt(240, 7200, 0)
+
+    @Translatable.Name("Medicine cooldown (seconds)")
+    @Translatable.Desc("Shared by tonics, tinctures, antidotes, salves and effective cauldron teas. Set to 0 to disable.")
+    var medicineCooldownSeconds = ValidatedDouble(12.0, 360.0, 0.0)
+
+    override fun update(deserializedVersion: Int) {
+        if (deserializedVersion < 17) medicineCooldownSeconds.accept(medicineCooldown.get() / 20.0)
+    }
+
+    fun cooldownTicks(): Int {
+        val seconds = medicineCooldownSeconds.get()
+        return if (seconds <= 0.0) 0 else (seconds * 20).roundToInt().coerceAtLeast(1)
+    }
 
     @Translatable.Name("Hive foraging radius")
     @Translatable.Desc("Maximum distance to loaded flowers. Hives look up to three blocks above and below.")

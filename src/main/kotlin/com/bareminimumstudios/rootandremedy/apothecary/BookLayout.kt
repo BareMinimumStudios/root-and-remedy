@@ -28,7 +28,7 @@ object BookLayout {
         "iron_kettle", "copper_kettle" -> path.startsWith("tea/")
         "wooden_hive", "birch_hive", "mushroom_log_hive" ->
             path == "station/$station" || path.startsWith("honey/")
-        "alembic" -> path == "station/alembic" || path == "distill/spirit" ||
+        "alembic" -> path == "station/alembic" || path.startsWith("distill/") ||
             (distillable && path.startsWith("brew/"))
         "mortar_and_pestle" -> path == "station/$station" || path.startsWith("ingredient/") || path.startsWith("grind/")
         "drying_rack" -> path == "station/$station" || path.startsWith("dry/")

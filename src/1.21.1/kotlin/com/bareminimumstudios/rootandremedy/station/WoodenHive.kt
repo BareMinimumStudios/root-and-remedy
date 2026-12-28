@@ -65,6 +65,18 @@ class WoodenHive(pos: BlockPos, state: BlockState) : StationInventory(Preparatio
     }
 
     val dispensing get() = filling > 0
+    fun estimate(now: Long): Component = when {
+        total > 0 && remaining == 0 -> Component.translatable("tip.rootandremedy.ready")
+        !open -> Component.translatable("tip.rootandremedy.lane")
+        !hasFlowers -> Component.translatable("tip.rootandremedy.short")
+        workers == 0 || total == 0 -> Component.translatable("tip.rootandremedy.idle")
+        else -> {
+            val left = (Pollination.ticksLeft(remaining, workers) - (now - syncedAt).coerceAtLeast(0L)).coerceAtLeast(1L)
+            Component.translatable("tip.rootandremedy.eta", (left + 1199) / 1200)
+                .apply { if (shortOnFlowers) append(" - ").append(Component.translatable("tip.rootandremedy.short")) }
+        }
+    }
+
     val fullness get() = if (total == 0) 0 else 5 - (remaining * 5L + total - 1).div(total).toInt()
 
     override fun use(level: ServerLevel, player: Player, hit: BlockHitResult) {

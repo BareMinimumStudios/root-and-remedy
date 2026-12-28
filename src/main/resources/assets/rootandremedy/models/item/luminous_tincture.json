@@ -1,0 +1,8 @@
+{
+  "parent": "rootandremedy:item/tincture",
+  "textures": {
+    "liquid": "minecraft:block/orange_concrete",
+    "tint": "minecraft:block/yellow_concrete",
+    "gleam": "minecraft:block/yellow_concrete_powder"
+  }
+}

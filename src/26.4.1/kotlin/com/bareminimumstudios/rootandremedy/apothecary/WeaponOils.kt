@@ -92,6 +92,19 @@ object WeaponOils {
 
     private val lastHit = WeakHashMap<ServerPlayer, Long>()
 
+    fun arrows(oil: Coating) = if (enabled(oil.effect)) percent(oil.effect.path) else 0
+
+    fun exclusions(oil: Coating): List<Component> = buildList {
+        conflicts[oil.effect]?.let { add(Component.translatable(it.identifier().toLanguageKey("enchantment"))) }
+        when (oil.effect.path) {
+            "returning", "stormcaller" -> add(Component.translatable("enchantment.minecraft.riptide"))
+            "torrent" -> {
+                add(Component.translatable("enchantment.minecraft.loyalty"))
+                add(Component.translatable("enchantment.minecraft.channeling"))
+            }
+        }
+    }
+
     private fun conflicts(stack: ItemStack, oil: Coating): Boolean {
         val incompatible = when (oil.effect.path) {
             "returning", "stormcaller" -> Enchantments.RIPTIDE
@@ -125,8 +138,28 @@ object WeaponOils {
         val arrows = target.`is`(Items.ARROW)
         val key = oil.effect.path
         val eligible = if (arrows) percent(key) > 0 && !target.`is`(excluded) else key !in OilRules.arrowOnly && eligible(target) && fits(target, key)
-        if (!eligible || !enabled(oil.effect) || conflicts(target, oil) || target.get(RemedyComponents.coating)?.let { enabled(it.effect) } == true) {
-            if (player is ServerPlayer) player.sendOverlayMessage(Component.translatable("oil.rootandremedy.invalid"))
+        val failure = when {
+            !enabled(oil.effect) -> "disabled"
+            arrows && percent(key) == 0 -> "no_arrows"
+            target.`is`(excluded) -> "excluded"
+            !eligible -> hint(oil)
+            target.get(RemedyComponents.coating)?.let { enabled(it.effect) } == true -> "occupied"
+            conflicts(target, oil) -> "conflict"
+            else -> null
+        }
+        if (failure != null) {
+            if (player is ServerPlayer) {
+                val message = when {
+                    !config.explainOilFailures.get() -> Component.translatable("oil.rootandremedy.invalid")
+                    failure == "conflict" -> Component.translatable("oil.rootandremedy.conflict",
+                        exclusions(oil).foldIndexed(Component.empty()) { index, text, name ->
+                            if (index > 0) text.append(", ")
+                            text.append(name)
+                        })
+                    else -> Component.translatable("oil.rootandremedy.$failure")
+                }
+                player.sendOverlayMessage(message.withColor(0xFF927F))
+            }
             return InteractionResult.FAIL
         }
         if (player !is ServerPlayer) return InteractionResult.SUCCESS

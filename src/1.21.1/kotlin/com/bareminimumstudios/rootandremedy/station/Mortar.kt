@@ -117,7 +117,14 @@ class Mortar(pos: BlockPos, state: BlockState) : StationInventory(PreparationSta
         // Let the last hold resolve, then lock Fine even if the mouse keeps moving.
         if (grind.finished(strokesPerStage)) return
         val next = path.grind(grind, now, lastStroke, x, z, action == ToolPayload.START, pressing)
-        if (next == grind) return
+        if (next == grind) {
+            if (!pressing && path.jumped && now - motionAt > 15 && RootAndRemedy.config.practiceFeedback.get()) {
+                motion(level, "fast")
+                publish(level, player)
+            }
+            return
+        }
+        if (next.error > grind.error) motion(level, "reverse")
         owner = player.uuid
         grind = next
         lastStroke = now

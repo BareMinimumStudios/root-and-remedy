@@ -1,0 +1,8 @@
+{
+  "parent": "rootandremedy:item/tincture",
+  "textures": {
+    "liquid": "minecraft:block/red_terracotta",
+    "tint": "minecraft:block/red_concrete",
+    "gleam": "minecraft:block/pink_terracotta"
+  }
+}

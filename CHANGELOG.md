@@ -4,6 +4,30 @@ All notable changes are recorded here using [Keep a Changelog](https://keepachan
 
 ## [Unreleased]
 
+## [1.1.3] - 2026-12-28
+
+### Added
+
+- Added Minecraft 1.20.1 builds for Fabric and Forge. Gravity Oil works on axes on this version. Use blaze rods for Gravity and phantom membranes for Concussive and Repulsion.
+- Distill Netherwort, Luminous and Mineral tinctures from bottled water at mastery 1. They are effect-free crafting ingredients.
+- Develop Exposure colour film with all three tinctures on 1.20.1 and 1.21.1. Create Item Drains can supply the existing developing line.
+- Compact apothecary tooltips. Hold Shift for herb habitats, preparation, recipe ingredients, oil compatibility and infusion timing.
+- Recipe previews compare the first effective grade with Masterwork using the server's recipes. Hover the book footer to see the next unlock.
+- Optional maker signatures on new cauldron and alembic batches. Off by default so identical batches still stack across players.
+- Hive estimates account for residents and available flowers. The flight lane and flower supply take priority when production stops.
+
+### Changed
+
+- Set the shared medicine cooldown in seconds with `medicineCooldownSeconds`. The default is 12 seconds. Existing tick values convert automatically and zero disables it.
+- Station books open automatically on the first visit to each station type per session. Press R to reopen. The drying rack keeps its existing behavior.
+- Pressure feedback distinguishes early aim, late arrivals, missing the mark and letting go too soon. The mortar flags reversals and abrupt jumps. The cauldron calls out rushed and late laps.
+- Server owners can control tooltip detail, signatures, station guidance, previews and feedback separately.
+
+### Fixed
+
+- Oil application now distinguishes disabled oils, excluded or already coated equipment, incompatible weapons, unsupported arrows and enchantment conflicts.
+- Coffee shows when caffeine is disabled. Dried herbs explain their role in recipes instead of suggesting a strength bonus.
+
 ## [1.1.2] - 2026-12-27
 
 ### Added

@@ -15,6 +15,7 @@ ROOT = Path(__file__).resolve().parents[1]
 VERSIONS = tomllib.loads((ROOT / "libraries.toml").read_text(encoding="utf-8"))["versions"]
 MC = VERSIONS["minecraft"]
 MODERN = False
+LEGACY = False
 NEXT = "1.21.2"
 VERSION = re.search(r"^mod_version=(\S+)$", (ROOT / "gradle.properties").read_text(), re.M)[1]
 MOD_ID = "rootandremedy"
@@ -37,7 +38,7 @@ def verify_fabric(jar, entrypoint):
     require(meta["entrypoints"]["main"] == [main], "Invalid Fabric entrypoint")
     require(meta["entrypoints"]["client"] == [dict(main, value=main["value"] + "Client")], "Invalid Fabric client")
     expected = {
-        "java": ">=25" if MODERN else ">=21",
+        "java": ">=25" if MODERN else ">=17" if LEGACY else ">=21",
         "minecraft": f">={MC} <{NEXT}",
         "fabric-api": ">=" + VERSIONS["fabric-api"],
         "fabric-language-kotlin": ">=" + VERSIONS["fabric-language-kotlin"],
@@ -45,7 +46,7 @@ def verify_fabric(jar, entrypoint):
         "fzzy_config": ">=" + VERSIONS["fzzy-fabric"],
     }
     for key, plugin in (("emi", "Emi"), ("jei_mod_plugin", "Jei"), ("rei_client", "Rei")):
-        if MODERN and plugin != "Jei":
+        if (MODERN and plugin != "Jei") or (LEGACY and plugin == "Rei"):
             continue
         viewer = f"{PACKAGE}/compat/viewer/Remedy{plugin}Plugin".replace("/", ".")
         require(meta["entrypoints"].get(key) == [{"value": viewer}], f"Missing {plugin} plugin")
@@ -62,10 +63,10 @@ def verify_neoforge(jar):
     require(meta["license"] == "BML-1.1", "NeoForge license mismatch")
     require(meta["modLoader"] == "kotlinforforge", "Incorrect language loader")
     required = {d["modId"]: d["versionRange"] for d in meta["dependencies"][MOD_ID]
-                if d["type"] == "required" and d["side"] == "BOTH"}
+                if (d.get("mandatory") if LEGACY else d["type"] == "required") and d["side"] == "BOTH"}
     expected = {
         "minecraft": f"[{MC},{NEXT})",
-        "neoforge": f"[{VERSIONS['neoforge-loader']},)",
+        ("forge" if LEGACY else "neoforge"): f"[{VERSIONS['neoforge-loader']},)",
         "kotlinforforge": f"[{VERSIONS['neoforge-language-kotlin']},)",
         "diegesis": f"[{VERSIONS['diegesis']},)",
         "fzzy_config": f"[{VERSIONS['fzzy-neoforge']},)",
@@ -626,10 +627,31 @@ def verify_modern(jar):
     verify_progression(recipes)
 
 
+def verify_legacy(jar):
+    data = f"data/{MOD_ID}/"
+    require(json.loads(jar.read("pack.mcmeta"))["pack"]["pack_format"] == 15, "Invalid legacy pack format")
+    crops = json.loads(jar.read("data/minecraft/tags/blocks/crops.json"))["values"]
+    require(len(crops) == 22, "Expected 22 legacy crops")
+    for crop in crops:
+        name = crop.split(":")[-1]
+        jar.getinfo(data + f"loot_tables/blocks/{name}.json")
+        jar.getinfo(data + f"forge/biome_modifier/patch_{name}.json")
+        jar.getinfo(data + f"tags/worldgen/biome/has_herb/{name}.json")
+    recipes = {Path(path).stem: json.loads(jar.read(path)) for path in jar.namelist()
+               if path.startswith(data + MOD_ID + "/brew/") and path.endswith(".json")}
+    verify_progression(recipes)
+    for path in jar.namelist():
+        if path.startswith(data + "recipes/") and path.endswith(".json"):
+            require("item" in json.loads(jar.read(path))["result"], f"Invalid legacy result in {path}")
+    if "META-INF/mods.toml" in jar.namelist():
+        jar.getinfo("META-INF/jars/mixinextras-forge-0.5.3.jar")
+
+
 def verify(loader):
     path = ROOT / "build/libs" / f"RootAndRemedy-{VERSION}-{loader.lower()}-{MC}.jar"
     with ZipFile(path) as jar:
         require(jar.testzip() is None, f"Damaged jar: {path.name}")
+        require(f"{PACKAGE}/mixin/CheckLegacy.class" not in jar.namelist(), "Test mixin in release jar")
         # Check the actual compiled book labels, including builds on non-UTF-8 Windows hosts.
         focus = jar.read(f"{PACKAGE}/client/StationFocus.class")
         for symbol in "\u25c0\u25b6\u25b2\u25bc\u2713\u2026\u00b0\u00b7":
@@ -659,7 +681,9 @@ def verify(loader):
                 require(shots == {"pour", "decant", "pitcher", "roast"}, f"Missing kettle shots for {station}")
             if station.endswith("_hive") or station == "alembic":
                 require("compact" in shots, f"Missing legacy shot for {station}")
-        if MODERN:
+        if LEGACY:
+            verify_legacy(jar)
+        elif MODERN:
             verify_modern(jar)
         else:
             verify_herbs(jar)
@@ -682,7 +706,7 @@ def verify(loader):
             verify_neoforge(jar)
         for name in [entrypoint, entrypoint + "Client", f"{PACKAGE}/RemedyConfig", f"{PACKAGE}/RootAndRemedy"]:
             bytecode = jar.read(name + ".class")
-            require(int.from_bytes(bytecode[6:8], "big") == (69 if MODERN else 65), f"Unexpected Java version for {name}")
+            require(int.from_bytes(bytecode[6:8], "big") == (69 if MODERN else 61 if LEGACY else 65), f"Unexpected Java version for {name}")
         license_text = jar.read(f"META-INF/licenses/{MOD_ID}-LICENSE").decode().replace("\r\n", "\n")
         require(license_text == (ROOT / "LICENSE").read_text(encoding="utf-8"), "Incorrect license")
         for name in jar.namelist():
@@ -690,6 +714,8 @@ def verify(loader):
                 json.loads(jar.read(name))
             if name.endswith(".class"):
                 require(name.startswith(PACKAGE + "/"), f"Unexpected bundled class: {name}")
+            if loader == "Forge" and name == "META-INF/jars/mixinextras-forge-0.5.3.jar":
+                continue
             require(not name.endswith(".jar"), f"Unexpected nested jar: {name}")
     print(f"Verified {path.name}")
     return path
@@ -697,8 +723,17 @@ def verify(loader):
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
-    parser.add_argument("--minecraft", choices=(MC, "26.4.1"), default=MC)
+    parser.add_argument("--minecraft", choices=(MC, "1.20.1", "26.4.1"), default=MC)
     MC = parser.parse_args().minecraft
+    LEGACY = MC == "1.20.1"
+    if LEGACY:
+        NEXT = "1.20.2"
+        NEOFORGE = "META-INF/mods.toml"
+        VERSIONS.update({
+            "fabric-api": "0.92.12+1.20.1", "fabric-language-kotlin": "1.13.7+kotlin.2.2.21",
+            "neoforge-loader": "47.4.20", "neoforge-language-kotlin": "4.13.0",
+            "diegesis": "1.0.0-beta.35", "fzzy-fabric": "0.7.7", "fzzy-neoforge": "0.7.7",
+        })
     MODERN = MC == "26.4.1"
     if MODERN:
         NEXT = "26.4.2"
@@ -714,7 +749,7 @@ if __name__ == "__main__":
     require(len(matches) == 1, f"Expected one CHANGELOG.md heading for [{VERSION}]")
     notes = matches[0].partition("\n")[2].strip()
     require(notes, f"Empty changelog for [{VERSION}]")
-    jars = [verify("Fabric"), verify("NeoForge")]
+    jars = [verify("Fabric"), verify("Forge" if LEGACY else "NeoForge")]
     destination = ROOT / "build/release" / MC / VERSION
     destination.mkdir(parents=True, exist_ok=True)
     (destination / "RELEASE_NOTES.md").write_text(notes + "\n", encoding="utf-8", newline="\n")

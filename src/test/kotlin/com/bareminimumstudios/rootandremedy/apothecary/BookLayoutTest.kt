@@ -10,10 +10,10 @@ import kotlin.test.assertEquals
 class BookLayoutTest {
     @Test
     fun onlyRelevantRecipesAreVisible() {
-        val paths = listOf("brew/tonic", "brew/tincture", "tea/lavender", "honey/orchid", "distill/spirit",
+        val paths = listOf("brew/tonic", "brew/tincture", "tea/lavender", "honey/orchid", "distill/spirit", "distill/mineral_tincture",
             "dry/sage", "grind/sage", "ingredient/crushed_seeds", "station/birch_hive", "glass/berry")
         fun pages(name: String) = paths.filter { BookLayout.shows(name, it, it == "brew/tincture") }
-        assertEquals(listOf("brew/tincture", "distill/spirit"), pages("alembic"))
+        assertEquals(listOf("brew/tincture", "distill/spirit", "distill/mineral_tincture"), pages("alembic"))
         assertEquals(listOf("brew/tonic", "brew/tincture"), pages("brewing_cauldron"))
         assertEquals(listOf("honey/orchid", "station/birch_hive"), pages("birch_hive"))
         for (name in listOf("wooden_hive", "mushroom_log_hive")) assertEquals(listOf("honey/orchid"), pages(name))

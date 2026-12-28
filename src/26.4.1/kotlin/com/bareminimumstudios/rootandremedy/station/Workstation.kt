@@ -150,6 +150,19 @@ abstract class StationInventory(
 
     var judgmentAt = -100L
         private set
+    var cueReason = "miss"
+        private set
+    var motionAt = -100L
+        private set
+    var motionKey = ""
+        private set
+
+    protected fun motion(level: ServerLevel, key: String) {
+        if (!RootAndRemedy.config.practiceFeedback.get()) return
+        motionAt = level.gameTime
+        motionKey = key
+    }
+
     var hitCue = false
         private set
 
@@ -184,13 +197,15 @@ abstract class StationInventory(
     protected fun resolveCue(level: ServerLevel, player: Player?, pressed: Boolean, miss: () -> Unit) {
         if (cue < 0) return
         val success = pressed && Pressure.hit(cue, level.gameTime, pressureGrace)
+        cueReason = if (success) "hit" else if (RootAndRemedy.config.practiceFeedback.get())
+            hold?.failure(cue) ?: "late_hold" else "miss"
         hitCue = success
         sound(level, if (success) SoundEvents.NOTE_BLOCK_CHIME.value() else SoundEvents.NOTE_BLOCK_BASS.value(),
             0.38f, if (success) 1.4f else 0.78f)
         judgmentAt = level.gameTime
         cue = -1L
         if (!success) miss() else steady()
-        val key = if (success) "hit" else "miss"
+        val key = cueReason
         player?.sendOverlayMessage(Component.translatable("work.rootandremedy.$key"))
         publish(level, player)
     }
@@ -258,6 +273,9 @@ abstract class StationInventory(
         pourColor = tag.getIntOr("pourColor", 0)
         pourKind = tag.getStringOr("pourKind", "")
         judgmentAt = if (tag.getLong("judgmentAt").isPresent) tag.getLongOr("judgmentAt", 0L) else -100L
+        cueReason = tag.getStringOr("cueReason", "miss")
+        motionAt = tag.getLongOr("motionAt", -100L)
+        motionKey = tag.getStringOr("motionKey", "")
         hitCue = tag.getBooleanOr("hitCue", false)
         actionTime = tag.getLongOr("actionTime", 0L)
         items.clear()
@@ -269,7 +287,12 @@ abstract class StationInventory(
     override fun getUpdateTag(registries: HolderGetter.Provider): CompoundTag =
         renderTag(registries).apply {
             if (cue >= 0) putLong("cue", cue)
+            if (motionAt >= 0) {
+                putLong("motionAt", motionAt)
+                putString("motionKey", motionKey)
+            }
             if (judgmentAt >= 0) {
+                putString("cueReason", cueReason)
                 putLong("judgmentAt", judgmentAt)
                 putBoolean("hitCue", hitCue)
             }

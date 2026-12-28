@@ -36,14 +36,29 @@ class SteadyHand {
     private var last = -1L
     private var samples = 0
     private var current = -1L
+    private var attempted = -1L
+    private var reason = "late_hold"
+
+    fun failure(cue: Long) = if (attempted == cue) reason else "late_hold"
 
     fun sample(cue: Long, now: Long, grinding: Boolean, x: Double, z: Double, grace: Int = 0): Boolean {
-        if (now <= last || !Pressure.hit(cue, now, grace)) return false
+        if (now <= last || cue < 0) return false
+        if (attempted != cue) {
+            attempted = cue
+            reason = "late_hold"
+        }
+        if (Pressure.expired(cue, now, grace)) return false
+        val inside = Pressure.inside(cue, grinding, x, z)
+        if (!Pressure.hit(cue, now, grace)) {
+            if (inside) reason = "early_hold"
+            return false
+        }
+        if (inside) reason = "short_hold" else if (reason != "short_hold") reason = "aim"
         // Allow a delayed packet, but never award a missing or duplicate sample.
         if (current != cue || now - last > 2) samples = 0
         current = cue
         last = now
-        if (!Pressure.inside(cue, grinding, x, z)) {
+        if (!inside) {
             samples = 0
             return false
         }

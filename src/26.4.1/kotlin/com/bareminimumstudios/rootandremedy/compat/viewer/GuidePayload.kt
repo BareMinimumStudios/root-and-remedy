@@ -1,5 +1,8 @@
 package com.bareminimumstudios.rootandremedy.compat.viewer
 
+import net.minecraft.world.item.alchemy.Potions
+import net.minecraft.world.item.alchemy.PotionContents
+import com.bareminimumstudios.rootandremedy.station.Reagent
 import com.bareminimumstudios.rootandremedy.apothecary.KettleIngredients
 import com.bareminimumstudios.rootandremedy.station.KettleInfusions
 import com.bareminimumstudios.rootandremedy.RootAndRemedy
@@ -14,6 +17,7 @@ import com.bareminimumstudios.rootandremedy.apothecary.BrewRecipe
 import com.bareminimumstudios.rootandremedy.apothecary.Medicine
 import com.bareminimumstudios.rootandremedy.apothecary.Quality
 import com.bareminimumstudios.rootandremedy.apothecary.RemedyComponents
+import com.bareminimumstudios.rootandremedy.apothecary.RemedyDescription
 import com.bareminimumstudios.rootandremedy.apothecary.WeaponOils
 import com.bareminimumstudios.rootandremedy.apothecary.Result
 import com.bareminimumstudios.rootandremedy.remedyId
@@ -206,6 +210,16 @@ class GuidePayload(val first: Boolean, val pages: List<GuidePage>, val level: In
                         listOf(Component.translatable("book.rootandremedy.grind", rule.strokes))))
                 }
             }
+            for (reagent in Reagent.entries.filter { it.enabled }) {
+                val ingredient = access?.lookupOrThrow(Registries.ITEM)?.get(reagent.input)?.orElse(null)
+                    ?.firstOrNull()?.value() ?: continue
+                pages.add(GuidePage(remedyId("distill/${reagent.id}"), ItemStack(Medicine.item(reagent.id)),
+                    listOf(Component.translatable("guide.rootandremedy.reagent", ItemStack(ingredient).hoverName,
+                        RootAndRemedy.config.reagentMastery.get()), Component.translatable("guide.rootandremedy.reagent_collect")),
+                    RootAndRemedy.config.reagentMastery.get(), listOf(ItemStack(ingredient), ItemStack(Items.POTION).apply {
+                        set(DataComponents.POTION_CONTENTS, PotionContents(Potions.WATER))
+                    })))
+            }
             val cuts = Alembic.spiritCuts
             pages.add(GuidePage(remedyId("distill/spirit"), ItemStack(Medicine.item("spirit")),
                 listOf(Component.translatable("book.rootandremedy.spirit"),
@@ -308,6 +322,11 @@ class GuidePayload(val first: Boolean, val pages: List<GuidePage>, val level: In
                 recipe.additions.mapTo(lines) { it.instructions() }
                 recipe.distillation?.let {
                     lines.add(Component.translatable("guide.rootandremedy.cuts", it.start / 20f, it.end / 20f, (it.window + RootAndRemedy.config.cutGrace.get()).coerceAtMost(30) / 20f))
+                }
+                if (RootAndRemedy.config.recipePreviews.get() && lines.size <= 14) {
+                    RemedyDescription.preview(item)?.let(lines::add)
+                    val best = recipe.bottle(id, Result(100, Quality.MASTERWORK), true)
+                    RemedyDescription.preview(best)?.let(lines::add)
                 }
                 pages.add(GuidePage(remedyId("brew/${id.namespace}/${id.path}"), item, lines, recipe.mastery,
                     recipe.additions.map { it.ingredient.items().map { ItemStack(it) }.toList().firstOrNull() ?: ItemStack.EMPTY }))

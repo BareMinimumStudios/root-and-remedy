@@ -1,0 +1,46 @@
+{
+  "required": true,
+  "minVersion": "0.8",
+  "package": "com.bareminimumstudios.rootandremedy.mixin",
+  "compatibilityLevel": "JAVA_17",
+  "mixins": [
+    "BeeSettlementMixin",
+    "BeeSizeMixin",
+    "CoffeeSpeedMixin",
+    "ArrowStackMixin",
+    "CoatingHitMixin",
+    "OilWearMixin",
+    "OilArrowAccess",
+    "OilArrowMixin",
+    "OilLoyaltyMixin",
+    "OilTridentMixin",
+    "OilRepairMixin",
+    "OilLootMixin",
+    "OilArmorMixin",
+    "PreparedIngredientMixin",
+    "PreparedFlowerMixin",
+    "KettleRecipeMixin",
+    "PotionBrewingMixin",
+    "EnchantmentPoolMixin",
+    "CoffeeIngredientMixin",
+    "CoffeeLootMixin",
+    "CoffeeTradeMixin",
+    "CoffeeTabMixin",
+    "CoffeePatchMixin",
+    "RestrictedArrowMixin",
+    "RestrictedThrowMixin",
+    "RestrictedTradeMixin",
+    "RestrictedLootMixin",
+    "WitchDropMixin"
+  ],
+  "client": [
+    "KettleSmokeMixin",
+    "SpritePixels",
+    "TeaLayerMixin",
+    "PreparedModelMixin",
+    "BrewingGuideMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  }
+}

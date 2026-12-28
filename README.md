@@ -10,7 +10,7 @@
 <a href="https://discord.com/invite/pcRw79hwey"><img src="docs/branding/community.png" width="144" alt="Community" height="30"></a>
 </p>
 
-<p align="center"><strong>Minecraft 1.21.1 &amp; 26.4.1 · Fabric + NeoForge · Client &amp; Server</strong></p>
+<p align="center"><strong>1.20.1 · Fabric + Forge | 1.21.1 &amp; 26.4.1 · Fabric + NeoForge · Client &amp; Server</strong></p>
 
 Root & Remedy replaces the brewing stand with hands-on herbalism. Grow herbs, keep bees and brew medicines and weapon oils at your own workstations.
 
@@ -42,6 +42,14 @@ Put the cauldron on solid ground with one level block in front for the bellows. 
 Follow the cue over the cauldron. Fold thick salves slowly. For Stormcaller oil, stir in bursts when the mixture gets hot. When a ring appears, hold the paddle tip inside it. The stirring clock pauses while you skim. Wait for the rest cue to clear before you start another lap.
 
 For hotter recipes, pull the bellows down to raise the heat or lift the handle to cool the fire. Right-drag while stirring to work the bellows without dropping the paddle.
+
+## Check your brew
+
+Hover over a remedy to see what it does. Hold **Shift** for ingredients, cooldowns and oil conflicts. Try it on a fresh herb to see where to look for more and how to prepare it.
+
+<p align="center">
+<img src="docs/images/tooltips.webp" loading="lazy" decoding="async" alt="Compact and expanded tooltips for a tonic, lavender and two weapon oils" width="736">
+</p>
 
 ## What makes a stronger remedy?
 
@@ -150,7 +158,9 @@ Put up to three raw beans in a dry, heated kettle. Collect them before they burn
 <img src="docs/images/alembic.webp" loading="lazy" decoding="async" alt="Cooling and collecting a Nightwatch tincture at the alembic" width="736">
 </p>
 
-At **mastery 15**, give the alembic two blocks of counter space. Add bottled or jarred honey. Open the valve at the first green marker and catch the spirit in a glass bottle at the second.
+Give the alembic two blocks of counter space. At **mastery 1**, keep a water bottle in your pack and use nether wart, glowstone dust or redstone dust on the still. Open the valve at the first chime and collect with an empty bottle at the second. These three tinctures are crafting supplies. On 1.20.1 and 1.21.1, combine one of each with exposed colour film from Exposure. With Create on Forge or NeoForge, you can also drain them for the developing line.
+
+At **mastery 15**, you can distill spirit. Add bottled or jarred honey. Open the valve at the first green marker and catch the spirit in a glass bottle at the second.
 
 Brew the spirit into an infusion at the cauldron. Return it to the alembic for the final cut. **You can’t drink the unfinished infusion.**
 
@@ -183,18 +193,20 @@ Only one coating fits a weapon. Matching enchantments take precedence. Dipping t
 
 ## Installation and settings
 
-Install Root & Remedy and its dependencies on **both the client and server**. Use Java 21 for Minecraft 1.21.1 or Java 25 for Minecraft 26.4.1.
+Install Root & Remedy and its dependencies on **both the client and server**. Use Java 17 for Minecraft 1.20.1, Java 21 for Minecraft 1.21.1 or Java 25 for Minecraft 26.4.1.
 
 | Loader | Required mods |
 | --- | --- |
 | Fabric | Fabric API, Fabric Language Kotlin, Fzzy Config, [Diegesis](https://modrinth.com/mod/diegesis-api) |
-| NeoForge | Kotlin for Forge, Fzzy Config, [Diegesis](https://modrinth.com/mod/diegesis-api) |
+| Forge (1.20.1) or NeoForge (1.21.1 and 26.4.1) | Kotlin for Forge, Fzzy Config, [Diegesis](https://modrinth.com/mod/diegesis-api) |
 
 **Need more time to aim?** On your server, raise `pressureGrace` by 5 for an extra quarter second on mortar and cauldron holds. Use `cutGrace` for the alembic. Both allow up to 20 extra ticks. For kettle infusions, tune `infusionLevels`, `infusionWindows` and `infusionSeconds` separately for each drink.
 
+Medicines share a 12-second cooldown. Set `medicineCooldownSeconds` to change it or use `0` to turn it off. Kettle drinks are exempt.
+
 **Want fewer prompts?** Turn off `infusionHints`, `showCondition` or `showQualityLimit` individually. For a steadier view, enable `reducedStationMotion`.
 
-**EMI, JEI and REI are optional.** They show ingredients and timing. The station book works without them.
+**Recipe viewers are optional.** JEI works on all three versions. EMI also works on 1.20.1 and 1.21.1, and REI on 1.21.1. The station book works without them.
 
 **Upgrading an existing world?** Your server keeps its selected mode. In `config/rootandremedy/config.json5`, set `brewingMode` to `STRICT` and `blockVanillaBrewing` to `true` for the new defaults. To restore vanilla brewing, choose `COEXISTENCE` or `INTEGRATED`. Restart after changing modes.
 
@@ -204,7 +216,7 @@ The [player guide](docs/PLAYER_GUIDE.md#compatibility) covers shared crops and c
 
 ## Building from source
 
-Use JDK 21 (1.21.1) or JDK 25 (26.4.1) and Python 3.11 or newer. Run `./scripts/build.sh clean` on Linux or `.\scripts\build.ps1 -Clean` in PowerShell. Both scripts verify the jars and stage them in `build/release/<minecraft>/<version>/`. See the [development notes](docs/PLAYER_GUIDE.md#development) and [third-party credits](THIRD_PARTY_NOTICES.txt).
+For 1.20.1, run Gradle on JDK 21 with a JDK 17 toolchain and select `-Minecraft 1.20.1` in PowerShell or set `MINECRAFT_TARGET=1.20.1` on Linux. Use JDK 21 (1.21.1) or JDK 25 (26.4.1) and Python 3.11 or newer. Run `./scripts/build.sh clean` on Linux or `.\scripts\build.ps1 -Clean` in PowerShell. Both scripts verify the jars and stage them in `build/release/<minecraft>/<version>/`. See the [development notes](docs/PLAYER_GUIDE.md#development) and [third-party credits](THIRD_PARTY_NOTICES.txt).
 
 The floating book adapts Pocky’s Hands-On Farmer’s Delight and Hands-On Let’s Do. [Book credits and license](docs/PLAYER_GUIDE.md#recipe-book-credits)
 

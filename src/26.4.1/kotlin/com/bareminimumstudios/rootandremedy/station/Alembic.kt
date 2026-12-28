@@ -29,6 +29,7 @@ import net.minecraft.sounds.SoundSource
 import net.minecraft.world.entity.player.Player
 import net.minecraft.world.item.ItemStack
 import net.minecraft.world.item.Items
+import net.minecraft.world.item.alchemy.Potions
 import net.minecraft.world.level.block.state.BlockState
 import net.minecraft.world.phys.BlockHitResult
 
@@ -44,7 +45,7 @@ class Alembic(pos: BlockPos, state: BlockState) : StationInventory(PreparationSt
 
     override fun moveTool(player: ServerPlayer, x: Double, z: Double, action: Int) {
         val level = player.level()
-        if (owner != player.uuid || action != ToolPayload.COOLING || adjusted == level.gameTime) return
+        if (reagent != null || owner != player.uuid || action != ToolPayload.COOLING || adjusted == level.gameTime) return
         val next = (cooling + x.compareTo(0.0)).coerceIn(1, 5)
         if (next == cooling) return
         adjusted = level.gameTime
@@ -75,7 +76,8 @@ class Alembic(pos: BlockPos, state: BlockState) : StationInventory(PreparationSt
     private var opened = 0
     val collecting get() = opened > 0
     val active get() = owner != null
-    val color get() = items[0].get(RemedyComponents.batch)?.color
+    val reagent get() = Reagent.output(items[0])
+    val color get() = reagent?.color ?: items[0].get(RemedyComponents.batch)?.color
         ?: items[0].get(DataComponents.DYED_COLOR)?.rgb() ?: 0xe2be71
 
     private fun recipe(stack: ItemStack): BrewRecipe? {
@@ -87,6 +89,7 @@ class Alembic(pos: BlockPos, state: BlockState) : StationInventory(PreparationSt
     }
 
     private fun cuts(): Distillation? {
+        reagent?.let { return if (it.enabled) Reagent.cuts() else null }
         val base = if (Medicine.isHoney(items[0])) spiritCuts else recipe(items[0])?.distillation ?: return null
         val grace = RootAndRemedy.config.cutGrace.get()
         return if (grace == 0) base else base.copy(window = (base.window + grace).coerceAtMost(30))
@@ -106,6 +109,32 @@ class Alembic(pos: BlockPos, state: BlockState) : StationInventory(PreparationSt
         val held = player.mainHandItem
         val progress = ApothecaryProgress.get(level.server)
         if (!active) {
+            val reagent = Reagent.entries.firstOrNull { it.enabled && held.`is`(it.input) }
+            if (reagent != null) {
+                val mastery = RootAndRemedy.config.reagentMastery.get()
+                if (progress.level(player.uuid) < mastery) {
+                    player.sendOverlayMessage(Component.translatable("alembic.rootandremedy.level", mastery))
+                    return
+                }
+                val water = (0 until 36).map { player.inventory.getItem(it) }.firstOrNull {
+                    it !== held && it.`is`(Items.POTION) && it.get(DataComponents.POTION_CONTENTS)?.`is`(Potions.WATER) == true
+                }
+                if (water == null) {
+                    player.sendOverlayMessage(Component.translatable("alembic.rootandremedy.water"))
+                    return
+                }
+                if (!player.isCreative) {
+                    water.shrink(1)
+                    held.shrink(1)
+                    player.inventory.placeItemBackInInventory(ItemStack(Items.GLASS_BOTTLE), Prediction.SERVER_ONLY)
+                }
+                items[0] = ItemStack(Medicine.item(reagent.id))
+                owner = player.uuid
+                coolingTarget = 3
+                sound(level, SoundEvents.BOTTLE_EMPTY, 0.44f, 1.06f)
+                publish(level, player)
+                return
+            }
             val recipe = recipe(held)
             if (!Medicine.isHoney(held) && recipe == null) {
                 player.sendOverlayMessage(Component.translatable("alembic.rootandremedy.input"))
@@ -131,13 +160,30 @@ class Alembic(pos: BlockPos, state: BlockState) : StationInventory(PreparationSt
             return
         }
         val cuts = cuts() ?: return
+        val simple = reagent
+        if (simple != null && elapsed < (if (collecting) cuts.end else cuts.start) - cuts.window) return
         if (!collecting && elapsed > 0) {
+            motion(level, when {
+                simple != null -> "clean_cut"
+                elapsed < cuts.start - cuts.window -> "early_cut"
+                elapsed > cuts.start + cuts.window -> "late_cut"
+                else -> "clean_cut"
+            })
             opened = elapsed
             level.playSound(null, blockPos, SoundEvents.LEVER_CLICK, SoundSource.BLOCKS, 0.5f, 1.1f)
             publish(level, player)
             return
         }
         if (!collecting || !held.`is`(Items.GLASS_BOTTLE)) return
+        if (simple != null) {
+            val output = ItemStack(Medicine.item(simple.id))
+            startPour(level.gameTime, simple.color, output)
+            if (!player.isCreative) held.shrink(1)
+            player.inventory.placeItemBackInInventory(output, Prediction.SERVER_ONLY)
+            drop(level)
+            publish(level, player)
+            return
+        }
         val recipe = recipe(items[0])
         val source = items[0].get(RemedyComponents.batch)
         val initial = source?.let { Result(it.accuracy, it.quality) } ?: Result(100, Quality.MASTERWORK)
@@ -152,6 +198,9 @@ class Alembic(pos: BlockPos, state: BlockState) : StationInventory(PreparationSt
                 ItemStack(Medicine.item("spirit")).apply {
                     set(RemedyComponents.batch, Batch(remedyId("spirit"), result.quality, result.accuracy, 0xe4deaa))
                 }
+            }
+            if (RootAndRemedy.config.recordMaker.get() && output.has(RemedyComponents.batch)) {
+                output.set(RemedyComponents.maker, player.name.string.take(64))
             }
             startPour(level.gameTime, output.get(RemedyComponents.batch)?.color ?: color, output)
             if (!player.isCreative) held.shrink(1)
@@ -176,7 +225,7 @@ class Alembic(pos: BlockPos, state: BlockState) : StationInventory(PreparationSt
             publish(level)
             return
         }
-        val required = cuts.cooling(elapsed)
+        val required = if (reagent != null) 3 else cuts.cooling(elapsed)
         if (required != coolingTarget) {
             coolingTarget = required
             sound(level, SoundEvents.AMETHYST_BLOCK_CHIME, 0.55f, if (required > cooling) 1.4f else 0.8f)
@@ -197,6 +246,7 @@ class Alembic(pos: BlockPos, state: BlockState) : StationInventory(PreparationSt
         val player = level.getPlayerByUUID(id)
         if (player != null && targetedBy(player)) {
             val timing = when {
+                reagent != null && remaining <= cuts.window -> Component.translatable("brew.rootandremedy.now")
                 abs(remaining) <= cuts.window -> Component.translatable("brew.rootandremedy.now")
                 remaining < 0 -> Component.translatable("brew.rootandremedy.late")
                 else -> Component.literal("${remaining / 2 / 10f}s")

@@ -12,8 +12,11 @@ class ToolPath {
     private var travel = 0.0
 
     private var completedDirection = 0
+    var jumped = false
+        private set
 
     fun reset() {
+        jumped = false
         completedDirection = 0
         last = -100L
         travel = 0.0
@@ -48,7 +51,8 @@ class ToolPath {
         last = now
         x = u
         z = v
-        if (start || elapsed > 7 || abs(step) > minOf(1.45, elapsed * 1.1)) {
+        jumped = !start && elapsed <= 7 && abs(step) > minOf(1.45, elapsed * 1.1)
+        if (start || elapsed > 7 || jumped) {
             travel = 0.0
             return false
         }

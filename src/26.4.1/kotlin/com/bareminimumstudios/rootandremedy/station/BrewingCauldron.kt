@@ -217,7 +217,14 @@ class BrewingCauldron(pos: BlockPos, state: BlockState) : StationInventory(Prepa
         val limit = brew.ceiling
         val offset = brew.sinceStir - brew.interval(step)
         val profile = brew.mixing
+        val rushed = brew.remainingRest() > 0
+        val lateLap = brew.sinceStir > brew.lateAt(step)
         if (!brew.stir(step)) return
+        if (profile != null) motion(level, when {
+            rushed -> "rushed"
+            lateLap -> "behind"
+            else -> "smooth_lap"
+        })
         stirOffset = if (profile == null) offset else offset - profile.allowance(step)
         if (brew.ceiling < limit && brew.ceiling == Quality.CRUDE) warn(player, "rushed", brew.ceiling)
         earlierStir = previousStir
@@ -352,6 +359,9 @@ class BrewingCauldron(pos: BlockPos, state: BlockState) : StationInventory(Prepa
                 val result = brew.finish(previous, recipe.scoring)
                 if (result.quality != Quality.RUINED) {
                     val product = recipe.bottle(id, result)
+                    if (RootAndRemedy.config.recordMaker.get() && product.has(RemedyComponents.batch)) {
+                        product.set(RemedyComponents.maker, player.name.string.take(64))
+                    }
                     if (recipe.kind == "beeswax") {
                         player.inventory.placeItemBackInInventory(product.copyWithCount(recipe.yield * brew.size), Prediction.SERVER_ONLY)
                         reset()

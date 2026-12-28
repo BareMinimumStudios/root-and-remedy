@@ -48,6 +48,11 @@ object PreparationRendering {
 
 
     fun tooltip(stack: ItemStack, lines: MutableList<Component>) {
+        if (RootAndRemedy.config.layeredTooltips.get()) ApothecaryTips.append(stack, lines)
+        else basicHints(stack, lines)
+    }
+
+    fun basicHints(stack: ItemStack, lines: MutableList<Component>) {
         val id = BuiltInRegistries.ITEM.getKey(stack.item)
         if (id.namespace != MOD_ID && RootAndRemedy.config.ingredientHints.get() && IngredientBridge.accepts(stack)) {
             stack.tags().map { it.location() }

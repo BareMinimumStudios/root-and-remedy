@@ -11,13 +11,13 @@ on:
       minecraft:
         description: Minecraft version to upload
         type: choice
-        options: ['1.21.1', '26.4.1']
+        options: ['1.20.1', '1.21.1', '26.4.1']
         default: '1.21.1'
         required: true
       loader:
         description: Storefront loader (GitHub releases always include both)
         type: choice
-        options: [all, fabric, neoforge]
+        options: [all, fabric, forge, neoforge]
         default: all
         required: true
       channel:
@@ -47,6 +47,7 @@ jobs:
     env:
       VERSION: ${{ needs.build.outputs.version }}
       TARGET: ${{ inputs.target }}
+      SECOND_LOADER: ${{ inputs.minecraft == '1.20.1' && 'forge' || 'neoforge' }}
       MODRINTH_ID: 'RMGkycyV'
       CURSEFORGE_ID: '1898798'
     steps:
@@ -63,7 +64,11 @@ jobs:
           CURSEFORGE_TOKEN: ${{ secrets.CURSEFORGE_TOKEN }}
         run: |
           (cd release && sha256sum --check SHA256SUMS.txt)
-          for loader in fabric neoforge; do
+          case "${{ inputs.loader }}" in
+            all|fabric|"$SECOND_LOADER") ;;
+            *) echo "Unsupported loader for this Minecraft version"; exit 1 ;;
+          esac
+          for loader in fabric "$SECOND_LOADER"; do
             test -s "release/RootAndRemedy-$VERSION-$loader-${{ inputs.minecraft }}.jar"
           done
           grep -q '[^[:space:]]' release/RELEASE_NOTES.md
@@ -87,28 +92,28 @@ jobs:
           changelog-file: release/RELEASE_NOTES.md
           loaders: fabric
           game-versions: '${{ inputs.minecraft }}'
-          java: ${{ inputs.minecraft == '26.4.1' && '25' || '21' }}
+          java: ${{ inputs.minecraft == '1.20.1' && '17' || inputs.minecraft == '26.4.1' && '25' || '21' }}
           dependencies: |
             diegesis(required){modrinth:diegesis-api}{curseforge:diegesis}
             fzzy-config(required){modrinth:fzzy-config}{curseforge:fzzy-config}
             fabric-api(required){modrinth:fabric-api}{curseforge:fabric-api}
             fabric-language-kotlin(required){modrinth:fabric-language-kotlin}{curseforge:fabric-language-kotlin}
           fail-mode: fail
-      - name: Upload NeoForge to selected storefronts
-        if: inputs.target != 'github' && (inputs.loader == 'all' || inputs.loader == 'neoforge')
+      - name: Upload Forge or NeoForge to selected storefronts
+        if: inputs.target != 'github' && (inputs.loader == 'all' || inputs.loader == env.SECOND_LOADER)
         uses: Kira-NT/mc-publish@52307b03863581dec6b652b83e597aec02ebb075
         with:
           modrinth-id: ${{ inputs.target != 'curseforge' && env.MODRINTH_ID || '' }}
           modrinth-token: ${{ inputs.target != 'curseforge' && secrets.MODRINTH_TOKEN || '' }}
           curseforge-id: ${{ inputs.target != 'modrinth' && env.CURSEFORGE_ID || '' }}
           curseforge-token: ${{ inputs.target != 'modrinth' && secrets.CURSEFORGE_TOKEN || '' }}
-          version: ${{ env.VERSION }}+${{ inputs.minecraft }}-neoforge
+          version: ${{ env.VERSION }}+${{ inputs.minecraft }}-${{ env.SECOND_LOADER }}
           version-type: ${{ inputs.channel }}
-          files: release/RootAndRemedy-${{ env.VERSION }}-neoforge-${{ inputs.minecraft }}.jar
+          files: release/RootAndRemedy-${{ env.VERSION }}-${{ env.SECOND_LOADER }}-${{ inputs.minecraft }}.jar
           changelog-file: release/RELEASE_NOTES.md
-          loaders: neoforge
+          loaders: ${{ env.SECOND_LOADER }}
           game-versions: '${{ inputs.minecraft }}'
-          java: ${{ inputs.minecraft == '26.4.1' && '25' || '21' }}
+          java: ${{ inputs.minecraft == '1.20.1' && '17' || inputs.minecraft == '26.4.1' && '25' || '21' }}
           dependencies: |
             diegesis(required){modrinth:diegesis-api}{curseforge:diegesis}
             fzzy-config(required){modrinth:fzzy-config}{curseforge:fzzy-config}

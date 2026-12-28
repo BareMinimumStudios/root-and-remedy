@@ -220,7 +220,11 @@ class StationFocus(val station: StationInventory, val view: StationView) : Scree
             game.setScreen(null)
             return
         }
-        if (firstFocus) toggleBook()
+        if (firstFocus) {
+            firstFocus = false
+            if (station is DryingRack || !RootAndRemedy.config.rememberStationHelp.get() ||
+                visited.add(BuiltInRegistries.BLOCK.getKey(station.blockState.block).path)) toggleBook()
+        }
         if (book && !closing && ++bookTicks % 10 == 0) {
             // Refresh promptly after an inventory or batch change, but leave idle stations quiet.
             val state = when (station) {
@@ -362,6 +366,10 @@ class StationFocus(val station: StationInventory, val view: StationView) : Scree
     private var prior = 0
     private var turnTime = 0L
     private var directionOfTurn = 1
+    private companion object {
+        val visited = mutableSetOf<String>()
+    }
+
     private var firstFocus = true
     private var bookTicks = 0
     private var bookInventory = emptyList<ItemStack>()
@@ -560,6 +568,12 @@ class StationFocus(val station: StationInventory, val view: StationView) : Scree
         c.icon(entry.stack,46,20,20f)
         if (live && x in 36..57 && pointerY in 10..31) tip = entry.stack.hoverName
         font.split(entry.stack.hoverName,76).take(2).forEachIndexed { i, line -> c.line(line,45,33+i*10) }
+        if (live && x in 23..66 && pointerY in 101..116 && station !is DryingRack &&
+            RootAndRemedy.config.recipePreviews.get()) {
+            pages.firstOrNull { it.mastery > GuidePayload.mastery }?.let {
+                tip = Component.translatable("tip.rootandremedy.next", it.mastery, it.stack.hoverName)
+            }
+        }
         if (entry.mastery > GuidePayload.mastery) {
             c.text("Lv ${GuidePayload.mastery} / ${entry.mastery}",45,66,0x863d26)
             return
@@ -609,7 +623,7 @@ class StationFocus(val station: StationInventory, val view: StationView) : Scree
             var number = 0
             entry.lines.flatMap { line ->
                 val text = line.contents as? TranslatableContents
-                if (distilling && text?.key !in setOf("brew.rootandremedy.guide", "guide.rootandremedy.cuts")) return@flatMap emptyList()
+                if (distilling && text?.key !in setOf("brew.rootandremedy.guide", "guide.rootandremedy.cuts", "tip.rootandremedy.outcome")) return@flatMap emptyList()
                 if (station is BrewingCauldron && text?.key == "guide.rootandremedy.cuts") return@flatMap emptyList()
                 val summary = when (text?.key) {
                     "brew.rootandremedy.guide" -> Component.translatable(if (distilling) "book.rootandremedy.distill" else "book.rootandremedy.yield", text.args[2])
@@ -1090,6 +1104,10 @@ class StationFocus(val station: StationInventory, val view: StationView) : Scree
         }
         if (station is WoodenHive) {
             val count = Component.translatable("work.rootandremedy.residents", station.residents, station.capacity)
+            if (!book && RootAndRemedy.config.hiveEstimates.get()) {
+                val estimate = station.estimate(station.level?.gameTime ?: 0L)
+                count.append("  |  ").append(estimate.copy().withColor(if (station.shortOnFlowers) 0xFFB26F else 0x97DC98))
+            }
             graphics.fill(6, 30, font.width(count) + 16, 45, 0xe021180d.toInt())
             graphics.drawString(font, count, 11, 34, 0xffffdc98.toInt())
         }
@@ -1385,6 +1403,12 @@ class StationFocus(val station: StationInventory, val view: StationView) : Scree
         val clock = (now % 10000).toDouble() + partial
         val rim = if (station is Mortar) project(8.0, 5.6, 4.0) else project(8.0, 14.4, 2.0)
         val row = (rim.second.roundToInt() - 15).coerceAtLeast(22)
+        val feedback = RootAndRemedy.config.practiceFeedback.get()
+        if (feedback && station is Mortar && cue < 0 && now - station.motionAt in 0..14 &&
+            station.motionAt > station.judgmentAt && station.motionKey.isNotEmpty()) {
+            caption(graphics, Component.translatable("work.rootandremedy.${station.motionKey}"), row, red)
+            return
+        }
         val challenge = when {
             station is Mortar && !station[0].isEmpty -> {
                 val grind = station.grind
@@ -1470,8 +1494,11 @@ class StationFocus(val station: StationInventory, val view: StationView) : Scree
                         late -> "resume"
                         else -> station.stirStyle
                     }
-                    val message = Component.translatable("mix.rootandremedy.$action")
-                    val color = if (late || station.condition < 60) red else if (now < station.restUntil || station.condition < 90) gold else mint
+                    val lap = feedback && now - station.motionAt in 0..9 && station.motionKey.isNotEmpty() &&
+                        station.motionAt >= station.stirFrom && (station.motionKey != "smooth_lap" || now >= station.restUntil)
+                    val message = if (lap) Component.translatable("work.rootandremedy.${station.motionKey}")
+                        else Component.translatable("mix.rootandremedy.$action")
+                    val color = if (late || station.condition < 60 || (lap && station.motionKey != "smooth_lap")) red else if (now < station.restUntil || station.condition < 90) gold else mint
                     if (RootAndRemedy.config.showQualityLimit.get() && station.qualityLimit < Quality.MASTERWORK.ordinal) {
                         message.append(Component.translatable("mix.rootandremedy.limit",
                             Component.translatable("quality.rootandremedy.${station.qualityLimit}")).withStyle(ChatFormatting.GOLD))
@@ -1499,9 +1526,9 @@ class StationFocus(val station: StationInventory, val view: StationView) : Scree
                 }
             }
             station is Alembic && station.active && station.target > 0 -> {
-                cooling(graphics, station)
+                if (station.reagent == null) cooling(graphics, station)
                 val window = station.tolerance.toFloat()
-                val lead = station.target - station.time(now, partial)
+                val lead = (station.target - station.time(now, partial)).let { if (station.reagent == null) it else it.coerceAtLeast(0f) }
                 if (abs(lead) <= window) {
                     val scale = PairedStation.scale(station.blockState).toDouble()
                     val (vx, vy) = project(8.0 + 1.7 * scale, 10.4 * scale, 8.0 + 6.4 * scale)
@@ -1515,6 +1542,11 @@ class StationFocus(val station: StationInventory, val view: StationView) : Scree
                     lead < -window -> "cut_late"
                     station.collecting -> "cut_end"
                     else -> "cut_start"
+                }
+                if (feedback && now - station.motionAt in 0..14 && station.motionKey.isNotEmpty() && lead > window) {
+                    caption(graphics, Component.translatable("work.rootandremedy.${station.motionKey}"), 35,
+                        if (station.motionKey == "clean_cut") mint else red)
+                    return
                 }
                 caption(graphics, Component.translatable("work.rootandremedy.$prompt"), 35,
                     if (lead < -window) red else if (lead > window) gold else mint)
@@ -1571,7 +1603,7 @@ class StationFocus(val station: StationInventory, val view: StationView) : Scree
             cue >= 0 -> caption(graphics, Component.translatable("work.rootandremedy.miss"), row, red)
             now - station.judgmentAt in 0..7 && (station !is Mortar || station.lastStroke <= station.judgmentAt) -> {
                 val success = station.hitCue
-                val result = if (success) "hit" else "miss"
+                val result = if (success) "hit" else if (feedback) station.cueReason else "miss"
                 caption(graphics, Component.translatable("work.rootandremedy.$result"), row, if (success) mint else red)
             }
             station is Mortar && !hand.dragging && station.grind.turns > 0 && station.grind.turns % station.strokesPerStage == 0 ->

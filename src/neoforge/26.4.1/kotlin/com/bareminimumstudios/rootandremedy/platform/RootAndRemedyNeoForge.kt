@@ -1,5 +1,7 @@
 package com.bareminimumstudios.rootandremedy.platform
 
+import com.bareminimumstudios.rootandremedy.station.Reagent
+import net.minecraft.world.item.Items
 import com.bareminimumstudios.rootandremedy.itemProperties
 import com.bareminimumstudios.rootandremedy.MOD_ID
 import com.bareminimumstudios.rootandremedy.RemedyCommands
@@ -78,6 +80,7 @@ class RootAndRemedyNeoForge(bus: IEventBus, container: ModContainer) {
         effects.register(bus)
         items.register("tea_leaf", Supplier { Item(itemProperties("tea_leaf")) })
         TeaBlend.ingredients.forEach { name -> items.register(name, Supplier { Item(itemProperties(name)) }) }
+        Reagent.entries.forEach { reagent -> items.register(reagent.id, Supplier { Item(itemProperties(reagent.id).stacksTo(16).craftRemainder(Items.GLASS_BOTTLE)) }) }
         Medicine.kinds.forEach { kind ->
             val display = blocks.register(kind, Supplier { RemedyDisplayBlock(kind) })
             items.register(kind, Supplier { Medicine(kind, display.get()) })
@@ -116,6 +119,7 @@ class RootAndRemedyNeoForge(bus: IEventBus, container: ModContainer) {
             if (event.tabKey == CreativeModeTabs.NATURAL_BLOCKS) {
                 if (!Herbs.usePartner("tea_leaf")) event.accept(Herbs.ingredient("tea_leaf"))
                 TeaBlend.ingredients.forEach { event.accept(Medicine.item(it)) }
+                Reagent.entries.forEach { event.accept(Medicine.item(it.id)) }
                 Herbs.species.filterNot(Herbs::usePartner).forEach { event.accept(Herbs.block(it)) }
             }
         }

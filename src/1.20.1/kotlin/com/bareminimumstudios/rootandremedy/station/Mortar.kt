@@ -1,0 +1,166 @@
+package com.bareminimumstudios.rootandremedy.station
+
+import com.bareminimumstudios.rootandremedy.RootAndRemedy
+import com.bareminimumstudios.rootandremedy.apothecary.Consistency
+import com.bareminimumstudios.rootandremedy.apothecary.Grinding
+import com.bareminimumstudios.rootandremedy.apothecary.GroundHerb
+import com.bareminimumstudios.rootandremedy.apothecary.Medicine
+import com.bareminimumstudios.rootandremedy.apothecary.RemedyComponents
+import com.bareminimumstudios.rootandremedy.legacy.*
+import java.util.UUID
+import net.minecraft.core.BlockPos
+import net.minecraft.nbt.CompoundTag
+import net.minecraft.network.chat.Component
+import net.minecraft.server.level.ServerLevel
+import net.minecraft.server.level.ServerPlayer
+import net.minecraft.sounds.SoundEvents
+import net.minecraft.world.entity.player.Player
+import net.minecraft.world.item.ItemStack
+import net.minecraft.world.item.Items
+import net.minecraft.world.level.block.state.BlockState
+import net.minecraft.world.phys.BlockHitResult
+
+class Mortar(pos: BlockPos, state: BlockState) : StationInventory(PreparationStations.mortar, pos, state, 1) {
+    companion object {
+        // Original kit units. The bowl, tool, ingredient and camera share this scale.
+        const val SCALE = 0.65
+    }
+
+    var grind = Grinding()
+        private set
+    var previousSector = -1
+        private set
+    var lastStroke = -1L
+        private set
+    private var owner: UUID? = null
+    var strokesPerStage = 3
+        private set
+
+    private fun preserveGrind() {
+        if (grind.turns < strokesPerStage || items[0].isEmpty) return
+        val (index, accuracy) = grind.grade(strokesPerStage)
+        val crushed = when (items[0].item) {
+            Items.SUNFLOWER -> "crushed_sunflower"
+            Items.PUMPKIN_SEEDS -> "crushed_seeds"
+            else -> null
+        }
+        if (crushed != null && grind.turns >= strokesPerStage && !items[0].has(RemedyComponents.dried)) {
+            items[0] = ItemStack(Medicine.item(crushed))
+        } else items[0].set(RemedyComponents.ground, GroundHerb(Consistency.entries[index], accuracy))
+    }
+
+    override fun use(level: ServerLevel, player: Player, hit: BlockHitResult) {
+        handle(level, player, player.isShiftKeyDown)
+    }
+
+    fun handle(level: ServerLevel, player: Player, takeOnly: Boolean) {
+        if (takeOnly && items[0].isEmpty) return
+        val held = player.mainHandItem
+        val now = level.gameTime
+        if (items[0].isEmpty) {
+            val strokes = IngredientProperties.find(held)?.strokes ?: 0
+            if (strokes == 0) {
+                player.displayClientMessage(Component.translatable("mortar.rootandremedy.input"), true)
+                return
+            }
+            path.reset()
+            cue = -1L
+            items[0] = held.split(1)
+            sound(level, SoundEvents.GRASS_PLACE, 0.4f, 1.1f)
+            owner = player.uuid
+            grind = Grinding()
+            strokesPerStage = strokes
+            lastStroke = now
+            player.displayClientMessage(Component.translatable("mortar.rootandremedy.begin", strokes), true)
+        } else if (owner != player.uuid && now - lastStroke in 0L until RootAndRemedy.config.mortarReservationSeconds.get() * 20L) {
+            player.displayClientMessage(Component.translatable("station.rootandremedy.busy"), true)
+            return
+        } else if (takeOnly) {
+            expireCue(level, ::miss)
+            if (cue >= 0) {
+                player.displayClientMessage(Component.translatable("work.rootandremedy.press_herbs"), true)
+                return
+            }
+            preserveGrind()
+            take(0, player)
+            sound(level, SoundEvents.BUNDLE_INSERT, 0.45f, 1.18f)
+            grind = Grinding()
+            owner = null
+            lastStroke = -1L
+        } else {
+            player.displayClientMessage(Component.translatable("work.rootandremedy.grind"), true)
+            return
+        }
+        publish(level, player)
+    }
+
+    override fun tick(level: ServerLevel) {
+        if (cue >= 0) expireCue(level, ::miss)
+    }
+
+    override fun steady() {
+        grind = grind.copy(error = (grind.error - RootAndRemedy.config.grindRecovery.get()).coerceAtLeast(0))
+    }
+
+    private fun miss() {
+        grind = grind.copy(error = (grind.error + RootAndRemedy.config.pressPenalty.get()).coerceAtMost(100))
+    }
+
+    override fun moveTool(player: ServerPlayer, x: Double, z: Double, action: Int) {
+        val level = player.serverLevel()
+        val now = level.gameTime
+        if (items[0].isEmpty || owner != player.uuid && now - lastStroke in 0L until RootAndRemedy.config.mortarReservationSeconds.get() * 20L) return
+        if (action !in ToolPayload.START..ToolPayload.MOVE) return
+        val pressing = cue >= 0
+        if (pressing && owner == player.uuid) checkAim(level, player, x, z, ::miss)
+        else if (cue >= 0) advanceCue(level, player, false, ::miss)
+        // Let the last hold resolve, then lock Fine even if the mouse keeps moving.
+        if (grind.finished(strokesPerStage)) return
+        val next = path.grind(grind, now, lastStroke, x, z, action == ToolPayload.START, pressing)
+        if (next == grind) {
+            if (!pressing && path.jumped && now - motionAt > 15 && RootAndRemedy.config.practiceFeedback.get()) {
+                motion(level, "fast")
+                publish(level, player)
+            }
+            return
+        }
+        if (next.error > grind.error) motion(level, "reverse")
+        owner = player.uuid
+        grind = next
+        lastStroke = now
+        val every = RootAndRemedy.config.mortarPressEvery.get()
+        val due = every > 0 && (grind.turns % (strokesPerStage * every) == 0 || grind.finished(strokesPerStage))
+        advanceCue(level, player, due, ::miss)
+        val stage = grind.grade(strokesPerStage).first
+        sound(level, SoundEvents.TUFF_HIT, 0.58f, 0.8f + stage * 0.12f)
+        if (grind.turns % strokesPerStage == 0) sound(level, SoundEvents.GRINDSTONE_USE, 0.22f, 1.36f + stage * 0.14f)
+        publish(level, player)
+    }
+
+    override fun drop(level: ServerLevel) {
+        if (cue >= 0) miss()
+        preserveGrind()
+        super.drop(level)
+    }
+
+    override fun saveAdditional(tag: CompoundTag) {
+        super.saveAdditional(tag)
+        owner?.let { tag.putUUID("owner", it) }
+        tag.putInt("strokes", strokesPerStage)
+        tag.putInt("turns", grind.turns)
+        tag.putInt("error", grind.error)
+        tag.putInt("sector", grind.sector)
+        tag.putInt("direction", grind.direction)
+        tag.putLong("lastStroke", lastStroke)
+    }
+
+    override fun load(tag: CompoundTag) {
+        super.load(tag)
+        owner = if (tag.hasUUID("owner")) tag.getUUID("owner") else null
+        strokesPerStage = tag.getInt("strokes").coerceIn(2, 12)
+        if (lastStroke != tag.getLong("lastStroke")) previousSector = grind.sector
+        grind = Grinding(tag.getInt("turns").coerceIn(0, 64), tag.getInt("error").coerceIn(0, 100),
+            tag.getInt("sector").coerceIn(-1, 7), tag.getInt("direction").coerceIn(-1, 1))
+        lastStroke = tag.getLong("lastStroke")
+    }
+}

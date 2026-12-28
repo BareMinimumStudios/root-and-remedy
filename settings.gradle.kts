@@ -18,3 +18,7 @@ rootProject.name = "RootAndRemedy"
 dependencyResolutionManagement {
     versionCatalogs.create("libs") { from(files("libraries.toml")) }
 }
+
+if (providers.gradleProperty("minecraftTarget").orNull == "1.20.1") {
+    rootProject.buildFileName = "legacy.gradle.kts"
+}

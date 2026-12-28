@@ -64,7 +64,10 @@ object RemedyComponents {
     val secondary = persistent(ResourceLocation.CODEC)
     val infusion = persistent(Codec.INT)
 
+    val maker = persistent(Codec.string(1, 64))
+
     val types = mapOf(
+        "maker" to maker,
         "servings" to servings,
         "secondary" to secondary,
         "infusion" to infusion,

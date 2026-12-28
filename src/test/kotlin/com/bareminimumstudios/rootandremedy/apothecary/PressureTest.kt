@@ -9,6 +9,22 @@ import kotlin.test.assertTrue
 
 class PressureTest {
     @Test
+    fun pressureAdviceTracksOnlyTheCurrentAttempt() {
+        val hand = SteadyHand()
+        val cue = 100L
+        val x = cos(Pressure.angle(cue)) * Pressure.radius(cue, true)
+        val z = sin(Pressure.angle(cue)) * Pressure.radius(cue, true)
+        assertEquals("late_hold", hand.failure(cue))
+        assertFalse(hand.sample(cue, cue + 1, true, x, z))
+        assertEquals("early_hold", hand.failure(cue))
+        assertFalse(hand.sample(cue, cue + 10, true, -x, -z))
+        assertEquals("aim", hand.failure(cue))
+        assertFalse(hand.sample(cue, cue + 11, true, x, z))
+        assertEquals("short_hold", hand.failure(cue))
+        assertEquals("late_hold", hand.failure(cue + 100))
+    }
+
+    @Test
     fun delayedAimSurvivesOneMissingSampleAtEveryRingPosition() {
         for (cue in 100L..227L) for (grinding in listOf(false, true)) {
             val radius = Pressure.radius(cue, grinding)

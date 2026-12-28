@@ -4,6 +4,12 @@
 
 **Vanilla brewing is completely disabled by default.** You can still fill water bottles. Use a kettle for drinks, a brewing cauldron for remedies and oils, and an alembic to finish tinctures. If your brewing stand still works after updating, check the server’s [brewing mode](#brewing-settings).
 
+## Reading tooltips
+
+Hold **Shift** over herbs for habitat examples and preparation tips. Check a remedy for its ingredients and cooldown, or an oil for compatible gear and conflicts. Enable `expandedTooltips` to keep details visible. Disable `layeredTooltips` for the simpler layout. Use `herbDetails` and `recipePreviews` to control those hints separately.
+
+Servers can enable `recordMaker` to sign new cauldron and alembic batches. Check the name with **Shift**. Different names keep otherwise identical items in separate stacks, so signatures are off by default.
+
 ## Finding the workstations
 
 Pick up stone to learn the mortar and pestle recipe, string for the drying rack, a cauldron for the brewing cauldron, a copper ingot for the alembic and honeycomb for the wooden hive. Collect copper or iron ingots for a kettle and bricks for the tea service. All appear in the vanilla recipe book.
@@ -150,7 +156,9 @@ The technique score measures the whole batch. A serious mistake can cap its grad
 
 Before adding the first ingredient, hover over an icon to preview it, then click to select the recipe. Press **R** to hide or reopen the book. Click the spyglass to search by name. Drag the spine to move the book. Scroll over the left page to browse recipes and the right page to read the steps. A regular book in hand still cycles recipes. An empty hand cycles available batch sizes. Levels 25, 50 and 75 unlock doubles, triples and quadruples when a loaded recipe supports them. A double batch needs two of every ingredient and more frequent stirring.
 
-By default the server reserves cauldron setup and bottling, each occupied rack hook, each kettle batch and each hive bottle for 30 seconds after the player's last successful action. Other hooks stay usable. Mortars use 10 seconds. Set `stationReservationSeconds` and `mortarReservationSeconds` independently from 0 to 300. Zero allows immediate sharing. Active cauldron and alembic work remains assigned to its brewer. Reservations survive saves and expire on server game time. They do not prevent breaking blocks. `toolSamplesPerTick` limits each player's server targeting checks to eight per tick by default. Active batches continue while the chunk is ticking. By default a missed final prompt leaves a minute to salvage the mixture. Changing an active recipe during a datapack reload spoils that batch. Finished doses keep their properties. The shared medicine cooldown defaults to 12 seconds of server time and survives reconnects.
+By default the server reserves cauldron setup and bottling, each occupied rack hook, each kettle batch and each hive bottle for 30 seconds after the player's last successful action. Other hooks stay usable. Mortars use 10 seconds. Set `stationReservationSeconds` and `mortarReservationSeconds` independently from 0 to 300. Zero allows immediate sharing. Active cauldron and alembic work remains assigned to its brewer. Reservations survive saves and expire on server game time. They do not prevent breaking blocks. `toolSamplesPerTick` limits each player's server targeting checks to eight per tick by default. Active batches continue while the chunk is ticking. By default a missed final prompt leaves a minute to salvage the mixture. Changing an active recipe during a datapack reload spoils that batch. Finished doses keep their properties.
+
+Medicines share a **12-second cooldown** that survives reconnects. Switching from a tonic to a tincture won't skip the wait. Coffee and kettle teas are exempt. Set `medicineCooldownSeconds` in the server config from 0 to 360 seconds. Zero disables the wait. Fractions work in steps of 0.05 seconds. Older settings convert automatically, so 135 ticks becomes 6.75 seconds.
 
 ### Reading the mixture
 
@@ -205,6 +213,22 @@ The first two recipes allow double batches. The later four each yield one dose. 
 
 ## Distilling tinctures
 
+### Film development
+
+Starting at mastery 1, keep a water bottle in your inventory and click the alembic with one ingredient. The still takes the water and returns an empty bottle. Open the valve at the first chime and collect with the bottle at the second. Each stage takes three seconds by default. Cooling is automatic. These crafting supplies have no drink effects, quality rolls or mastery rewards.
+
+| Use one | Collect | Exposure equivalent |
+| --- | --- | --- |
+| Nether wart | Netherwort Tincture | Awkward |
+| Glowstone dust | Luminous Tincture | Thick |
+| Redstone dust | Mineral Tincture | Mundane |
+
+With Exposure on 1.20.1 or 1.21.1, craft an exposed colour film roll with one of each tincture. You get three empty bottles back. With Create on Forge or NeoForge, feed each tincture to an Item Drain. Route the fluids to separate spouts in table order. Each normally supplies 250 mB. The original film recipe stays available and vanilla brewing stays disabled by default.
+
+Pack makers can toggle `netherwortTincture`, `luminousTincture` and `mineralTincture` individually. Change inputs through the `rootandremedy:distillation/<tincture_id>` item tags. Set `reagentMastery`, `reagentStageSeconds` and `reagentWindowTicks` to adjust the minimum level, stage length and how early the valve opens. On 1.20.1 and 1.21.1, toggle `exposureDeveloping` and `createTinctureDraining` separately. Reload recipes after changing compatibility settings.
+
+### Medicinal distillation
+
 At level 15, put a honey bottle or honey jar in the alembic. Open the valve with an empty hand when the first marker reaches green. Watch the receiver fill and use a glass bottle when the second marker reaches green. Both actions affect purity. Use the spirit in a tincture recipe, then run the unfinished infusion through the alembic. Tinctures earn XP on collection. Missing either cut can spoil the dose.
 
 Salves come straight from the cauldron. Hold use to apply them. Antidotes only consume a dose when they remove their target effect.
@@ -251,7 +275,7 @@ Use **Incendiary Arrow Coating** for arrows. The similarly named Incendiary Oil 
 | Melee weapons | Stormcaller | Calls lightning during a thunderstorm if the target has open sky above it. |
 | Melee weapons | Preservative, Rejuvenating | Preservative can prevent wear. Rejuvenating spends collected XP to repair a damaged weapon held in either hand. |
 | Tridents | Returning, Torrent | Returning brings a thrown trident back. Torrent launches you when you charge the trident in water or rain. |
-| Maces | Gravity | Adds damage to falling strikes. Standing attacks don’t spend a charge. |
+| Maces (axes on 1.20.1) | Gravity | Adds damage to falling strikes. Standing attacks don’t spend a charge. |
 
 Shared coatings last half as long on arrows by default. Check the tooltip for the level and remaining charges. See the [oil settings](datapacks.md#oil-settings) for pack adjustments.
 
@@ -314,7 +338,7 @@ See the [datapack guide](datapacks.md) for the ingredient rules, brewing stages,
 
 ## Finding preparations
 
-EMI, JEI and REI are optional. Open an item's information page for the server's recipe, stage timing and distillation cuts. Previews show Standard quality, or Refined for medicinal teas. The server still scores your actual batch. If a viewer caches the previous list after a datapack reload, reconnect or use `/rootandremedy recipes` for the current list.
+Recipe viewers are optional. JEI works on all three versions. EMI also works on 1.20.1 and 1.21.1, and REI on 1.21.1. Open an item's information page for the server's recipe, stage timing and distillation cuts. Previews show Standard quality, or Refined for medicinal teas. The server still scores your actual batch. If a viewer caches the previous list after a datapack reload, reconnect or use `/rootandremedy recipes` for the current list.
 
 ## Compatibility
 
@@ -363,20 +387,26 @@ To add restrictions, use the potion tag `rootandremedy:restricted_potions` and o
 
 Enable `restrictEnchantments` separately to remove Smite, Bane of Arthropods, Fire Aspect and Flame from random enchantment rolls. Edit `rootandremedy:restricted_enchantments` to change the list. Existing gear keeps its enchantments.
 
-## Minecraft 1.21.1 and 26.4.1
+## Minecraft 1.20.1
 
-Use Java 21 for Minecraft 1.21.1 or Java 25 for Minecraft 26.4.1. Install the matching jar and its dependencies on both client and server.
+Choose Fabric or Forge and Java 17. Fabric needs Fabric API and Fabric Language Kotlin. Forge needs Kotlin for Forge 4.13.0. Both require Fzzy Config 0.7.7 and Diegesis 1.0.0-beta.35 or compatible newer builds for 1.20.1. EMI and JEI are optional.
+
+Use a phantom membrane for Concussive and Repulsion Oil and a blaze rod for Gravity Oil. Apply Gravity Oil to an axe. Stoneguard and Trail Tea use scute. Use a separate world for this version. It stores item data in NBT and cannot load newer Minecraft saves.
+
+## Minecraft 1.20.1, 1.21.1 and 26.4.1
+
+Use Java 17 for Minecraft 1.20.1, Java 21 for Minecraft 1.21.1 or Java 25 for Minecraft 26.4.1. Install the matching jar and its dependencies on both client and server.
 
 | Loader | Required mods |
 | --- | --- |
 | Fabric | Fabric API, Fabric Language Kotlin, Fzzy Config, [Diegesis](https://modrinth.com/mod/diegesis-api) |
-| NeoForge | Kotlin for Forge, Fzzy Config, [Diegesis](https://modrinth.com/mod/diegesis-api) |
+| Forge (1.20.1) or NeoForge (1.21.1 and 26.4.1) | Kotlin for Forge, Fzzy Config, [Diegesis](https://modrinth.com/mod/diegesis-api) |
 
 Use `/rootandremedy mastery` to check your level and experience. Both loaders create `config/rootandremedy/config.json5`. The server's `masteryStep` controls the XP curve without resetting existing progress. Set `logStartupDetails` to `false` to silence the version message on the next launch.
 
 ## Build
 
-Use JDK 21 (1.21.1) or JDK 25 (26.4.1) and Python 3.11 or newer. The wrapper supplies Gradle.
+Build 1.20.1 with JDK 21 and a Java 17 toolchain. Use JDK 21 (1.21.1) or JDK 25 (26.4.1) and Python 3.11 or newer. The wrapper supplies Gradle.
 
 - Windows PowerShell — `.\scripts\build.ps1 -Clean`
 - Linux — `./scripts/build.sh clean`
@@ -385,7 +415,7 @@ The scripts build both loaders, check the final jars and stage them with release
 
 ## Development
 
-Build scripts default to 1.21.1. Use `./scripts/build.ps1 -Minecraft 26.4.1` on Windows or `MINECRAFT_TARGET=26.4.1 ./scripts/build.sh` on Linux for the newer target. Pass the same `-Minecraft` option to the publish script. CI verifies both targets before uploading the selected version.
+Build scripts default to 1.21.1. Use `./scripts/build.ps1 -Minecraft 1.20.1` on Windows or `MINECRAFT_TARGET=1.20.1 ./scripts/build.sh` on Linux for Fabric and Forge. Substitute `26.4.1` for the newest target. Pass the same `-Minecraft` option to the publish script. CI verifies all three targets before uploading the selected version.
 
 Import the Gradle project in IntelliJ. Cloche provides client and server runs for each loader. Each run uses its own directory under `run/`.
 
@@ -393,7 +423,7 @@ To test with Farmer’s Delight Refabricated, run `./gradlew runFabric1211Client
 
 Use `./gradlew check -PfarmersDelight=true` to verify the cooking recipe book and its four categories without launching Minecraft. The flag only affects development. Set `brewingMode` to `INTEGRATED` and restart to test Garden Antidote.
 
-Keep game-independent Kotlin in `src/main/kotlin` and shared Minecraft code in `src/loaderShared/kotlin`. Use `src/1.21.1/kotlin` for version-specific APIs and `src/{fabric,neoforge}/1.21.1/kotlin` for loader entrypoints. Dependency versions live in [libraries.toml](../libraries.toml).
+Keep game-independent Kotlin in `src/main/kotlin` and shared Minecraft code in `src/loaderShared/kotlin`. Use `src/1.21.1/kotlin` for version-specific APIs and `src/{fabric,neoforge}/1.21.1/kotlin` for loader entrypoints. The 1.20.1 build uses `legacy.gradle.kts` and overrides in `src/1.20.1`, `src/fabric/1.20.1` and `src/forge/1.20.1`. Dependency versions live in [libraries.toml](../libraries.toml).
 
 The manual **Prepare or publish** workflow defaults to preparation only. Before publishing, match `mod_version` in `gradle.properties` to a version heading in [CHANGELOG.md](../CHANGELOG.md). The workflow targets Modrinth `RMGkycyV` and CurseForge `1898798`. Configure the corresponding GitHub Actions secrets `MODRINTH_TOKEN` and `CURSEFORGE_TOKEN` for uploads. Both loaders build every time. Choose a single loader for a storefront retry. GitHub releases always include both.
 

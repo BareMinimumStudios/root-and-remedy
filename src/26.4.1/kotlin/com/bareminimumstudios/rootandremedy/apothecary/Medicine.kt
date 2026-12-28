@@ -63,6 +63,7 @@ class Medicine(val kind: String, block: RemedyDisplayBlock) : BlockItem(block, i
     }
 
     override fun appendHoverText(stack: ItemStack, context: TooltipContext, display: TooltipDisplay, lines: Consumer<Component>, flag: TooltipFlag) {
+        if (RootAndRemedy.config.layeredTooltips.get()) return
         lines.accept(Component.translatable("tooltip.rootandremedy.place_remedy").withStyle(ChatFormatting.GRAY))
         val batch = stack.get(RemedyComponents.batch) ?: return
         lines.accept(Component.translatable("tooltip.rootandremedy.quality",
@@ -150,7 +151,7 @@ class Medicine(val kind: String, block: RemedyDisplayBlock) : BlockItem(block, i
                 }
             }
         }
-        val cooldown = RootAndRemedy.config.medicineCooldown.get()
+        val cooldown = RootAndRemedy.config.cooldownTicks()
         if (cooldown > 0) {
             ApothecaryProgress.get(level.server).startCooldown(entity.uuid, level.gameTime, cooldown)
             showCooldown(entity, cooldown)
