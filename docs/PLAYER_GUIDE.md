@@ -415,7 +415,7 @@ The scripts build both loaders, check the final jars and stage them with release
 
 ## Development
 
-Build scripts default to 1.21.1. Use `./scripts/build.ps1 -Minecraft 1.20.1` on Windows or `MINECRAFT_TARGET=1.20.1 ./scripts/build.sh` on Linux for Fabric and Forge. Substitute `26.4.1` for the newest target. Pass the same `-Minecraft` option to the publish script. CI verifies all three targets before uploading the selected version.
+Build scripts default to 1.21.1. Use `./scripts/build.ps1 -Minecraft 1.20.1` on Windows or `MINECRAFT_TARGET=1.20.1 ./scripts/build.sh` on Linux for Fabric and Forge. Substitute `26.4.1` for the newest target. Pass the same `-Minecraft` option to the publish script. Pushes and pull requests check all three versions. The manual **Build and verify** workflow can check one version or all three. Each publishing run builds and verifies both loaders for the selected Minecraft version.
 
 Import the Gradle project in IntelliJ. Cloche provides client and server runs for each loader. Each run uses its own directory under `run/`.
 
@@ -426,6 +426,8 @@ Use `./gradlew check -PfarmersDelight=true` to verify the cooking recipe book an
 Keep game-independent Kotlin in `src/main/kotlin` and shared Minecraft code in `src/loaderShared/kotlin`. Use `src/1.21.1/kotlin` for version-specific APIs and `src/{fabric,neoforge}/1.21.1/kotlin` for loader entrypoints. The 1.20.1 build uses `legacy.gradle.kts` and overrides in `src/1.20.1`, `src/fabric/1.20.1` and `src/forge/1.20.1`. Dependency versions live in [libraries.toml](../libraries.toml).
 
 The manual **Prepare or publish** workflow defaults to preparation only. Before publishing, match `mod_version` in `gradle.properties` to a version heading in [CHANGELOG.md](../CHANGELOG.md). The workflow targets Modrinth `RMGkycyV` and CurseForge `1898798`. Configure the corresponding GitHub Actions secrets `MODRINTH_TOKEN` and `CURSEFORGE_TOKEN` for uploads. Both loaders build every time. Choose a single loader for a storefront retry. GitHub releases always include both.
+
+Start one run per Minecraft version. You can start all three back to back. For the same Minecraft version, preparation and publishing runs wait in a single queue across both loaders and all destinations. Check pending runs before retrying to avoid duplicate uploads.
 
 With GitHub CLI installed and signed in, `./scripts/publish.ps1` dispatches a preparation run on GitHub’s `main` branch. To publish, select `-Target modrinth`, `curseforge`, `github` or `all` and pass `-Upload`. The defaults are `-Channel release` and `-Loader all`.
 

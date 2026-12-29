@@ -1,4 +1,6 @@
 name: Prepare or publish
+run-name: ${{ inputs.target }} | ${{ inputs.minecraft }} | ${{ inputs.loader }} | ${{ inputs.channel }}
+
 on:
   workflow_dispatch:
     inputs:
@@ -30,13 +32,16 @@ on:
 permissions:
   contents: read
 
+# Both loaders and all destinations share one release queue per Minecraft version.
 concurrency:
-  group: root-and-remedy-publish
-  cancel-in-progress: false
+  group: root-and-remedy-publish-${{ inputs.minecraft }}
+  queue: max
 
 jobs:
   build:
     uses: ./.github/workflows/build.yml
+    with:
+      minecraft: ${{ inputs.minecraft }}
 
   publish:
     needs: build
