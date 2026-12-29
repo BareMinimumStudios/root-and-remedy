@@ -4,16 +4,6 @@ All notable changes are recorded here using [Keep a Changelog](https://keepachan
 
 ## [Unreleased]
 
-### Changed
-
-- Click a recipe to preview it. Use Pin to save or remove a bookmark and Select or Enter to choose a brew at a filled cauldron. The spyglass also finds recipes by ingredient.
-
-### Fixed
-
-- Restored the recipe information used to show garnishes and pouring animations when serving tea on Minecraft 26.4.1.
-- Corrected the floating book’s camera alignment on Minecraft 1.20.1 so its pages render in front of the player and respond to clicks.
-- Moving across icons no longer switches the page you are reading. The cauldron checkmark follows the server’s selection before the first ingredient goes in.
-
 ## [1.1.3] - 2026-12-28
 
 ### Added
@@ -30,11 +20,15 @@ All notable changes are recorded here using [Keep a Changelog](https://keepachan
 
 - Set the shared medicine cooldown in seconds with `medicineCooldownSeconds`. The default is 12 seconds. Existing tick values convert automatically and zero disables it.
 - Station books open automatically on the first visit to each station type per session. Press R to reopen. The drying rack keeps its existing behavior.
+- Click a recipe to preview it. Use Pin to save or remove a bookmark and Select or Enter to choose a brew at a filled cauldron. The spyglass also finds recipes by ingredient.
 - Pressure feedback distinguishes early aim, late arrivals, missing the mark and letting go too soon. The mortar flags reversals and abrupt jumps. The cauldron calls out rushed and late laps.
 - Server owners can control tooltip detail, signatures, station guidance, previews and feedback separately.
 
 ### Fixed
 
+- Restored the recipe information used to show garnishes and pouring animations when serving tea on Minecraft 26.4.1.
+- Corrected the floating book’s camera alignment on Minecraft 1.20.1 so its pages render in front of the player and respond to clicks.
+- Moving across icons no longer switches the page you are reading. The cauldron checkmark follows the server’s selection before the first ingredient goes in.
 - Oil application now distinguishes disabled oils, excluded or already coated equipment, incompatible weapons, unsupported arrows and enchantment conflicts.
 - Coffee shows when caffeine is disabled. Dried herbs explain their role in recipes instead of suggesting a strength bonus.
 
