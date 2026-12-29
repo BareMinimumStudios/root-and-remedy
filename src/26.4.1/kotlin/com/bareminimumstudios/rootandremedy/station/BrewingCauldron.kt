@@ -515,6 +515,7 @@ class BrewingCauldron(pos: BlockPos, state: BlockState) : StationInventory(Prepa
         putBoolean("pumped", pumped)
         putLong("fuelSync", level?.gameTime ?: 0L)
         putBoolean("filled", filled)
+        selection?.let { putString("recipe", it.toString()) }
         putInt("bottles", bottles)
         putInt("size", fill)
         putInt("color", color)
@@ -525,7 +526,6 @@ class BrewingCauldron(pos: BlockPos, state: BlockState) : StationInventory(Prepa
             val recipe = BrewRecipe.recipes[selection]
             val step = recipe?.additions?.getOrNull(brew.stage - 1)?.step
             if (step != null) {
-                putString("recipe", selection.toString())
                 putInt("qualityLimit", brew.ceiling.ordinal)
                 putInt("stage", brew.stage)
                 putInt("steps", recipe.additions.size)
@@ -597,6 +597,7 @@ class BrewingCauldron(pos: BlockPos, state: BlockState) : StationInventory(Prepa
             restUntil = tag.getLongOr("restUntil", 0L)
             stirOffset = tag.getIntOr("stirOffset", 0)
             revolutions = tag.getIntOr("revolutions", 0)
+            selection = tag.getStringOr("recipe", "").takeIf { it.isNotEmpty() }?.let(Identifier::tryParse)
             hasWater = tag.getBooleanOr("filled", false)
             bottles = tag.getIntOr("bottles", 0).coerceIn(0, 16)
             color = tag.getIntOr("color", 0)
@@ -615,7 +616,7 @@ class BrewingCauldron(pos: BlockPos, state: BlockState) : StationInventory(Prepa
                 stirFrom = tag.getLongOr("stirFrom", 0L)
                 stirDue = tag.getLongOr("due", 0L)
                 allowance = tag.getIntOr("allowance", 0)
-                Identifier.tryParse(tag.getStringOr("recipe", ""))?.let { id ->
+                selection?.let { id ->
                     stageTitle = Component.translatable("brew.rootandremedy.stage",
                         Medicine.name(id), brew.stage, tag.getIntOr("steps", 0))
                 }
@@ -629,7 +630,7 @@ class BrewingCauldron(pos: BlockPos, state: BlockState) : StationInventory(Prepa
         }
         if (tag.read("owner", UUIDUtil.CODEC).isEmpty) return reset()
         owner = tag.read("owner", UUIDUtil.CODEC).orElseThrow()
-        selection = Identifier.tryParse(tag.getStringOr("recipe", ""))
+        selection = tag.getStringOr("recipe", "").takeIf { it.isNotEmpty() }?.let(Identifier::tryParse)
         lastUse = tag.getLongOr("lastUse", 0L)
         lastStir = tag.getLongOr("lastStir", 0L)
         revolutions = tag.getIntOr("revolutions", 0)

@@ -511,6 +511,7 @@ class BrewingCauldron(pos: BlockPos, state: BlockState) : StationInventory(Prepa
         putBoolean("pumped", pumped)
         putLong("fuelSync", level?.gameTime ?: 0L)
         putBoolean("filled", filled)
+        selection?.let { putString("recipe", it.toString()) }
         putInt("bottles", bottles)
         putInt("size", fill)
         putInt("color", color)
@@ -521,7 +522,6 @@ class BrewingCauldron(pos: BlockPos, state: BlockState) : StationInventory(Prepa
             val recipe = BrewRecipe.recipes[selection]
             val step = recipe?.additions?.getOrNull(brew.stage - 1)?.step
             if (step != null) {
-                putString("recipe", selection.toString())
                 putInt("qualityLimit", brew.ceiling.ordinal)
                 putInt("stage", brew.stage)
                 putInt("steps", recipe.additions.size)
@@ -593,6 +593,7 @@ class BrewingCauldron(pos: BlockPos, state: BlockState) : StationInventory(Prepa
             restUntil = tag.getLong("restUntil")
             stirOffset = tag.getInt("stirOffset")
             revolutions = tag.getInt("revolutions")
+            selection = tag.getString("recipe").takeIf { it.isNotEmpty() }?.let(ResourceLocation::tryParse)
             hasWater = tag.getBoolean("filled")
             bottles = tag.getInt("bottles").coerceIn(0, 16)
             color = tag.getInt("color")
@@ -611,7 +612,7 @@ class BrewingCauldron(pos: BlockPos, state: BlockState) : StationInventory(Prepa
                 stirFrom = tag.getLong("stirFrom")
                 stirDue = tag.getLong("due")
                 allowance = tag.getInt("allowance")
-                ResourceLocation.tryParse(tag.getString("recipe"))?.let { id ->
+                selection?.let { id ->
                     stageTitle = Component.translatable("brew.rootandremedy.stage",
                         Medicine.name(id), brew.stage, tag.getInt("steps"))
                 }
@@ -625,7 +626,7 @@ class BrewingCauldron(pos: BlockPos, state: BlockState) : StationInventory(Prepa
         }
         if (!tag.hasUUID("owner")) return reset()
         owner = tag.getUUID("owner")
-        selection = ResourceLocation.tryParse(tag.getString("recipe"))
+        selection = tag.getString("recipe").takeIf { it.isNotEmpty() }?.let(ResourceLocation::tryParse)
         lastUse = tag.getLong("lastUse")
         lastStir = tag.getLong("lastStir")
         revolutions = tag.getInt("revolutions")

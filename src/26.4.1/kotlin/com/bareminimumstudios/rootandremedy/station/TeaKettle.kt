@@ -432,7 +432,7 @@ class TeaKettle(pos: BlockPos, state: BlockState) : StationInventory(Preparation
     override fun loadAdditional(tag: ValueInput) {
         super.loadAdditional(tag)
         claim.load(tag)
-        pourRecipe = Identifier.tryParse(tag.getStringOr("pourRecipe", "")).takeIf { tag.getInt("pourRecipe").isPresent }
+        pourRecipe = tag.getStringOr("pourRecipe", "").takeIf { it.isNotEmpty() }?.let(Identifier::tryParse)
         poured = tag.getIntOr("poured", 0).coerceIn(1, 3)
         open = tag.getBooleanOr("open", false)
         servings = tag.getIntOr("servings", 0).coerceIn(0, KettleIngredients.CAPACITY)

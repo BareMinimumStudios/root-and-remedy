@@ -234,7 +234,7 @@ class Serving(pos: BlockPos, state: BlockState) : StationInventory(PreparationSt
     override fun loadAdditional(tag: ValueInput) {
         super.loadAdditional(tag)
         placedAt = if (tag.getInt("placedAt").isPresent) tag.getLongOr("placedAt", 0L) else -100L
-        servedRecipe = Identifier.tryParse(tag.getStringOr("servedRecipe", "")).takeIf { tag.getInt("servedRecipe").isPresent }
+        servedRecipe = tag.getStringOr("servedRecipe", "").takeIf { it.isNotEmpty() }?.let(Identifier::tryParse)
         drink = tag.read("drink", ItemStack.OPTIONAL_CODEC).orElse(ItemStack.EMPTY).get(RemedyComponents.batch)
         val batch = drink
         servings = when {

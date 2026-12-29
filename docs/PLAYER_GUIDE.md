@@ -14,7 +14,7 @@ Servers can enable `recordMaker` to sign new cauldron and alembic batches. Check
 
 Pick up stone to learn the mortar and pestle recipe, string for the drying rack, a cauldron for the brewing cauldron, a copper ingot for the alembic and honeycomb for the wooden hive. Collect copper or iron ingots for a kettle and bricks for the tea service. All appear in the vanilla recipe book.
 
-Right-click a station to move into an overhead view of the placed block. A valid item in your hand goes in immediately. Select a hotbar slot by clicking it, scrolling or pressing a number key. Click the station to use that item, or drag it straight from the hotbar onto the station. Press **R** or click the book to browse recipes. Use the arrow keys or mouse wheel to change pages. In the filled cauldron, choose a recipe with **Enter** or the page button. The book shows unlocked brews and the next mastery level that adds recipes. Press **Esc** to leave. The world keeps running while you work. Set Minecraft’s **FOV Effects** to zero or enable `reducedStationMotion` to cut directly to a steady view. This keeps the framing still while roasting and pouring. Enable `contrastCues` for solid dark captions and white prompts. Both preferences are local to your client.
+Right-click a station to move into an overhead view of the placed block. A valid item in your hand goes in immediately. Select a hotbar slot by clicking it, scrolling or pressing a number key. Click the station to use that item, or drag it straight from the hotbar onto the station. Press **R** to browse recipes. Click an icon to read its page. At a filled cauldron, click **Select** or press **Enter** with the pointer over the book to choose a brew. Press **Esc** to leave a search, close the book, then leave the station. The world keeps running while you work. Set Minecraft’s **FOV Effects** to zero or enable `reducedStationMotion` to cut directly to a steady view. This keeps the framing still while roasting and pouring. Enable `contrastCues` for solid dark captions and white prompts. Both preferences are local to your client.
 
 ### Keyboard controls
 
@@ -154,7 +154,7 @@ Place the cauldron on two level, sturdy surfaces. One must be directly under the
 
 The technique score measures the whole batch. A serious mistake can cap its grade even with a high score. With natural stirring enabled, quick laps are fine in a gentle mixture. Quality drops to Crude or worse if the mixture stays more than 10 °C below target throughout the scored part of a stage. Watch chat for warnings about temperature, stirring and ingredient order. Shift-click with an empty hand to discard a batch.
 
-Before adding the first ingredient, hover over an icon to preview it, then click to select the recipe. Press **R** to hide or reopen the book. Click the spyglass to search by name. Drag the spine to move the book. Scroll over the left page to browse recipes and the right page to read the steps. A regular book in hand still cycles recipes. An empty hand cycles available batch sizes. Levels 25, 50 and 75 unlock doubles, triples and quadruples when a loaded recipe supports them. A double batch needs two of every ingredient and more frequent stirring.
+Before adding the first ingredient, click an icon to preview the recipe. Click **Select** on the right page to choose it. The checkmark shows the cauldron’s current recipe. **Water** means you need to fill the cauldron first. **Batch** means you need a smaller batch. Press **R** to hide or reopen the book. Click the spyglass to search by recipe or ingredient. Drag the spine to move the book. Scroll over the left page to browse recipes and the right page to read the steps. A regular book in hand still cycles recipes. An empty hand cycles available batch sizes. Levels 25, 50 and 75 unlock doubles, triples and quadruples when a loaded recipe supports them. A double batch needs two of every ingredient and more frequent stirring.
 
 By default the server reserves cauldron setup and bottling, each occupied rack hook, each kettle batch and each hive bottle for 30 seconds after the player's last successful action. Other hooks stay usable. Mortars use 10 seconds. Set `stationReservationSeconds` and `mortarReservationSeconds` independently from 0 to 300. Zero allows immediate sharing. Active cauldron and alembic work remains assigned to its brewer. Reservations survive saves and expire on server game time. They do not prevent breaking blocks. `toolSamplesPerTick` limits each player's server targeting checks to eight per tick by default. Active batches continue while the chunk is ticking. By default a missed final prompt leaves a minute to salvage the mixture. Changing an active recipe during a datapack reload spoils that batch. Finished doses keep their properties.
 
@@ -433,7 +433,7 @@ With GitHub CLI installed and signed in, `./scripts/publish.ps1` dispatches a pr
 
 ### Reading the floating book
 
-Hover to preview. Click an unlocked recipe to remember it for that station type. Reopening the station restores the bookmarked page. It never starts a batch or changes a shared station's recipe automatically. Bookmarks are local to the installation in `config/rootandremedy-bookmarks.properties`.
+Click an icon to preview a recipe. Moving across other icons leaves the page in place. Click **Pin** to open that page the next time you visit the same type of station. Click **Pin** again to remove the bookmark. Browsing and pinning leave the shared cauldron’s recipe alone. Bookmarks are local to the installation in `config/rootandremedy-bookmarks.properties`.
 
 A green underline means you have the recipe ingredients. On the right page green marks supplied ingredients and red marks missing ones. This check covers the ingredient list, not fuel, water or serving vessels. A cauldron needs the full batch quantity in one stack per step. A kettle accepts split stacks of the same leaf. A padlock shows the required mastery. Hover or click a locked entry to compare your level without replacing your bookmark.
 
@@ -441,7 +441,7 @@ A green underline means you have the recipe ingredients. On the right page green
 |---|---|---|
 | `bookAvailability` | true | Check cauldron and kettle ingredients against the server recipes |
 | `bookLocks` | true | Preview locked recipes. Disabling hides them and keeps mastery requirements in force |
-| `bookBookmarks` | true | Save and restore the last recipe clicked for each station type |
+| `bookBookmarks` | true | Show Pin and restore the pinned recipe for each station type |
 | `adaptRoasts` | true | Use medium roast for Rustic Delight cooking and dark roast for dark coffee |
 | `shareCoffee` | true | Accept qualifying coffee servings in matching partner recipes |
 | `shareGinger` | true | Allow common ginger in Ube's Delight recipes |

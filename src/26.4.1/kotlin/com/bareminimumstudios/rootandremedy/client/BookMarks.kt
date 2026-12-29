@@ -34,9 +34,10 @@ internal object BookMarks {
         return marks.getProperty(key(station))?.let(Identifier::tryParse)
     }
 
-    fun remember(station: StationInventory, id: Identifier) {
-        if (!RootAndRemedy.config.bookBookmarks.get() || read(station) == id) return
-        marks.setProperty(key(station), id.toString())
+    fun toggle(station: StationInventory, id: Identifier) {
+        if (!RootAndRemedy.config.bookBookmarks.get()) return
+        val key = key(station)
+        if (marks.getProperty(key) == id.toString()) marks.remove(key) else marks.setProperty(key, id.toString())
         try {
             Files.createDirectories(file.parent)
             val temp = Files.createTempFile(file.parent, "bookmarks", ".tmp")

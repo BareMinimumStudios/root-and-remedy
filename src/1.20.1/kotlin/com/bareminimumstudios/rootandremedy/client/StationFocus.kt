@@ -2,6 +2,8 @@ package com.bareminimumstudios.rootandremedy.client
 
 import com.bareminimumstudios.rootandremedy.RootAndRemedy
 import com.bareminimumstudios.rootandremedy.apothecary.BookLayout
+import com.bareminimumstudios.rootandremedy.apothecary.BookLayout.Choice
+import com.bareminimumstudios.rootandremedy.apothecary.BookLayout.Control
 import com.bareminimumstudios.rootandremedy.apothecary.Brewing
 import com.bareminimumstudios.rootandremedy.apothecary.KettlePour
 import com.bareminimumstudios.rootandremedy.apothecary.Pressure
@@ -308,6 +310,10 @@ class StationFocus(val station: StationInventory, val view: StationView) : Scree
     private fun toggleBook() {
         search = false
         firstFocus = false
+        movingBook = false
+        pointerX = -30
+        pointerY = -30
+        tip = null
         book = !book
         if (book) {
             bookTicks = 0
@@ -337,21 +343,38 @@ class StationFocus(val station: StationInventory, val view: StationView) : Scree
             val distillable = station is Alembic && it.lines.any { line ->
                 (line.contents as? TranslatableContents)?.key == "guide.rootandremedy.cuts"
             }
-            BookLayout.shows(name, it.id.path, distillable) && (locks || it.mastery <= lastLevel) && (query.isBlank() || it.stack.hoverName.string.contains(query,true))
+            BookLayout.shows(name, it.id.path, distillable) && (locks || it.mastery <= lastLevel) &&
+                (query.isBlank() || it.stack.hoverName.string.contains(query, true) ||
+                    it.inputs.any { input -> !input.isEmpty && input.hoverName.string.contains(query, true) })
         }.sortedBy { it.mastery }
         return cachedPages
     }
 
+    private fun clearSearch() {
+        val preview = pages.getOrNull(page)?.id
+        search = false
+        query = ""
+        page = pages.indexOfFirst { it.id == preview }.coerceAtLeast(0)
+    }
+
+    private fun choice(entry: GuidePage): Choice {
+        if (station !is BrewingCauldron || entry.mastery > GuidePayload.mastery) return Choice.READING
+        val selected = station.guideRecipe
+        return BookLayout.choice(station.filled, station.active || station.bottles > 0,
+            GuidePayload.available[entry.id] == -1,
+            selected != null && entry.id.path == "brew/${selected.namespace}/${selected.path}")
+    }
+
     private fun choose() {
         val entry = pages.getOrNull(page) ?: return
-        if (entry.mastery > GuidePayload.mastery) return
-        val id = entry.id
-        BookMarks.remember(station, id)
-        if (station is BrewingCauldron && !station.active && station.bottles == 0) {
-            val key = ResourceLocation.tryParse(id.path.removePrefix("brew/").replaceFirst('/', ':')) ?: return
-            view.sendAction("tool", ToolPayload(station.blockPos, 0, 0, ToolPayload.SELECT, key).data())
-        }
-        search = false
+        if (choice(entry) != Choice.SELECT) return
+        val key = ResourceLocation.tryParse(entry.id.path.removePrefix("brew/").replaceFirst('/', ':')) ?: return
+        view.sendAction("tool", ToolPayload(station.blockPos, 0, 0, ToolPayload.SELECT, key).data())
+    }
+
+    private fun togglePin() {
+        val entry = pages.getOrNull(page) ?: return
+        if (entry.mastery <= GuidePayload.mastery) BookMarks.toggle(station, entry.id)
     }
 
     private val folio by lazy { RecipeBookModel() }
@@ -409,6 +432,9 @@ class StationFocus(val station: StationInventory, val view: StationView) : Scree
     private fun turning(now: Long) = turnTime != 0L && now - turnTime < BookLayout.TURN_NS &&
         !RootAndRemedy.config.reducedStationMotion.get()
 
+    private fun bookReady(now: Long = System.nanoTime()) = bookScale > 0f &&
+        (steadyView || now - openedAt >= BookLayout.OPEN_NS) && !turning(now)
+
     private fun flip(delta: Int) {
         if (turning(System.nanoTime()) || pages.size <= 12) return
         prior = page
@@ -428,7 +454,10 @@ class StationFocus(val station: StationInventory, val view: StationView) : Scree
         val camera = game.gameRenderer.mainCamera
         val delta = point.subtract(camera.position)
         val view = Vector4f(delta.x.toFloat(), delta.y.toFloat(), delta.z.toFloat(), 1f)
-        view.rotate(Quaternionf(camera.rotation()).conjugate())
+        // 1.20.1 renders the level with pitch followed by yaw + 180, while Camera.rotation
+        // uses positive Z as forward. Use the inverse level transform for the book and its hit plane.
+        val orientation = Axis.YP.rotationDegrees(180f - camera.yRot).mul(Axis.XP.rotationDegrees(-camera.xRot))
+        view.rotate(Quaternionf(orientation).conjugate())
         val projection = RenderSystem.getProjectionMatrix()
         val depth = -view.z
         bookScale = 0f
@@ -449,14 +478,14 @@ class StationFocus(val station: StationInventory, val view: StationView) : Scree
         // Scaling the mesh and offset together preserves projection and page picking.
         val distanceScale = minOf(1f, 0.18f / depth)
         val bookUnit = size * distanceScale
-        val offset = Vector3f((spineX-width/2f)/pixels, (height/2f-spineY)/pixels, -depth).mul(distanceScale).rotate(camera.rotation())
+        val offset = Vector3f((spineX-width/2f)/pixels, (height/2f-spineY)/pixels, -depth).mul(distanceScale).rotate(orientation)
         val pos = station.blockPos
         pose.pushPose()
         pose.translate(camera.position.x + offset.x - pos.x, camera.position.y + offset.y - pos.y,
             camera.position.z + offset.z - pos.z)
-        pose.mulPose(camera.rotation())
+        pose.mulPose(orientation)
         pose.scale(bookUnit, bookUnit, bookUnit)
-        val open = if (steadyView) 1f else ((now-openedAt)/310_000_000f).coerceIn(0f,1f)
+        val open = if (steadyView) 1f else ((now-openedAt)/BookLayout.OPEN_NS.toFloat()).coerceIn(0f,1f)
         val angle = BookLayout.ANGLE * open * open * (3-2*open)
         folio.render(pose,buffers,light,angle)
         val list = pages
@@ -533,7 +562,6 @@ class StationFocus(val station: StationInventory, val view: StationView) : Scree
                     mask == -1 -> Component.translatable("book.rootandremedy.batch",entry.stack.hoverName)
                     else -> entry.stack.hoverName
                 }
-                if (page != i) { page = i; details = 0 }
             }
         }
         val total = maxOf(1,(list.size+11)/12)
@@ -560,16 +588,21 @@ class StationFocus(val station: StationInventory, val view: StationView) : Scree
         c.rect(68,1,7,19,0x9b3329)
         c.icon(ItemStack(Items.BOOK),13,9,12f)
         c.icon(ItemStack(Items.SPYGLASS),29,9,12f)
-        if (live && pointerY in 0..16 && x in 4..37) tip = Component.translatable(
-            if (x < 21) "book.rootandremedy.open" else "gui.recipebook.search_hint")
+        val hover = if (live) BookLayout.control(pointerX, pointerY) else null
+        when (hover) {
+            Control.INDEX -> tip = Component.translatable("book.rootandremedy.index")
+            Control.SEARCH -> tip = Component.translatable("book.rootandremedy.search")
+            Control.CLOSE -> tip = Component.translatable("book.rootandremedy.close")
+            else -> Unit
+        }
         if (entry == null) {
-            c.text("\u2014",45,54)
+            c.text(if (query.isEmpty()) "\u2014" else Component.translatable("book.rootandremedy.empty").string,45,54)
             return
         }
         c.icon(entry.stack,46,20,20f)
         if (live && x in 36..57 && pointerY in 10..31) tip = entry.stack.hoverName
         font.split(entry.stack.hoverName,76).take(2).forEachIndexed { i, line -> c.line(line,45,33+i*10) }
-        if (live && x in 23..66 && pointerY in 101..116 && station !is DryingRack &&
+        if (hover == Control.SELECT && station !is DryingRack &&
             RootAndRemedy.config.recipePreviews.get()) {
             pages.firstOrNull { it.mastery > GuidePayload.mastery }?.let {
                 tip = Component.translatable("tip.rootandremedy.next", it.mastery, it.stack.hoverName)
@@ -643,12 +676,39 @@ class StationFocus(val station: StationInventory, val view: StationView) : Scree
         if (live) details = start
         lines.drop(start).take(rows).forEachIndexed { i, line -> c.line(line,45,top+10*i) }
         if (lines.size > rows) {
-            c.text("\u25b2",11,106)
-            c.text("\u25bc",79,106)
+            c.text("\u25b2",9,106)
+            c.text("\u25bc",82,106)
         }
-        if (station is BrewingCauldron && !station.active && station.bottles==0)
-            c.text("\u2713",45,106,0x305625)
-        else c.text("Lv ${entry.mastery}",45,106,0x305625)
+        if (RootAndRemedy.config.bookBookmarks.get()) {
+            val pinned = BookMarks.read(station) == entry.id
+            c.rect(16,103,21,14, if (hover == Control.PIN) 0xd5ac58 else if (pinned) 0xb8ce96 else 0xe8d4a9)
+            c.text(Component.translatable("book.rootandremedy.pin").string,26,106)
+            if (hover == Control.PIN) tip = Component.translatable(
+                if (pinned) "book.rootandremedy.unpin_hint" else "book.rootandremedy.pin_hint")
+        }
+        val action = choice(entry)
+        if (action == Choice.READING) {
+            c.text("Lv ${entry.mastery}",56,106,0x305625)
+            return
+        }
+        val label = when (action) {
+            Choice.WATER -> Component.translatable("book.rootandremedy.water").string
+            Choice.BATCH -> Component.translatable("book.rootandremedy.size").string
+            Choice.SELECTED -> "\u2713"
+            else -> Component.translatable("book.rootandremedy.select").string
+        }
+        val enabled = action == Choice.SELECT || action == Choice.SELECTED
+        c.rect(38,103,37,14, if (enabled) 0xb8ce96 else 0xe8d4a9)
+        c.text(label,56,106,if (enabled) 0x305625 else 0x863d26)
+        if (hover == Control.SELECT) {
+            val hint = when (action) {
+                Choice.WATER -> Component.translatable("book.rootandremedy.water_hint")
+                Choice.BATCH -> Component.translatable("book.rootandremedy.batch",entry.stack.hoverName)
+                Choice.SELECTED -> Component.translatable("book.rootandremedy.selected")
+                else -> Component.translatable("book.rootandremedy.confirm")
+            }
+            tip = tip?.let { hint.append("\n").append(it) } ?: hint
+        }
     }
 
     private fun drawBook(g: GuiGraphics, mouseX: Int, mouseY: Int) {
@@ -772,8 +832,8 @@ class StationFocus(val station: StationInventory, val view: StationView) : Scree
     override fun keyPressed(key: Int, scan: Int, modifiers: Int): Boolean {
         if (book && search) {
             when (key) {
-                GLFW.GLFW_KEY_ESCAPE -> { search = false; query = "" }
-                GLFW.GLFW_KEY_ENTER -> search = false
+                GLFW.GLFW_KEY_ESCAPE -> clearSearch()
+                GLFW.GLFW_KEY_ENTER, GLFW.GLFW_KEY_KP_ENTER -> search = false
                 GLFW.GLFW_KEY_BACKSPACE -> { query = query.dropLast(1); page = 0; details = 0 }
             }
             return true
@@ -782,17 +842,19 @@ class StationFocus(val station: StationInventory, val view: StationView) : Scree
             toggleInventory()
             return true
         }
-        if (key == GLFW.GLFW_KEY_R) {
+        if (key == GLFW.GLFW_KEY_R || (book && key == GLFW.GLFW_KEY_ESCAPE)) {
             toggleBook()
             return true
         }
-        if (book && pointerX in 0..185 && pointerY in -12..131 && (key in GLFW.GLFW_KEY_RIGHT..GLFW.GLFW_KEY_UP || key == GLFW.GLFW_KEY_ENTER)) {
+        if (book && pointerX in -6..185 && pointerY in -12..131 &&
+            (key in GLFW.GLFW_KEY_RIGHT..GLFW.GLFW_KEY_UP || key == GLFW.GLFW_KEY_ENTER || key == GLFW.GLFW_KEY_KP_ENTER)) {
+            if (!bookReady()) return true
             when (key) {
                 GLFW.GLFW_KEY_UP -> details--
                 GLFW.GLFW_KEY_DOWN -> details++
                 GLFW.GLFW_KEY_LEFT -> flip(-1)
                 GLFW.GLFW_KEY_RIGHT -> flip(1)
-                GLFW.GLFW_KEY_ENTER -> choose()
+                GLFW.GLFW_KEY_ENTER, GLFW.GLFW_KEY_KP_ENTER -> choose()
                 else -> return super.keyPressed(key, scan, modifiers)
             }
             return true
@@ -829,7 +891,7 @@ class StationFocus(val station: StationInventory, val view: StationView) : Scree
     override fun mouseScrolled(x: Double, y: Double, vertical: Double): Boolean {
         if (inventoryArea(x,y) && inventoryOpen) return true
         if (locate(x,y)) {
-            if (vertical == 0.0 || turning(System.nanoTime())) return true
+            if (vertical == 0.0 || !bookReady()) return true
             val delta = if (vertical > 0) -1 else 1
             if (pointerX >= 90) details += delta else flip(delta)
             return true
@@ -857,27 +919,24 @@ class StationFocus(val station: StationInventory, val view: StationView) : Scree
         }
         inventoryOpen = false
         if (locate(x,y)) {
-            if (turning(System.nanoTime())) return true
-            if (dropping) return true
-            val u = pointerX
-            val v = pointerY
-            val tile = BookLayout.tile(u, v)
-            when {
-                v in 0..16 && u in 111..127 -> { search = !search; if (!search) query = "" }
-                v in 0..16 && u in 94..110 -> { search = false; query = ""; details = 0; page = 0 }
-                v in 0..20 && u in 156..168 -> toggleBook()
-                tile >= 0 -> {
-                    val i = spread * 12 + tile
-                    if (i in pages.indices) { page = i; details = 0; choose() }
+            if (button != 0 || dropping || !bookReady()) return true
+            val control = BookLayout.control(pointerX, pointerY)
+            if (control != Control.SEARCH) search = false
+            when (control) {
+                Control.INDEX -> { query = ""; details = 0; page = 0 }
+                Control.SEARCH -> if (search) clearSearch() else search = true
+                Control.CLOSE -> toggleBook()
+                Control.PREVIEW -> {
+                    val index = spread * 12 + BookLayout.tile(pointerX, pointerY)
+                    if (index in pages.indices && index != page) { page = index; details = 0 }
                 }
-                BookLayout.arrow(u, v) != 0 -> flip(BookLayout.arrow(u, v))
-                v in 102..118 && u in 95..175 -> when {
-                    u < 112 -> details--
-                    u > 158 -> details++
-                    else -> choose()
-                }
-                u in 126..147 && v in 12..31 -> choose()
-                else -> movingBook = true
+                Control.PREVIOUS -> flip(-1)
+                Control.NEXT -> flip(1)
+                Control.UP -> details--
+                Control.DOWN -> details++
+                Control.PIN -> togglePin()
+                Control.SELECT -> choose()
+                Control.DRAG -> movingBook = true
             }
             return true
         }

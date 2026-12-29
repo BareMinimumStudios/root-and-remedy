@@ -8,6 +8,7 @@ import kotlin.math.tan
 
 object BookLayout {
     const val ANGLE = 1.4625f
+    const val OPEN_NS = 310_000_000L
     const val TURN_NS = 360_000_000L
     fun lift(angle: Float) = (sin(angle) + 0.09f) * 15f
 
@@ -48,6 +49,34 @@ object BookLayout {
         x in 5..30 -> -1
         x in 58..84 -> 1
         else -> 0
+    }
+
+    enum class Control { INDEX, SEARCH, CLOSE, PREVIEW, PREVIOUS, NEXT, UP, DOWN, PIN, SELECT, DRAG }
+
+    // Only the two printed footer controls can change a bookmark or request a brew.
+    fun control(x: Int, y: Int): Control = when {
+        tile(x, y) >= 0 -> Control.PREVIEW
+        arrow(x, y) < 0 -> Control.PREVIOUS
+        arrow(x, y) > 0 -> Control.NEXT
+        y in 0..16 && x in 94..110 -> Control.INDEX
+        y in 0..16 && x in 111..125 -> Control.SEARCH
+        y in 0..20 && x in 158..166 -> Control.CLOSE
+        y !in 103..116 -> Control.DRAG
+        x in 93..104 -> Control.UP
+        x in 106..126 -> Control.PIN
+        x in 128..164 -> Control.SELECT
+        x in 166..177 -> Control.DOWN
+        else -> Control.DRAG
+    }
+
+    enum class Choice { SELECT, SELECTED, WATER, BATCH, READING }
+
+    fun choice(filled: Boolean, working: Boolean, tooLarge: Boolean, selected: Boolean): Choice = when {
+        working -> Choice.READING
+        !filled -> Choice.WATER
+        tooLarge -> Choice.BATCH
+        selected -> Choice.SELECTED
+        else -> Choice.SELECT
     }
 
     fun next(index: Int, size: Int, delta: Int): Int {

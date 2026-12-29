@@ -24,7 +24,9 @@ Pick **chamomile** in a meadow and bring home an **oxeye daisy**. Those two flow
 <img src="docs/images/book.webp" loading="lazy" decoding="async" alt="The cauldron book turns from beeswax instructions to recipes that unlock at higher mastery levels" width="736">
 </p>
 
-Right-click a station. **R** toggles its recipe book. Click a recipe, scroll either page and drag the spine to move the book. Red means you’re missing an ingredient.
+Right-click a station and press **R** to toggle the book. Click a recipe to read it. Scroll either page or drag the spine to move the book. A red line means you’re missing an ingredient.
+
+**Pin** saves a page for your next visit. At a filled cauldron, click **Select** to choose the brew. You can keep browsing while it cooks.
 
 Drag stacks straight to the station. Click the chest for your full inventory.
 
