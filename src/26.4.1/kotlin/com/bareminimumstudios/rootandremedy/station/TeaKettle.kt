@@ -31,6 +31,7 @@ import net.minecraft.world.entity.player.Player
 import net.minecraft.world.item.ItemStack
 import net.minecraft.world.item.Items
 import net.minecraft.world.item.alchemy.Potions
+import net.minecraft.world.level.Level
 import net.minecraft.world.level.block.state.BlockState
 import net.minecraft.world.level.block.state.properties.BlockStateProperties
 import net.minecraft.world.level.material.PushReaction
@@ -163,7 +164,9 @@ class TeaKettle(pos: BlockPos, state: BlockState) : StationInventory(Preparation
         reset()
     }
 
-    private fun fire(level: ServerLevel): Boolean {
+    internal val hasHeatSource get() = level?.let(::fire) == true
+
+    private fun fire(level: Level): Boolean {
         val below = level.getBlockState(blockPos.below())
         if (!below.`is`(heaters) && !below.`is`(farmStove)) return false
         return below.getOptionalValue(BlockStateProperties.LIT).orElse(true)
@@ -243,7 +246,7 @@ class TeaKettle(pos: BlockPos, state: BlockState) : StationInventory(Preparation
     }
 
     fun closeIdle(level: ServerLevel, player: ServerPlayer) {
-        if (!open || running || finished || roastTicks >= 0 || claim.busy(player, level.gameTime)) return
+        if (!open || running || finished || roastTicks >= 0 || reservedForOther(player, level.gameTime)) return
         lid(level)
         publish(level, player)
     }
@@ -271,17 +274,19 @@ class TeaKettle(pos: BlockPos, state: BlockState) : StationInventory(Preparation
                     it.grade(brewMastery, KettleInfusions.level(it), steep.progress(elapsed) - steep.ticks, KettleInfusions.window(it))
                 } ?: Quality.STANDARD
                 drink.set(RemedyComponents.batch, Batch(blend ?: return, quality, steep.accuracy(elapsed), color))
-                pourRecipe = blend
                 val wholeBatch = pitcher || TeaBlend.teapot(held)
-                poured = if (wholeBatch) servings else 1
-                if (wholeBatch) drink.set(RemedyComponents.servings, poured)
+                val amount = if (wholeBatch) servings else 1
+                if (wholeBatch) drink.set(RemedyComponents.servings, amount)
+                if (!player.canReceive(drink, 1)) return
+                pourRecipe = blend
+                poured = amount
                 startPour(now, color, drink)
                 exchange(player, drink)
                 servings -= poured
                 if (servings == 0) reset()
             }
             roastTicks >= 0 -> {
-                take(0, player)
+                if (!take(0, player)) return
                 reset()
                 sound(level, SoundEvents.BUNDLE_REMOVE_ONE, 0.6f, 1.05f)
             }
@@ -304,15 +309,26 @@ class TeaKettle(pos: BlockPos, state: BlockState) : StationInventory(Preparation
             held.isEmpty -> {
                 if (open && blend != null) {
                     if (!heated || incomplete != null) return
+                    val extra = items[2]
+                    if (!player.isCreative) {
+                        val container = when {
+                            extra.`is`(Items.MILK_BUCKET) -> Items.BUCKET
+                            Medicine.isHoney(extra) -> Items.GLASS_BOTTLE
+                            else -> null
+                        }
+                        if (container != null && !player.canReceive(ItemStack(container, servings))) return
+                    }
                     start(level, player)
                 }
                 lid(level)
             }
             servings == 0 && (held.`is`(Items.WATER_BUCKET) ||
-                held.`is`(Items.POTION) && held.get(DataComponents.POTION_CONTENTS)?.`is`(Potions.WATER) == true) -> {
+                held.isWaterBottle()) -> {
+                val water = KettleIngredients.servings(held.`is`(Items.WATER_BUCKET))
+                val container = if (water == KettleIngredients.CAPACITY) Items.BUCKET else Items.GLASS_BOTTLE
+                if (!player.isCreative && !exchange(player, ItemStack(container))) return
                 if (!open) lid(level)
-                servings = KettleIngredients.servings(held.`is`(Items.WATER_BUCKET))
-                if (!player.isCreative) exchange(player, ItemStack(if (servings == KettleIngredients.CAPACITY) Items.BUCKET else Items.GLASS_BOTTLE))
+                servings = water
                 waterAt = now
                 sound(level, SoundEvents.BUCKET_EMPTY, 0.48f, 1.15f)
             }
@@ -461,3 +477,6 @@ class TeaKettle(pos: BlockPos, state: BlockState) : StationInventory(Preparation
         private val flavors = TagKey.create(Registries.ITEM, remedyId("tea_flavors"))
     }
 }
+
+internal fun ItemStack.isWaterBottle() = `is`(Items.POTION) && get(DataComponents.POTION_CONTENTS)?.`is`(Potions.WATER) == true
+internal fun ItemStack.emptyVessel() = !has(RemedyComponents.batch)

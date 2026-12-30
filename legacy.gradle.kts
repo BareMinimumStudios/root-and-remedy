@@ -59,6 +59,8 @@ cloche {
             modImplementation("maven.modrinth:fzzy-config:JHYH0fYB")
             modImplementation("maven.modrinth:diegesis-api:GSUWDjJn")
             modCompileOnly("maven.modrinth:emi:YbXDHf8W")
+            modCompileOnly("maven.modrinth:jade:ahavHbAT")
+            compileOnly("net.peanuuutz.tomlkt:tomlkt-jvm:0.3.7") { isTransitive = false }
             modCompileOnly("maven.modrinth:jei:XgC44Ayp")
             compileOnly(libs.mixinextras)
         }
@@ -76,6 +78,7 @@ cloche {
                 adapter.set("kotlin")
                 value.set("com.bareminimumstudios.rootandremedy.platform.RootAndRemedyFabricClient")
             }
+            entrypoint("jade") { value.set("com.bareminimumstudios.rootandremedy.compat.RemedyJadePlugin") }
             entrypoint("main") {
                 adapter.set("kotlin")
                 value.set("com.bareminimumstudios.rootandremedy.platform.RootAndRemedyFabric")
@@ -94,6 +97,8 @@ cloche {
             modRuntimeOnly("io.github.llamalad7:mixinextras-forge:0.5.3")
             modImplementation("maven.modrinth:diegesis-api:VMJX3d63")
             modCompileOnly("maven.modrinth:emi:Axuu9I9R")
+            modCompileOnly("maven.modrinth:jade:Fsg63VLw")
+            compileOnly("net.peanuuutz.tomlkt:tomlkt-jvm:0.3.7") { isTransitive = false }
             modCompileOnly("maven.modrinth:jei:8v3RFqan")
             compileOnly(libs.mixinextras)
         }
@@ -129,7 +134,7 @@ val legacyShared = tasks.register<Sync>("legacyShared") {
         "client/WorkshopHud.kt", "compat/viewer/RemedyEmiPlugin.kt", "compat/viewer/RemedyJeiPlugin.kt",
         "mixin/BrewingGuideMixin.kt", "mixin/CoatingHitMixin.kt", "mixin/CoffeeIngredientMixin.kt",
         "mixin/CoffeeMixins.kt", "mixin/KettleSmokeMixin.kt", "mixin/PreparedModelMixin.kt",
-        "mixin/TeaLayerMixin.kt", "RemedyCommands.kt", "RemedyConfig.kt",
+        "mixin/StationRecipientsMixin.kt", "mixin/TeaLayerMixin.kt", "RemedyCommands.kt", "RemedyConfig.kt",
         "station/BeeColony.kt", "station/BeeSettlement.kt", "station/CupBlock.kt",
         "station/FlightLane.kt", "station/Reagent.kt", "station/RemedyStations.kt",
         "station/StationClaim.kt",
@@ -145,11 +150,11 @@ val legacyShared = tasks.register<Sync>("legacyShared") {
 kotlin {
     jvmToolchain(javaVersion)
     sourceSets.named("fabric$targetSuffix") {
-        kotlin.srcDirs(legacyShared, "src/fabric/$minecraftTarget/kotlin", "src/$minecraftTarget/kotlin")
+        kotlin.srcDirs(legacyShared, "src/stationShared/kotlin", "src/fabric/$minecraftTarget/kotlin", "src/$minecraftTarget/kotlin")
 
     }
     sourceSets.named("forge$targetSuffix") {
-        kotlin.srcDirs(legacyShared, "src/forge/$minecraftTarget/kotlin", "src/$minecraftTarget/kotlin")
+        kotlin.srcDirs(legacyShared, "src/stationShared/kotlin", "src/forge/$minecraftTarget/kotlin", "src/$minecraftTarget/kotlin")
 
     }
     @OptIn(ExperimentalBuildToolsApi::class, ExperimentalKotlinGradlePluginApi::class)
@@ -157,7 +162,7 @@ kotlin {
     coreLibrariesVersion = libs.versions.kotlin.get()
 }
 tasks.withType<GenerateStubApi>().configureEach {
-    outputDirectory.set(layout.buildDirectory.dir("generated/$name"))
+    outputDirectory.set(layout.buildDirectory.dir("generated/$targetSuffix/$name"))
 }
 dependencies {
     testImplementation(kotlin("test-junit5", "2.2.20"))

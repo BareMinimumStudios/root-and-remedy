@@ -71,6 +71,7 @@ class Alembic(pos: BlockPos, state: BlockState) : StationInventory(PreparationSt
     }
 
     private var opened = 0
+    internal val cutTicksLeft get() = cuts()?.let { ((if (collecting) it.end else it.start) - elapsed).coerceAtLeast(0) }
     val collecting get() = opened > 0
     internal override fun reservedForOther(player: Player, now: Long) = active && owner != player.uuid
     val active get() = owner != null
@@ -122,6 +123,7 @@ class Alembic(pos: BlockPos, state: BlockState) : StationInventory(PreparationSt
                     return
                 }
                 if (!player.isCreative) {
+                    if (water.count > 1 && !player.canReceive(ItemStack(Items.GLASS_BOTTLE), 1)) return
                     water.shrink(1)
                     held.shrink(1)
                     player.inventory.placeItemBackInInventory(ItemStack(Items.GLASS_BOTTLE))
@@ -138,11 +140,12 @@ class Alembic(pos: BlockPos, state: BlockState) : StationInventory(PreparationSt
                 player.displayClientMessage(Component.translatable("alembic.rootandremedy.input"), true)
                 return
             }
-            val required = recipe?.mastery ?: 15
+            val required = recipe?.mastery ?: RootAndRemedy.config.spiritMastery.get()
             if (progress.level(player.uuid) < required) {
                 player.displayClientMessage(Component.translatable("alembic.rootandremedy.level", required), true)
                 return
             }
+            if (!player.isCreative && !player.canReceive(ItemStack(Items.GLASS_BOTTLE), 1)) return
             items[0] = held.copyWithCount(1)
             if (!player.isCreative) {
                 held.shrink(1)
@@ -175,6 +178,7 @@ class Alembic(pos: BlockPos, state: BlockState) : StationInventory(PreparationSt
         if (!collecting || !held.`is`(Items.GLASS_BOTTLE)) return
         if (simple != null) {
             val output = ItemStack(Medicine.item(simple.id))
+            if (!player.canReceive(output, 1)) return
             startPour(level.gameTime, simple.color, output)
             if (!player.isCreative) held.shrink(1)
             player.inventory.placeItemBackInInventory(output)
@@ -190,7 +194,6 @@ class Alembic(pos: BlockPos, state: BlockState) : StationInventory(PreparationSt
         var xp = 0
         if (result.quality != Quality.RUINED) {
             val output = if (recipe != null && source != null) {
-                if (!player.isCreative) xp = progress.finish(player.uuid, source.recipe, recipe.mastery, recipe.difficulty, result.quality)
                 recipe.bottle(source.recipe, result, true)
             } else {
                 ItemStack(Medicine.item("spirit")).apply {
@@ -199,6 +202,10 @@ class Alembic(pos: BlockPos, state: BlockState) : StationInventory(PreparationSt
             }
             if (RootAndRemedy.config.recordMaker.get() && output.has(RemedyComponents.batch)) {
                 output.set(RemedyComponents.maker, player.name.string.take(64))
+            }
+            if (!player.canReceive(output, 1)) return
+            if (recipe != null && source != null && !player.isCreative) {
+                xp = progress.finish(player.uuid, source.recipe, recipe.mastery, recipe.difficulty, result.quality)
             }
             startPour(level.gameTime, output.get(RemedyComponents.batch)?.color ?: color, output)
             if (!player.isCreative) held.shrink(1)

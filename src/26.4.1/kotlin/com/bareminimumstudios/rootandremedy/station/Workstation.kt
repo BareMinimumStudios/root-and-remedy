@@ -7,7 +7,6 @@ import net.minecraft.world.level.storage.ValueInput
 import com.bareminimumstudios.rootandremedy.RootAndRemedy
 import com.bareminimumstudios.rootandremedy.apothecary.Pressure
 import com.bareminimumstudios.rootandremedy.apothecary.SteadyHand
-import com.bareminimumstudios.rootandremedy.apothecary.ToolPath
 import net.minecraft.core.BlockPos
 import net.minecraft.core.HolderGetter
 import net.minecraft.core.NonNullList
@@ -144,7 +143,6 @@ abstract class StationInventory(
         }
     }
 
-    protected val path = ToolPath()
     var cue = -1L
         protected set
 
@@ -168,6 +166,10 @@ abstract class StationInventory(
 
     val pressureGrace get() = RootAndRemedy.config.pressureGrace.get()
     private var hold: SteadyHand? = null
+
+    protected fun releaseGrip() {
+        hold = null
+    }
 
     protected fun checkAim(level: ServerLevel, player: Player, x: Double, z: Double, miss: () -> Unit) {
         if (cue < 0) return
@@ -252,13 +254,18 @@ abstract class StationInventory(
         level.sendBlockUpdated(blockPos, blockState, blockState, Block.UPDATE_CLIENTS)
     }
 
-    protected fun take(index: Int, player: Player) {
+    protected fun take(index: Int, player: Player): Boolean {
+        if (!player.canReceive(items[index])) return false
         val item = items.set(index, ItemStack.EMPTY)
         if (!item.isEmpty) player.inventory.placeItemBackInInventory(item, Prediction.SERVER_ONLY)
+        return true
     }
 
     override fun preRemoveSideEffects(pos: BlockPos, state: BlockState) {
-        (level as? ServerLevel)?.let(::drop)
+        (level as? ServerLevel)?.let { server ->
+            RemedyStations.beforeRemoval(server, pos)
+            drop(server)
+        }
         super.preRemoveSideEffects(pos, state)
     }
 
@@ -319,3 +326,8 @@ abstract class StationInventory(
 
     override fun getUpdatePacket(): ClientboundBlockEntityDataPacket = ClientboundBlockEntityDataPacket.create(this)
 }
+
+internal fun CompoundTag.stationData(key: String): IntArray = getIntArray(key).orElseGet { IntArray(0) }
+internal fun ItemStack.matchesReturn(other: ItemStack) = ItemStack.isSameItemSameComponents(this, other)
+internal fun Player.stationWarning(message: Component) = sendOverlayMessage(message)
+internal val jadeStationType get() = Workstation::class.java

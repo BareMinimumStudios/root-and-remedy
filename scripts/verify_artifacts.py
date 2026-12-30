@@ -50,6 +50,9 @@ def verify_fabric(jar, entrypoint):
             continue
         viewer = f"{PACKAGE}/compat/viewer/Remedy{plugin}Plugin".replace("/", ".")
         require(meta["entrypoints"].get(key) == [{"value": viewer}], f"Missing {plugin} plugin")
+    jade = f"{PACKAGE}/compat/RemedyJadePlugin".replace("/", ".")
+    require(meta["entrypoints"].get("jade") == [{"value": jade}], "Missing Jade plugin")
+    require("jade" not in meta["depends"], "Jade must remain optional")
     require("fabricloader" in meta["depends"], "Missing Fabric Loader")
     for mod, version in expected.items():
         require(meta["depends"].get(mod) == version, f"Incorrect Fabric requirement for {mod}")
@@ -652,6 +655,10 @@ def verify(loader):
     with ZipFile(path) as jar:
         require(jar.testzip() is None, f"Damaged jar: {path.name}")
         require(f"{PACKAGE}/mixin/CheckLegacy.class" not in jar.namelist(), "Test mixin in release jar")
+        for component in ("compat/RemedyJadePlugin", "compat/RemedyJadePlugin$Status",
+                          "compat/RemedyJadePlugin$Tooltip", "client/PreparationChecklistKt", "station/StationPickupKt"):
+            require(f"{PACKAGE}/{component}.class" in jar.namelist(), f"Missing {component}")
+        require(not any(name.startswith("snownee/jade/") for name in jar.namelist()), "Bundled Jade API")
         # Check the actual compiled book labels, including builds on non-UTF-8 Windows hosts.
         focus = jar.read(f"{PACKAGE}/client/StationFocus.class")
         for symbol in "\u25c0\u25b6\u25b2\u25bc\u2713\u2026\u00b0\u00b7":

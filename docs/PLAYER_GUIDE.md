@@ -6,7 +6,7 @@
 
 ## Reading tooltips
 
-Hold **Shift** over herbs for habitat examples and preparation tips. Check a remedy for its ingredients and cooldown, or an oil for compatible gear and conflicts. Enable `expandedTooltips` to keep details visible. Disable `layeredTooltips` for the simpler layout. Use `herbDetails` and `recipePreviews` to control those hints separately.
+Hold **Shift** over herbs for habitat examples and preparation tips. Check a plain tea the same way to see which infusion you can make, its effect, the mastery it takes and when to lift the lid. Check a remedy for its ingredients and cooldown, or an oil for compatible gear and conflicts. Enable `expandedTooltips` to keep details visible. Disable `layeredTooltips` for the simpler layout. Use `herbDetails` and `recipePreviews` to control those hints separately.
 
 Servers can enable `recordMaker` to sign new cauldron and alembic batches. Check the name with **Shift**. Different names keep otherwise identical items in separate stacks, so signatures are off by default.
 
@@ -15,6 +15,24 @@ Servers can enable `recordMaker` to sign new cauldron and alembic batches. Check
 Pick up stone to learn the mortar and pestle recipe, string for the drying rack, a cauldron for the brewing cauldron, a copper ingot for the alembic and honeycomb for the wooden hive. Collect copper or iron ingots for a kettle and bricks for the tea service. All appear in the vanilla recipe book.
 
 Right-click a station to move into an overhead view of the placed block. A valid item in your hand goes into an idle station immediately. Reopening an active cauldron, alembic or roasting kettle lets you check the batch before you act. Nearby players can watch your hands and tools move without opening the station. Select a hotbar slot by clicking it, scrolling or pressing a number key. Click the station to use that item, or drag it straight from the hotbar onto the station. Press **R** to browse recipes. Click an icon to read its page. At a filled cauldron, click **Select** or press **Enter** with the pointer over the book to choose a brew. Press **Esc** to leave a search, close the book, then leave the station. The world keeps running while you work. Set Minecraft’s **FOV Effects** to zero or enable `reducedStationMotion` to cut directly to a steady view. This keeps the framing still while roasting and pouring. Enable `contrastCues` for solid dark captions and white prompts. Both preferences are local to your client.
+
+### Reading the station
+
+Press **H** to check what to do and which controls to use. At the mortar, each quarter turn counts toward the next grade. Keep circling in the same direction or take the grind you have. The cauldron shows which mistake lowered your best possible grade. Your final result still depends on how well you finish.
+
+Hover the result in the book to check your level and what to bring. Red ingredients mean you still need some for this batch. The number shows how many to add, including any you already carry. If you’ve started filling a kettle, it counts only the portions still to add. Check the collection line for the tool or empty vessels you need. Hover a cauldron ingredient to see how to prepare it. For distilled spirit, start with honey at mastery 15. If a pickup won’t fit, clear space and try again. Timed steps keep running.
+
+With **Jade** installed, aim at the station to check your access and progress. Each occupied drying hook shows its own timer. For tea leaves you can take now, the timer counts down to the next tea. Look at a hive to check the colony and honey level.
+
+Pack makers can adjust `preparationChecklist`, `bookAvailability`, `jadeStationStatus`, `jadeAvailability`, `protectStationReturns` and `spiritMastery` in the Root & Remedy config.
+
+In the client config, `roundedPrompts` controls the green panels. You can change `stationNotes`, `actionHints`, `placementTips`, `qualityReasons` and `supplyDetails` separately without changing the recipes or difficulty.
+
+### Sharing a station
+
+You can both look through the book at an empty station. Once one of you reserves the batch, the other player leaves the controls and can watch nearby. On the drying rack, you can work on different hooks at the same time. If someone gets there first, check what’s on the hook before clicking again.
+
+Finish a quarter turn before leaving the mortar. Completed turns stay with the herb. A partial turn stays with your hand and ends when you leave.
 
 ### Keyboard controls
 
@@ -239,7 +257,19 @@ Grind a sunflower or pumpkin seeds for two strokes in the mortar. Shift-click th
 
 For beeswax, stir honeycomb in the cauldron at 65 °C for 9.5 seconds and lift the wax with a stick. Salves use both oil and wax. Neither extraction grants mastery XP.
 
-Pick up a bottle in your inventory and right-click a compatible weapon or a stack of regular arrows. You can also hold the target in your off hand and use the bottle in your main hand.
+### Workshop uses with Temper & Tang
+
+With Temper & Tang 0.10.5 installed, you can also use these supplies in the workshop.
+
+- **Finishing Anvil** — Put pressed oil in the material slot with gear missing up to one sixth of its durability. A successful repair restores 5–15% of maximum durability. For deeper wear, use matching repair material.
+- **Crafting grid** — Combine pressed oil with coal or charcoal to make tempering compound. Clay also works in place of the oil.
+- **Bowyer’s Bench** — Put a damaged bench-made bow or crossbow on the shaft pad, string on the binding pad and beeswax on the point pad. Reach 60% quality to restring it. Wax raises the maximum repair from 35% to 45%.
+
+### Applying a combat oil
+
+Pressed oil is a base ingredient. Brew a weapon oil in the cauldron before coating gear.
+
+Pick up the finished weapon oil in your inventory and right-click a compatible weapon or a stack of regular arrows. You can also hold the target in your off hand and use the bottle in your main hand.
 
 - **Weapons** take the whole coating and return the glass bottle. You can’t add a second coating while the first is active. A matching vanilla enchantment takes precedence.
 - **Arrows** take one charge each. Dip three arrows from a twelve-charge bottle and you’ll have nine charges left. Infinity still consumes coated arrows.

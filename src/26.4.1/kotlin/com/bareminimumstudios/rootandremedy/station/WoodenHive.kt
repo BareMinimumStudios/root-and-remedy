@@ -81,6 +81,7 @@ class WoodenHive(pos: BlockPos, state: BlockState) : StationInventory(Preparatio
         }
     }
 
+    internal val honeyReady get() = variety != null && remaining == 0
     val fullness get() = if (total == 0) 0 else 5 - (remaining * 5L + total - 1).div(total).toInt()
 
     override fun use(level: ServerLevel, player: Player, hit: BlockHitResult) {
@@ -98,8 +99,8 @@ class WoodenHive(pos: BlockPos, state: BlockState) : StationInventory(Preparatio
             publish(level, player)
         } else if (!items[0].isEmpty) {
             if (items[0].has(RemedyComponents.honey) || takeOnly || player.isShiftKeyDown) {
+                if (!take(0, player)) return
                 claim.update(null, level.gameTime)
-                take(0, player)
                 sound(level, SoundEvents.ITEM_PICKUP, 0.28f, 1.15f)
                 publish(level, player)
                 return

@@ -104,6 +104,8 @@ class RemedyConfig : Config(remedyId("config")) {
     var netherwortTincture = ValidatedBoolean(true)
     var luminousTincture = ValidatedBoolean(true)
     var mineralTincture = ValidatedBoolean(true)
+    @Translatable.Name("Mastery to distill honey into spirit")
+    var spiritMastery = ValidatedInt(15, 100, 1)
     var reagentMastery = ValidatedInt(1, 100, 1)
     var reagentStageSeconds = ValidatedInt(3, 60, 3)
     var reagentWindowTicks = ValidatedInt(30, 30, 6)
@@ -319,6 +321,51 @@ class RemedyConfig : Config(remedyId("config")) {
     @Translatable.Name("Highlight available recipe ingredients")
     @Translatable.Desc("Check carried ingredients for the current batch while the station book is open.")
     var bookAvailability = ValidatedBoolean(true)
+
+    @Translatable.Name("Recipe preparation checklist")
+    @Translatable.Desc("Hover a book result to check mastery, supplies and collection tools.")
+    var preparationChecklist = ValidatedBoolean(true)
+
+    @NonSync
+    @Translatable.Name("Rounded apothecary prompts")
+    @Translatable.Desc("Use green, stepped corners for station captions, help and recipe cards.")
+    var roundedPrompts = ValidatedBoolean(true)
+
+    @NonSync
+    @Translatable.Name("Contextual station help")
+    @Translatable.Desc("Press H for the current task and controls. Disable to show just the key hints.")
+    var stationNotes = ValidatedBoolean(true)
+
+    @NonSync
+    @Translatable.Name("Explain the next step")
+    @Translatable.Desc("Show progress, corrections and the next action at the station.")
+    var actionHints = ValidatedBoolean(true)
+
+    @NonSync
+    @Translatable.Name("Recipe supplies and preparation")
+    @Translatable.Desc("Check water, fuel, collection tools and how to prepare each ingredient.")
+    var supplyDetails = ValidatedBoolean(true)
+
+    @NonSync
+    @Translatable.Name("Station placement tips")
+    var placementTips = ValidatedBoolean(true)
+
+    @NonSync
+    @Translatable.Name("Explain quality limits")
+    @Translatable.Desc("Include the cause when a batch loses its chance at a higher grade.")
+    var qualityReasons = ValidatedBoolean(true)
+
+    @Translatable.Name("Protect station pickups")
+    @Translatable.Desc("Leave results in the station if they would spill onto the ground.")
+    var protectStationReturns = ValidatedBoolean(true)
+
+    @Translatable.Name("Jade station progress")
+    @Translatable.Desc("Show brewing stages, hive populations and drying times when Jade is installed.")
+    var jadeStationStatus = ValidatedBoolean(true)
+
+    @Translatable.Name("Jade station availability")
+    @Translatable.Desc("Show whether you can use the station or individual rack hooks.")
+    var jadeAvailability = ValidatedBoolean(true)
 
     @Translatable.Name("Show mastery-locked recipes")
     var bookLocks = ValidatedBoolean(true)

@@ -13,17 +13,21 @@ import net.minecraft.server.level.ServerPlayer
 import net.minecraft.world.phys.BlockHitResult
 import net.minecraft.world.phys.Vec3
 
-/** No client-supplied progress, timestamps or scores. */
-class ToolPayload(val pos: BlockPos, val x: Int, val z: Int, val action: Int, val recipe: Identifier? = null) {
+/** A hook version only checks for stale clicks. The server owns all timing and scores. */
+class ToolPayload(
+    val pos: BlockPos, val x: Int, val z: Int, val action: Int,
+    val recipe: Identifier? = null, val hookVersion: Long? = null
+) {
     fun data() = CompoundTag().apply {
         putByte("action", action.toByte())
         putByte("x", x.toByte())
         putByte("z", z.toByte())
+        hookVersion?.let { putLong("hookVersion", it) }
         recipe?.let { putString("recipe", it.toString()) }
     }
 
     fun receive(player: ServerPlayer) {
-        if (action != START && action != MOVE && action !in BELLOWS..BATCH) return
+        if (action != START && action != MOVE && action !in BELLOWS..HOOK) return
         val level = player.level()
         if (!player.isAlive || player.isSpectator || !player.mayBuild() || !player.isWithinBlockInteractionRange(pos, 0.0) ||
             !level.hasChunkAt(pos) || !level.mayInteract(player, pos)) return
@@ -37,6 +41,12 @@ class ToolPayload(val pos: BlockPos, val x: Int, val z: Int, val action: Int, va
         budget.count++
         val station = level.getBlockEntity(pos) as? StationInventory ?: return
         if (!station.visibleInSession(player)) return
+        if (action == HOOK) {
+            if (station is DryingRack && x in 0..3 && station.hookVersion(x) == hookVersion) {
+                station.handle(level, player, x, z != 0)
+            }
+            return
+        }
         if (action == BATCH) {
             if (station is BrewingCauldron) station.interact(level, player, true)
             return
@@ -92,11 +102,13 @@ class ToolPayload(val pos: BlockPos, val x: Int, val z: Int, val action: Int, va
         const val FUEL = 5
         const val USE = 11
         const val BATCH = 12
+        const val HOOK = 13
 
         fun read(pos: BlockPos, data: CompoundTag): ToolPayload? {
             val action = data.getByte("action").orElse(null)?.toInt() ?: return null
             val recipe = if (action == SELECT) Identifier.tryParse(data.getStringOr("recipe", "")) ?: return null else null
-            return ToolPayload(pos, data.getByte("x").orElse(null)?.toInt() ?: return null, data.getByte("z").orElse(null)?.toInt() ?: return null, action, recipe)
+            val hook = data.getLong("hookVersion").orElse(null)
+            return ToolPayload(pos, data.getByte("x").orElse(null)?.toInt() ?: return null, data.getByte("z").orElse(null)?.toInt() ?: return null, action, recipe, hook)
         }
     }
 }

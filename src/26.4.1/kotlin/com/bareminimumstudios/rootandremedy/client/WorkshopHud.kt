@@ -1,6 +1,8 @@
 package com.bareminimumstudios.rootandremedy.client
 
+import com.bareminimumstudios.rootandremedy.RootAndRemedy
 import com.bareminimumstudios.rootandremedy.apothecary.Quality
+import com.bareminimumstudios.rootandremedy.apothecary.StationHudLayout
 import com.bareminimumstudios.rootandremedy.station.BrewingCauldron
 import net.minecraft.client.Minecraft
 import net.minecraft.client.gui.GuiGraphicsExtractor
@@ -22,16 +24,21 @@ internal object WorkshopHud {
     }
 
     private fun panel(g: GuiGraphicsExtractor, x: Int, y: Int, w: Int, h: Int) {
+        if (RootAndRemedy.config.roundedPrompts.get()) {
+            StationNotes.background(g, x, y, w, h, 0xff618165.toInt())
+            StationNotes.background(g, x + 1, y + 1, w - 2, h - 2)
+            return
+        }
         g.fill(x, y + 1, x + w, y + h - 1, ink)
         g.fill(x + 1, y, x + w - 1, y + h, 0xffb67e4d.toInt())
         g.fill(x + 2, y + 2, x + w - 2, y + h - 2, 0xfa30211b.toInt())
         g.fill(x + 3, y + 2, x + w - 3, y + 3, 0xff70452b.toInt())
     }
 
-    fun heat(g: GuiGraphicsExtractor, pot: BrewingCauldron, hint: Component, fuel: Int) {
+    fun heat(g: GuiGraphicsExtractor, pot: BrewingCauldron, hint: Component, fuel: Int, layout: StationHudLayout) {
         val state = hint.contents as? TranslatableContents
         val active = state?.key == "brew.rootandremedy.status" && state.args.size >= 6
-        val y = (g.guiHeight() - 114) / 2
+        val y = layout.gaugeTop((g.guiHeight() - 114) / 2, 114)
         val x = 8
         panel(g, x, y, 65, 114)
         val actual = if (active) state!!.label(1).string.toIntOrNull() else null
@@ -68,10 +75,8 @@ internal object WorkshopHud {
         g.fill(x + 7, y + 103, x + 7 + fuel * 51 / BrewingCauldron.CAPACITY, y + 107, gold)
     }
 
-    fun feedback(g: GuiGraphicsExtractor, message: Component, ticks: Int, inventoryTop: Int): Boolean {
+    fun feedback(g: GuiGraphicsExtractor, message: Component, ticks: Int, layout: StationHudLayout): Boolean {
         val info = message.contents as? TranslatableContents ?: return false
-        val center = g.guiWidth() / 2
-        val y = inventoryTop - 20
         if (info.key == "brew.rootandremedy.status") return true
         if (info.key != "brew.rootandremedy.finish" || info.args.size != 4) return false
         val grade = info.label(0)
@@ -79,7 +84,6 @@ internal object WorkshopHud {
         val xp = info.label(2).string.toIntOrNull() ?: 0
         val left = info.label(3).string.toIntOrNull() ?: 0
         val x = 7
-        val top = g.guiHeight() / 2 - 35 - (ticks - 50).coerceAtLeast(0)
         val width = maxOf(80, font.width(grade) + 18)
         val mid = x + width / 2
         val rank = (grade.contents as? TranslatableContents)?.key?.substringAfterLast('.')?.toIntOrNull() ?: 0
@@ -89,7 +93,9 @@ internal object WorkshopHud {
             else -> ember
         }
         val lines = (if (xp > 0) 1 else 0) + (if (left > 0) 1 else 0)
-        panel(g, x, top, width, 51 + lines * 12)
+        val height = 51 + lines * 12
+        val top = layout.gaugeTop(g.guiHeight() / 2 - 35 - (ticks - 50).coerceAtLeast(0), height)
+        panel(g, x, top, width, height)
         g.centeredText(font, grade, mid, top + 8, accent)
         g.fill(x + 7, top + 21, x + width - 7, top + 26, ink)
         val fill = accuracy * (width - 14) / 100

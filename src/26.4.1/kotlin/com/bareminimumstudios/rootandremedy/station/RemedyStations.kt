@@ -1,13 +1,16 @@
 package com.bareminimumstudios.rootandremedy.station
 
+import com.bareminimumstudios.rootandremedy.MOD_ID
 import com.bareminimumstudios.rootandremedy.remedyId
 import com.pockyl.diegesis.api.Diegesis
 import com.pockyl.diegesis.api.station.StationContext
 import com.pockyl.diegesis.api.station.StationLogic
 import com.pockyl.diegesis.api.station.StationType
+import com.pockyl.diegesis.impl.server.StationManager
 import net.minecraft.core.BlockPos
 import net.minecraft.nbt.CompoundTag
 import net.minecraft.network.chat.Component
+import net.minecraft.server.level.ServerLevel
 import net.minecraft.server.level.ServerPlayer
 import net.minecraft.world.entity.player.Player
 import net.minecraft.world.phys.BlockHitResult
@@ -45,6 +48,38 @@ object RemedyStations : StationLogic {
         return false
     }
 
+    // Diegesis checks the block type on its next tick. A same-tick replacement
+    // would pass that check and inherit the old station's users.
+    internal fun beforeRemoval(level: ServerLevel, pos: BlockPos) {
+        val station = Diegesis.activeStation(level, pos).orElse(null) ?: return
+        if (station.type().id().namespace != MOD_ID) return
+        for (player in station.users().toList()) {
+            if (player is ServerPlayer) leave(level, pos, player)
+        }
+    }
+
+    // Diegesis.close(player) closes every session, including unrelated stations.
+    private fun leave(level: ServerLevel, pos: BlockPos, player: ServerPlayer) {
+        StationManager.get(level.server).leave(player, pos, true)
+    }
+
+    // Players can enter together before the first ingredient reserves the batch.
+    // Take a snapshot only on a conflict, since closing a session mutates users().
+    override fun tick(station: StationContext) {
+        val level = station.level() as? ServerLevel ?: return
+        val users = station.users()
+        if (users.isEmpty()) return
+        val entity = station.blockEntity() as? StationInventory ?: return
+        if (entity is DryingRack) return
+        val now = level.gameTime
+        if (users.none { entity.reservedForOther(it, now) }) return
+        for (player in users.toList()) {
+            if (player !is ServerPlayer || !entity.reservedForOther(player, now)) continue
+            leave(level, station.pos(), player)
+            player.sendOverlayMessage(Component.translatable("station.rootandremedy.busy"))
+        }
+    }
+
     override fun onOpen(station: StationContext, player: Player) {
         if (player !is ServerPlayer) return
         val entity = station.blockEntity() as? StationInventory ?: return
@@ -63,7 +98,7 @@ object RemedyStations : StationLogic {
     }
 
     override fun onCustomAction(station: StationContext, player: Player, action: String, data: CompoundTag) {
-        if (player is ServerPlayer && action == "tool") {
+        if (player is ServerPlayer && action == "tool" && player in station.users()) {
             ToolPayload.read(station.pos(), data)?.receive(player)
         }
     }
@@ -71,8 +106,11 @@ object RemedyStations : StationLogic {
     override fun onClose(station: StationContext, player: Player) {
         if (player !is ServerPlayer) return
         when (val entity = station.blockEntity()) {
+            is Mortar -> entity.releaseTools(player)
             is BrewingCauldron -> entity.releaseTools(player)
-            is TeaKettle -> if (station.users().none { it !== player }) entity.closeIdle(player.level(), player)
+            is TeaKettle -> if (!entity.isRemoved && station.blockState().block === entity.blockState.block && station.users().none {
+                it !== player && !entity.reservedForOther(it, station.level().gameTime)
+            }) entity.closeIdle(player.level(), player)
         }
     }
 }

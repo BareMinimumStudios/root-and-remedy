@@ -70,7 +70,7 @@ class RemedyDisplay(pos: BlockPos, state: BlockState) : StationInventory(Prepara
 
     override fun use(level: ServerLevel, player: Player, hit: BlockHitResult) {
         if (!player.mainHandItem.isEmpty) return
-        if (count > 0) take(count - 1, player)
+        if (count == 0 || !take(count - 1, player)) return
         sound(level, SoundEvents.BOTTLE_FILL, 0.32f, 1.35f)
         update(level)
     }

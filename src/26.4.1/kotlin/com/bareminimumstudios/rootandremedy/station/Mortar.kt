@@ -9,6 +9,7 @@ import com.bareminimumstudios.rootandremedy.apothecary.Grinding
 import com.bareminimumstudios.rootandremedy.apothecary.GroundHerb
 import com.bareminimumstudios.rootandremedy.apothecary.Medicine
 import com.bareminimumstudios.rootandremedy.apothecary.RemedyComponents
+import com.bareminimumstudios.rootandremedy.apothecary.ToolPath
 import java.util.UUID
 import net.minecraft.core.BlockPos
 import net.minecraft.network.chat.Component
@@ -25,6 +26,14 @@ class Mortar(pos: BlockPos, state: BlockState) : StationInventory(PreparationSta
     companion object {
         // Original kit units. The bowl, tool, ingredient and camera share this scale.
         const val SCALE = 0.65
+    }
+
+    // A quarter turn must come from one hand, even on servers with no reservation.
+    private val paths = mutableMapOf<UUID, ToolPath>()
+
+    internal fun releaseTools(player: Player) {
+        paths.remove(player.uuid)
+        if (owner == player.uuid) releaseGrip()
     }
 
     var grind = Grinding()
@@ -68,7 +77,8 @@ class Mortar(pos: BlockPos, state: BlockState) : StationInventory(PreparationSta
                 player.sendOverlayMessage(Component.translatable("mortar.rootandremedy.input"))
                 return
             }
-            path.reset()
+            paths.clear()
+            releaseGrip()
             cue = -1L
             items[0] = held.split(1)
             sound(level, SoundEvents.GRASS.placeSound().orElseThrow().value(), 0.4f, 1.1f)
@@ -86,8 +96,14 @@ class Mortar(pos: BlockPos, state: BlockState) : StationInventory(PreparationSta
                 player.sendOverlayMessage(Component.translatable("work.rootandremedy.press_herbs"))
                 return
             }
+            val original = items[0].copy()
             preserveGrind()
-            take(0, player)
+            if (!take(0, player)) {
+                items[0] = original
+                return
+            }
+            paths.clear()
+            releaseGrip()
             sound(level, SoundEvents.BUNDLE_INSERT, 0.45f, 1.18f)
             grind = Grinding()
             owner = null
@@ -121,6 +137,7 @@ class Mortar(pos: BlockPos, state: BlockState) : StationInventory(PreparationSta
         else if (cue >= 0) advanceCue(level, player, false, ::miss)
         // Let the last hold resolve, then lock Fine even if the mouse keeps moving.
         if (grind.finished(strokesPerStage)) return
+        val path = paths.getOrPut(player.uuid) { ToolPath() }
         val next = path.grind(grind, now, lastStroke, x, z, action == ToolPayload.START, pressing)
         if (next == grind) {
             if (!pressing && path.jumped && now - motionAt > 15 && RootAndRemedy.config.practiceFeedback.get()) {

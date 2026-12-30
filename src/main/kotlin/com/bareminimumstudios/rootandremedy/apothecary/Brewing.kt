@@ -55,6 +55,7 @@ class Brewing(val size: Int) {
     var stirring = 0
     var timing = 0
     var ceiling = Quality.MASTERWORK
+    var limitReason = ""
 
     companion object {
         fun stirTicks(baseTicks: Int, size: Int) = (baseTicks - 2 * (size - 1)).coerceAtLeast(12)
@@ -92,17 +93,17 @@ class Brewing(val size: Int) {
         val profile = mixing
         // Keep the normal neglect deadline, but never cap a lap still shown as on time.
         val neglected = step.missedStirs * interval(step) + 10 + (profile?.allowance(step) ?: 0)
-        if (!switching && sinceStir > maxOf(neglected, lateAt(step))) cap(Quality.CRUDE)
+        if (!switching && sinceStir > maxOf(neglected, lateAt(step))) cap(Quality.CRUDE, "stir")
         val target = if (!burning || fire == 0) 200 else 350 + 150 * fire
         // Embers lose heat more slowly than a fresh blast builds it.
         flame += (target - flame).coerceIn(-3, 7)
         // Full batches must still reach the first target before the addition window.
         heat += (flame - heat).coerceIn(-4, maxOf(3, 5 - size))
         if (scorched(step)) {
-            if (profile == null || heat >= (step.temperature + step.scorchMargin + 6) * 10) cap(Quality.CRUDE)
+            if (profile == null || heat >= (step.temperature + step.scorchMargin + 6) * 10) cap(Quality.CRUDE, "heat")
             else if (elapsed % 4 == 0) strain(2 + profile.volatility / 20)
         }
-        if (elapsed > step.ticks + 4 * tolerance(step)) cap(Quality.POOR)
+        if (elapsed > step.ticks + 4 * tolerance(step)) cap(Quality.POOR, "late")
         // Warm-up and ingredient reactions get a short recovery period.
         if (elapsed <= step.ticks / 3) return
         peakHeat = maxOf(peakHeat, heat)
@@ -133,14 +134,16 @@ class Brewing(val size: Int) {
             return true
         }
         val early = (interval(step) - sinceStir - 5).coerceAtLeast(0)
-        if (sinceStir * 2 <= interval(step) && ++rushed >= 3) cap(Quality.CRUDE)
+        if (sinceStir * 2 <= interval(step) && ++rushed >= 3) cap(Quality.CRUDE, "rushed")
         stirring -= early * 35
         sinceStir = 0
         return true
     }
 
-    fun cap(quality: Quality) {
-        ceiling = minOf(ceiling, quality)
+    fun cap(quality: Quality, reason: String = "") {
+        if (quality >= ceiling) return
+        ceiling = quality
+        limitReason = reason
     }
 
     // Check the whole stage so warm-up, reactions and pre-cooling are still possible.
@@ -154,15 +157,16 @@ class Brewing(val size: Int) {
     fun add(next: BrewStep, accuracy: Int, previous: BrewStep? = null, stability: Int = 0) {
         if (previous != null) {
             val score = precision(previous)
-            if (score < 25 || underheated(previous)) cap(Quality.CRUDE)
+            if (underheated(previous)) cap(Quality.CRUDE, "cold")
+            else if (score < 25) cap(Quality.CRUDE, "timing")
             timing += score
         }
-        if (accuracy < 45) cap(Quality.POOR)
+        if (accuracy < 45) cap(Quality.POOR, "preparation")
         preparation += accuracy.coerceIn(0, 100)
         val shock = (abs(next.reaction) * (100 - stability) + 5) / 10
         heat = (heat + if (next.reaction < 0) -shock else shock).coerceIn(100, 1050)
         restCredit = 0
-        if (scorched(next)) cap(Quality.CRUDE)
+        if (scorched(next)) cap(Quality.CRUDE, "heat")
         peakHeat = 0
         rushed = 0
         bellowsAllowance = 20

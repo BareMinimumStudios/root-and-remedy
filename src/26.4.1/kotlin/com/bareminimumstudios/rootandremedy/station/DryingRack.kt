@@ -23,6 +23,9 @@ class DryingRack(pos: BlockPos, state: BlockState) : StationInventory(Preparatio
 
     private val hungAt = LongArray(4) { -100L }
 
+    // An old click must never load a newly emptied hook or take its replacement.
+    fun hookVersion(index: Int) = if (items[index].isEmpty) Long.MIN_VALUE else hungAt[index]
+
     fun hangingAge(index: Int, now: Long) = (now - hungAt[index]).coerceAtLeast(0)
     fun drying(index: Int, now: Long, partial: Float) =
         StationMotion.drying(duration[index], remaining[index], now - snapshotTime, partial)
@@ -33,6 +36,9 @@ class DryingRack(pos: BlockPos, state: BlockState) : StationInventory(Preparatio
             putLong("snapshotTime", level?.gameTime ?: 0L)
             putLongArray("hungAt", hungAt.copyOf())
         }
+
+    internal fun ticksLeft(index: Int) = remaining[index]
+    internal fun hookBusy(index: Int, player: Player, now: Long) = claims[index].reservedForOther(player, now)
 
     fun processing(index: Int) = remaining[index] > 0
 
@@ -68,7 +74,7 @@ class DryingRack(pos: BlockPos, state: BlockState) : StationInventory(Preparatio
                 ))
                 return
             }
-            take(index, player)
+            if (!take(index, player)) return
             sound(level, SoundEvents.GRASS.breakSound().orElseThrow().value(), 0.34f, 1.2f)
             remaining[index] = 0
             duration[index] = 0

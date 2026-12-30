@@ -21,14 +21,16 @@ Pick **chamomile** in a meadow and bring home an **oxeye daisy**. Those two flow
 ## Your first batch
 
 <p align="center">
-<img src="docs/images/book.webp" loading="lazy" decoding="async" alt="The cauldron book turns from beeswax instructions to recipes that unlock at higher mastery levels" width="736">
+<img src="docs/images/book.webp" loading="lazy" decoding="async" alt="A player checks the missing crushed sunflower for Pressed Oil and three bottles for Minor Healing Tonic, then opens cauldron help with H" width="736">
 </p>
 
-Right-click a station and press **R** to toggle the book. Click a recipe to read it. Scroll either page or drag the spine to move the book. A red line means you’re missing an ingredient.
+Right-click the cauldron and press **R** to open or close the book. Hover over **Minor Healing Tonic** to check your supplies. Green means you have enough. Red shows what you still need, including empty bottles or a higher mastery level.
+
+Click a recipe to read it. Hover over an ingredient to see whether to dry it or how finely to grind it. Scroll the pages to read more, or drag the spine to move the book.
 
 **Pin** saves a page for your next visit. At a filled cauldron, click **Select** to choose the brew. You can keep browsing while it cooks.
 
-Drag stacks straight to the station. Click the chest for your full inventory.
+Drag ingredients straight from your hotbar or click the chest to open your inventory. Press **H** for help with the current step. If a pickup won’t fit, make room and try again.
 
 <p align="center">
 <img src="docs/images/cauldron.webp" loading="lazy" decoding="async" alt="A daisy goes into the cauldron as the next stirring stage begins" width="736">
@@ -45,17 +47,19 @@ Follow the cue over the cauldron. Fold thick salves slowly. For Stormcaller oil,
 
 For hotter recipes, pull the bellows down to raise the heat or lift the handle to cool the fire. Right-drag while stirring to work the bellows without dropping the paddle.
 
-## Check your brew
+## What’s in the bottle?
 
-Hover over a remedy to see what it does. Hold **Shift** for ingredients, cooldowns and oil conflicts. Try it on a fresh herb to see where to look for more and how to prepare it.
+Hover over a tonic in your inventory to check its effect, quality and cooldown. Hold **Shift** to see the recipe. On an oil, check how many arrows you can coat and which enchantments conflict.
 
 <p align="center">
-<img src="docs/images/tooltips.webp" loading="lazy" decoding="async" alt="Compact and expanded tooltips for a tonic, lavender and two weapon oils" width="736">
+<img src="docs/images/tooltips.webp" loading="lazy" decoding="async" alt="A player holds Shift in their survival inventory to check lavender, a healing tonic, Concussive Oil and chamomile tea" width="736">
 </p>
+
+Try **Shift** on fresh lavender to see where it grows and how long it takes to dry. On chamomile tea, you’ll see how to turn your next cup into **Meadow Calm**.
 
 ## What makes a stronger remedy?
 
-**Mastery unlocks recipes. Your performance determines the strength of each batch.** Grinding, heat, stirring, timing and finishing all count. Stability tells you how the mixture is doing right now. A steady lap can recover a missed skim. If you scorch the batch and see **Max Crude**, even perfect stirring can only get that batch back to Crude.
+**Mastery unlocks recipes. Your performance determines the strength of each batch.** Grinding, heat, stirring, timing and finishing all count. Stability tells you how the mixture is doing right now. A steady lap can recover a missed skim. If the batch overheats, the cauldron tells you what went wrong and the best grade you can still reach.
 
 | Goldrush Tonic | Brewing score | Effect |
 | --- | --- | --- |
@@ -86,7 +90,7 @@ Each rack hook has its own timer. Hang three fresh tea leaves together and colle
 <img src="docs/images/mortar.webp" loading="lazy" decoding="async" alt="A coarse grind followed by a pressure hold for a finer grind" width="736">
 </p>
 
-Drag the pestle around the bowl in one direction. Stop at coarse for everyday recipes. For finer grinds, hold the tip inside the pressure mark when it appears. Shift-click to collect a coarse, medium or fine grind. Changing direction costs accuracy. The pestle stops at fine.
+Drag the pestle around the bowl in one direction. Each quarter turn counts toward the next grind. Stop at coarse for everyday recipes. For finer grinds, hold the tip inside the pressure mark when it appears. Shift-click to collect a coarse, medium or fine grind. Changing direction costs accuracy. The pestle stops at fine.
 
 ## Keep a working apiary
 
@@ -136,7 +140,7 @@ Sneak-use a drink to set it down. Add two matching servings to display a pot wit
 | Mint Stride | Green tea + dried mint | 30 | Within 1.3 s | Speed |
 | Ginger Focus | Black tea + dried ginger | 45 | Within 1.1 s | Haste |
 
-These are the defaults. Sugar cannot replace honey. Using a fresh garnish, missing the timing or brewing below the required mastery gives you a drink without the effect.
+These are the defaults. Sugar cannot replace honey. Use dried herbs for the effect. If you made the right blend but missed the lift window or brewed below the required mastery, the kettle tells you why your tea came out plain.
 
 **Cauldron teas** start with a plain, non-bitter cup. Add the finely ground dried herb, reagent and honey in the recipe. Only Refined or better gives the effect.
 
@@ -207,6 +211,8 @@ Install Root & Remedy and its dependencies on **both the client and server**. Us
 Medicines share a 12-second cooldown. Set `medicineCooldownSeconds` to change it or use `0` to turn it off. Kettle drinks are exempt.
 
 **Want fewer prompts?** Turn off `infusionHints`, `showCondition` or `showQualityLimit` individually. For a steadier view, enable `reducedStationMotion`.
+
+**Jade is optional.** Look at a station to check progress and see whether you can use it. Check bee counts and honey levels at a hive or time each herb on a drying rack.
 
 **Recipe viewers are optional.** JEI works on all three versions. EMI also works on 1.20.1 and 1.21.1, and REI on 1.21.1. The station book works without them.
 

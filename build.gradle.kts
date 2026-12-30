@@ -85,11 +85,13 @@ cloche {
                 runtimeOnly("net.peanuuutz.tomlkt:tomlkt-jvm:0.3.7")
                 modImplementation("maven.modrinth:diegesis-api:sZdbKnnK")
                 modCompileOnly("maven.modrinth:jei:91ezNmj9")
+                modCompileOnly("maven.modrinth:jade:cyoM09gp")
             } else {
                 modImplementation(libs.fabric.language.kotlin)
                 modImplementation(libs.fzzy.config.fabric)
                 modImplementation(libs.diegesis.fabric)
                 modCompileOnly(libs.emi.fabric)
+                modCompileOnly("maven.modrinth:jade:UyQM9mfd")
                 modCompileOnly(libs.jei.fabric)
                 modCompileOnly(libs.rei.fabric)
             }
@@ -103,6 +105,7 @@ cloche {
                 dependency { modId = "diegesis"; version(diegesisVersion) }
                 dependency { modId = "fzzy_config"; version(if (modern) "0.7.7+26.4" else libs.versions.fzzy.fabric.get()) }
             }
+            entrypoint("jade") { value.set("com.bareminimumstudios.rootandremedy.compat.RemedyJadePlugin") }
             entrypoint("main") {
                 adapter.set("kotlin")
                 value.set("com.bareminimumstudios.rootandremedy.platform.RootAndRemedyFabric")
@@ -132,12 +135,14 @@ cloche {
                 modImplementation("maven.modrinth:fzzy-config:JFuqSmSX")
                 modImplementation("maven.modrinth:diegesis-api:tJeWI8J9")
                 compileOnly("maven.modrinth:jei:dxwMsmOi")
+                modCompileOnly("maven.modrinth:jade:TGzBmrcQ")
             } else {
                 modImplementation(libs.neoforge.language.kotlin)
                 modImplementation(libs.fzzy.config.neoforge)
                 modImplementation(libs.diegesis.neoforge)
                 // NeoForge already uses official names. Keep optional viewer access transformers off Minecraft.
                 compileOnly(libs.emi.neoforge)
+                modCompileOnly("maven.modrinth:jade:j3kLnyzH")
                 compileOnly(libs.jei.neoforge)
                 compileOnly(libs.rei.neoforge.api) { isTransitive = false }
                 compileOnly(libs.rei.neoforge.displays) { isTransitive = false }
@@ -170,7 +175,7 @@ tasks.matching { !modern && it.name.startsWith("accessWidenFabric$targetSuffix")
     dependsOn("generateFabric${targetSuffix}MappingsArtifact")
 }
 tasks.withType<GenerateStubApi>().configureEach {
-    outputDirectory.set(layout.buildDirectory.dir("generated/$name"))
+    outputDirectory.set(layout.buildDirectory.dir("generated/$targetSuffix/$name"))
 }
 
 dependencies {
@@ -190,6 +195,7 @@ kotlin {
     jvmToolchain(targetJava)
     for (loader in listOf("fabric", "neoforge")) {
         sourceSets.named("$loader$targetSuffix") {
+            kotlin.srcDir("src/stationShared/kotlin")
             if (!modern) kotlin.srcDir("src/loaderShared/kotlin")
             kotlin.srcDirs( "src/$minecraftTarget/kotlin", "src/$loader/$minecraftTarget/kotlin")
         }

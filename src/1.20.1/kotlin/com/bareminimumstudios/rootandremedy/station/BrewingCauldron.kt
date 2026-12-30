@@ -10,6 +10,7 @@ import com.bareminimumstudios.rootandremedy.apothecary.Mastery
 import com.bareminimumstudios.rootandremedy.apothecary.Medicine
 import com.bareminimumstudios.rootandremedy.apothecary.Quality
 import com.bareminimumstudios.rootandremedy.apothecary.RemedyComponents
+import com.bareminimumstudios.rootandremedy.apothecary.ToolPath
 import com.bareminimumstudios.rootandremedy.legacy.*
 import java.util.UUID
 import kotlin.math.abs
@@ -41,6 +42,9 @@ class BrewingCauldron(pos: BlockPos, state: BlockState) : StationInventory(Prepa
         private set
     var fuel = 0
         private set
+    internal val stageTicksLeft get() = BrewRecipe.recipes[selection]?.additions
+        ?.getOrNull(brew.stage - 1)?.step?.let { (it.ticks - brew.elapsed).coerceAtLeast(0) }
+    internal val limitReason get() = brew.limitReason
     val guideStage get() = brew.stage
     val guideRecipe get() = selection
     val fire get() = brew.fire
@@ -113,14 +117,18 @@ class BrewingCauldron(pos: BlockPos, state: BlockState) : StationInventory(Prepa
         owner != null && owner != player.uuid &&
             (active || now - lastUse in 0L until RootAndRemedy.config.stationReservationSeconds.get() * 20L)
 
+    private val path = ToolPath()
+
     internal fun releaseTools(player: Player) {
         if (owner != player.uuid) return
         stroke.release()
+        releaseGrip()
         path.reset()
     }
 
     private fun reset() {
         stroke.release()
+        releaseGrip()
         path.reset()
         revolutions = 0
         practice = 0
@@ -157,7 +165,7 @@ class BrewingCauldron(pos: BlockPos, state: BlockState) : StationInventory(Prepa
             brew.strain(8 + profile.potency / 8)
             return
         }
-        brew.cap(if (brew.ceiling > Quality.REFINED) Quality.REFINED else Quality.STANDARD)
+        brew.cap(if (brew.ceiling > Quality.REFINED) Quality.REFINED else Quality.STANDARD, "skim")
     }
 
     fun select(player: ServerPlayer, id: ResourceLocation) {
@@ -256,6 +264,7 @@ class BrewingCauldron(pos: BlockPos, state: BlockState) : StationInventory(Prepa
         val now = level.gameTime
         if (!filled) {
             if (!held.`is`(Items.WATER_BUCKET)) return hint(player, "water")
+            if (!player.isCreative && !player.canReceive(ItemStack(Items.BUCKET), 1)) return
             if (!player.isCreative) {
                 held.shrink(1)
                 player.inventory.placeItemBackInInventory(ItemStack(Items.BUCKET))
@@ -278,8 +287,8 @@ class BrewingCauldron(pos: BlockPos, state: BlockState) : StationInventory(Prepa
         if (bottles > 0) {
             if (now - pourAt in 0..27) return hint(player, "pouring")
             if (!held.`is`(Items.GLASS_BOTTLE)) return hint(player, "bottles", bottles)
+            if (!player.canReceive(items[0], 1, 1)) return
             dispense(player)
-            if (bottles > 0) reserve(player, now)
             publish(level, player)
             return
         }
@@ -334,18 +343,19 @@ class BrewingCauldron(pos: BlockPos, state: BlockState) : StationInventory(Prepa
                 if (!matches || held.count < brew.size) {
                     if (active && !matches && recipe.additions.drop(brew.stage + 1).any { it.matches(held) }) {
                         if (brew.ceiling > Quality.STANDARD) warn(player, "order", Quality.STANDARD)
-                        brew.cap(Quality.STANDARD)
-                        saveProgress(level)
+                        brew.cap(Quality.STANDARD, "order")
+                        publish(level, player)
                     }
                     return hint(player, "need", brew.size, next.description())
                 }
                 if (previous != null && brew.elapsed < previous.ticks / 2) return hint(player, "early")
+                val remainder = if (player.isCreative) ItemStack.EMPTY else container(held, next)
+                if (!player.canReceive(remainder, brew.size, remainder.count * brew.size)) return
                 owner = player.uuid
                 selection = id
                 revision = recipe.revision
                 color = recipe.color
                 val previousLimit = brew.ceiling
-                val cold = previous != null && brew.underheated(previous)
                 ingredient = ItemStack(held.item)
                 addedAt = now
                 resolveCue(level, player, false, ::miss)
@@ -354,15 +364,17 @@ class BrewingCauldron(pos: BlockPos, state: BlockState) : StationInventory(Prepa
                     practice = mastery
                     brew.mixing = recipe.mixing(mastery)
                 }
-                add(player, held, next, recipe)
-                if (brew.ceiling < previousLimit) warn(player, if (cold) "cold" else "addition", brew.ceiling)
+                add(player, held, next, recipe, remainder)
+                if (brew.ceiling < previousLimit) warn(player, brew.limitReason, brew.ceiling)
                 level.playSound(null, blockPos, SoundEvents.BREWING_STAND_BREW, SoundSource.BLOCKS, 0.45f, 1.25f)
             }
             previous != null && (if (recipe.kind == "beeswax") held.`is`(Items.STICK) else held.`is`(Items.GLASS_BOTTLE)) -> {
                 if (brew.elapsed < previous.ticks / 2) return hint(player, "early")
+                if (recipe.kind == "beeswax" && !player.canReceive(ItemStack(Medicine.item("beeswax")), amount = recipe.yield * brew.size)) return
                 if (brew.ceiling > Quality.CRUDE && brew.underheated(previous)) warn(player, "cold", Quality.CRUDE)
                 resolveCue(level, player, false, ::miss)
                 val result = brew.finish(previous, recipe.scoring)
+                var waitingForSpace = false
                 if (result.quality != Quality.RUINED) {
                     val product = recipe.bottle(id, result)
                     if (RootAndRemedy.config.recordMaker.get() && product.has(RemedyComponents.batch)) {
@@ -374,7 +386,8 @@ class BrewingCauldron(pos: BlockPos, state: BlockState) : StationInventory(Prepa
                     } else {
                         items[0] = product
                         bottles = recipe.yield * brew.size
-                        dispense(player)
+                        waitingForSpace = !player.canReceive(product, 1, 1)
+                        if (!waitingForSpace) dispense(player)
                     }
                 } else reset()
                 val xp = if (!player.isCreative && recipe.kind != "pressed_oil" && recipe.kind != "beeswax" && recipe.distillation == null && (recipe.kind != "medicinal_tea" || result.quality >= Quality.REFINED)) {
@@ -385,7 +398,7 @@ class BrewingCauldron(pos: BlockPos, state: BlockState) : StationInventory(Prepa
                 } else if (result.quality == Quality.RUINED) {
                     sound(level, SoundEvents.FIRE_EXTINGUISH, 0.4f, 0.85f)
                 }
-                hint(player, "finish", Component.translatable("quality.rootandremedy.${result.quality.ordinal}"),
+                if (!waitingForSpace) hint(player, "finish", Component.translatable("quality.rootandremedy.${result.quality.ordinal}"),
                     result.accuracy, xp, bottles)
                 lastUse = now
                 publish(level, player)
@@ -404,16 +417,17 @@ class BrewingCauldron(pos: BlockPos, state: BlockState) : StationInventory(Prepa
         lastUse = now
     }
 
-    private fun add(player: Player, held: ItemStack, next: Addition, recipe: BrewRecipe) {
+    private fun container(held: ItemStack, next: Addition) = if (next.tea.isNotEmpty()) ItemStack(held.item)
+        else if (held.`is`(Medicine.item("pressed_oil")) || held.`is`(Medicine.item("spirit")) || held.`is`(Medicine.item("honey_jar"))) {
+            ItemStack(Items.GLASS_BOTTLE)
+        } else PreparationStations.remainder(held.copyWithCount(1))
+
+    private fun add(player: Player, held: ItemStack, next: Addition, recipe: BrewRecipe, remainder: ItemStack) {
         val accuracy = held.get(RemedyComponents.ground)?.accuracy
             ?: held.get(RemedyComponents.batch)?.accuracy ?: 100
         val stability = HoneyVariety.varieties[held.get(RemedyComponents.honey)]?.stability ?: 0
         brew.add(next.step, accuracy, recipe.additions.getOrNull(brew.stage - 1)?.step, stability)
         if (player.isCreative) return
-        val remainder = if (next.tea.isNotEmpty()) ItemStack(held.item)
-        else if (held.`is`(Medicine.item("pressed_oil")) || held.`is`(Medicine.item("spirit")) || held.`is`(Medicine.item("honey_jar"))) {
-            ItemStack(Items.GLASS_BOTTLE)
-        } else PreparationStations.remainder(held.copyWithCount(1))
         held.shrink(brew.size)
         if (!remainder.isEmpty) repeat(brew.size) { player.inventory.placeItemBackInInventory(remainder.copy()) }
     }
@@ -422,7 +436,7 @@ class BrewingCauldron(pos: BlockPos, state: BlockState) : StationInventory(Prepa
         startPour(player.level().gameTime, color, items[0])
         if (!player.isCreative) player.mainHandItem.shrink(1)
         player.inventory.placeItemBackInInventory(items[0].copyWithCount(1))
-        if (--bottles == 0) reset()
+        if (--bottles == 0) reset() else reserve(player, player.level().gameTime)
     }
 
     private fun warn(player: Player, reason: String, limit: Quality) {
@@ -483,12 +497,8 @@ class BrewingCauldron(pos: BlockPos, state: BlockState) : StationInventory(Prepa
             return
         }
         if (brew.ceiling < previousLimit) {
-            val reason = when {
-                brew.ceiling == Quality.POOR -> "late"
-                brew.scorched(step) -> "heat"
-                else -> "stir"
-            }
-            level.getPlayerByUUID(owner!!)?.let { warn(it, reason, brew.ceiling) }
+            level.getPlayerByUUID(owner!!)?.let { warn(it, brew.limitReason, brew.ceiling) }
+            publish(level)
         }
         saveProgress(level)
         if (brew.elapsed == step.ticks - brew.tolerance(step)) {
@@ -533,6 +543,7 @@ class BrewingCauldron(pos: BlockPos, state: BlockState) : StationInventory(Prepa
             val step = recipe?.additions?.getOrNull(brew.stage - 1)?.step
             if (step != null) {
                 putInt("qualityLimit", brew.ceiling.ordinal)
+                putString("limitReason", brew.limitReason)
                 putInt("stage", brew.stage)
                 putInt("steps", recipe.additions.size)
                 brew.mixing?.let {
@@ -573,6 +584,7 @@ class BrewingCauldron(pos: BlockPos, state: BlockState) : StationInventory(Prepa
         tag.putInt("bottles", bottles)
         tag.putInt("size", brew.size)
         tag.putInt("ceiling", brew.ceiling.ordinal)
+        tag.putString("limitReason", brew.limitReason)
         tag.putInt("stage", brew.stage)
         tag.putInt("elapsed", brew.elapsed)
         tag.putInt("samples", brew.samples)
@@ -613,6 +625,7 @@ class BrewingCauldron(pos: BlockPos, state: BlockState) : StationInventory(Prepa
             pumped = tag.getBoolean("pumped")
             fuelSync = tag.getLong("fuelSync")
             if (tag.getBoolean("active")) {
+                brew.limitReason = tag.getString("limitReason")
                 brew.stage = tag.getInt("stage").coerceIn(1, 12)
                 stirInterval = tag.getInt("interval")
                 finalStep = tag.getBoolean("finalStep")
@@ -645,6 +658,7 @@ class BrewingCauldron(pos: BlockPos, state: BlockState) : StationInventory(Prepa
         bottles = tag.getInt("bottles").coerceIn(0, 16)
         if (bottles > 0 && !items[0].has(RemedyComponents.batch) && !items[0].`is`(Medicine.item("pressed_oil"))) return reset()
         brew = Brewing(tag.getInt("size").coerceIn(1, 4))
+        brew.limitReason = tag.getString("limitReason")
         brew.ceiling = Quality.entries.getOrElse(tag.getInt("ceiling")) { Quality.RUINED }
         brew.stage = tag.getInt("stage").coerceIn(0, 12)
         brew.elapsed = tag.getInt("elapsed").coerceIn(0, 3602)

@@ -3,6 +3,7 @@
   "package": "com.bareminimumstudios.rootandremedy.mixin",
   "compatibilityLevel": "JAVA_21",
   "mixins": [
+    "StationRecipientsMixin",
     "BeeSettlementMixin",
     "BeeSizeMixin",
     "CoatingHitMixin",

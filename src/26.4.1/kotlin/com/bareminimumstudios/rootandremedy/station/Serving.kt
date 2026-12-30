@@ -184,14 +184,14 @@ class Serving(pos: BlockPos, state: BlockState) : StationInventory(PreparationSt
         if (level.gameTime - pourAt in 0 until TablePour.TICKS) return
         if ((single || blockState.block.asItem() is DrinkwareItem && player.isShiftKeyDown) && held.isEmpty) {
             if (single && servings > 1) {
+                if (!take(servings - 2, player)) return
                 placedAt = -100L
                 servings--
-                take(servings - 1, player)
                 updateSet(level)
                 return
             }
             val stack = container()
-            if (level.removeBlock(blockPos, false)) player.inventory.placeItemBackInInventory(stack, Prediction.SERVER_ONLY)
+            if (player.canReceive(stack) && level.removeBlock(blockPos, false)) player.inventory.placeItemBackInInventory(stack, Prediction.SERVER_ONLY)
             return
         }
         val incoming = held.get(RemedyComponents.batch)
@@ -211,14 +211,15 @@ class Serving(pos: BlockPos, state: BlockState) : StationInventory(PreparationSt
         }
         if (TeaBlend.cup(held) && incoming != null && servings < (if (single) 1 else 3) &&
             (batch == null || matches(batch, incoming))) {
-            exchange(player, ItemStack(held.item))
+            if (!exchange(player, ItemStack(held.item))) return
             fill(level, if (batch == null) incoming else incoming.copy(accuracy = minOf(batch.accuracy, incoming.accuracy)))
         } else if (TeaBlend.emptyCup(held) && batch != null) {
+            val filledCup = ItemStack(held.item).apply { set(RemedyComponents.batch, batch) }
+            if (!exchange(player, filledCup)) return
             if (!single) {
                 servedRecipe = batch.recipe
-                startPour(level.gameTime, batch.color, held)
+                startPour(level.gameTime, batch.color, filledCup)
             }
-            exchange(player, ItemStack(held.item).apply { set(RemedyComponents.batch, batch) })
             if (--servings == 0) drink = null
             publish(level)
         } else {
@@ -259,8 +260,10 @@ class Serving(pos: BlockPos, state: BlockState) : StationInventory(PreparationSt
     }
 }
 
-internal fun exchange(player: Player, result: ItemStack) {
+internal fun exchange(player: Player, result: ItemStack): Boolean {
+    if (!player.canReceive(result, 1)) return false
     if (!player.isCreative) player.mainHandItem.shrink(1)
     if (player.mainHandItem.isEmpty) player.setItemInHand(InteractionHand.MAIN_HAND, result)
     else player.inventory.placeItemBackInInventory(result, Prediction.SERVER_ONLY)
+    return true
 }

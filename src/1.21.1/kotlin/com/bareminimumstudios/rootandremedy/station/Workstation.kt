@@ -3,7 +3,6 @@ package com.bareminimumstudios.rootandremedy.station
 import com.bareminimumstudios.rootandremedy.RootAndRemedy
 import com.bareminimumstudios.rootandremedy.apothecary.Pressure
 import com.bareminimumstudios.rootandremedy.apothecary.SteadyHand
-import com.bareminimumstudios.rootandremedy.apothecary.ToolPath
 import net.minecraft.core.BlockPos
 import net.minecraft.core.HolderLookup
 import net.minecraft.core.NonNullList
@@ -95,7 +94,10 @@ open class Workstation(
     }
 
     override fun onRemove(state: BlockState, level: Level, pos: BlockPos, next: BlockState, moving: Boolean) {
-        if (level is ServerLevel && !next.`is`(this)) (level.getBlockEntity(pos) as? StationInventory)?.drop(level)
+        if (level is ServerLevel && !next.`is`(this)) {
+            RemedyStations.beforeRemoval(level, pos)
+            (level.getBlockEntity(pos) as? StationInventory)?.drop(level)
+        }
         super.onRemove(state, level, pos, next, moving)
     }
 }
@@ -145,7 +147,6 @@ abstract class StationInventory(
         }
     }
 
-    protected val path = ToolPath()
     var cue = -1L
         protected set
 
@@ -169,6 +170,10 @@ abstract class StationInventory(
 
     val pressureGrace get() = RootAndRemedy.config.pressureGrace.get()
     private var hold: SteadyHand? = null
+
+    protected fun releaseGrip() {
+        hold = null
+    }
 
     protected fun checkAim(level: ServerLevel, player: Player, x: Double, z: Double, miss: () -> Unit) {
         if (cue < 0) return
@@ -253,9 +258,11 @@ abstract class StationInventory(
         level.sendBlockUpdated(blockPos, blockState, blockState, Block.UPDATE_CLIENTS)
     }
 
-    protected fun take(index: Int, player: Player) {
+    protected fun take(index: Int, player: Player): Boolean {
+        if (!player.canReceive(items[index])) return false
         val item = items.set(index, ItemStack.EMPTY)
         if (!item.isEmpty) player.inventory.placeItemBackInInventory(item)
+        return true
     }
 
     open fun drop(level: ServerLevel) {
@@ -315,3 +322,8 @@ abstract class StationInventory(
 
     override fun getUpdatePacket(): ClientboundBlockEntityDataPacket = ClientboundBlockEntityDataPacket.create(this)
 }
+
+internal fun CompoundTag.stationData(key: String): IntArray = getIntArray(key)
+internal fun ItemStack.matchesReturn(other: ItemStack) = ItemStack.isSameItemSameComponents(this, other)
+internal fun Player.stationWarning(message: Component) = displayClientMessage(message, true)
+internal val jadeStationType get() = Workstation::class.java

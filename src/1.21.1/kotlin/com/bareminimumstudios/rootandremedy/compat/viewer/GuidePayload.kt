@@ -220,7 +220,7 @@ class GuidePayload(val first: Boolean, val pages: List<GuidePage>, val level: In
             val cuts = Alembic.spiritCuts
             pages.add(GuidePage(remedyId("distill/spirit"), ItemStack(Medicine.item("spirit")),
                 listOf(Component.translatable("book.rootandremedy.spirit"),
-                    Component.translatable("guide.rootandremedy.cuts", cuts.start / 20f, cuts.end / 20f, (cuts.window + RootAndRemedy.config.cutGrace.get()).coerceAtMost(30) / 20f))))
+                    Component.translatable("guide.rootandremedy.cuts", cuts.start / 20f, cuts.end / 20f, (cuts.window + RootAndRemedy.config.cutGrace.get()).coerceAtMost(30) / 20f)), RootAndRemedy.config.spiritMastery.get()))
             for ((id, honey) in HoneyVariety.varieties) {
                 val item = ItemStack(Medicine.item("honey_jar"))
                 item.set(RemedyComponents.honey, id)

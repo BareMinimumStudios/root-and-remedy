@@ -5,6 +5,28 @@ import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
 class BrewingTest {
+    @Test fun preparationMistakeKeepsItsExplanationAfterALesserMistake() {
+        val pot = Brewing(1)
+        pot.add(gentle, 44)
+        assertEquals(Quality.POOR, pot.ceiling)
+        assertEquals("preparation", pot.limitReason)
+        pot.cap(Quality.CRUDE, "stir")
+        assertEquals("preparation", pot.limitReason)
+    }
+
+    @Test fun qualityReasonFollowsTheFirstMistakeAtTheCurrentCeiling() {
+        val pot = Brewing(1)
+        assertEquals("", pot.limitReason)
+        pot.cap(Quality.STANDARD, "order")
+        pot.cap(Quality.STANDARD, "skim")
+        assertEquals("order", pot.limitReason)
+        pot.add(gentle, 100)
+        pot.add(gentle, 100, gentle)
+        assertEquals("cold", pot.limitReason)
+        assertEquals(Quality.CRUDE, pot.ceiling)
+    }
+
+
     @Test fun largeBatchesCanReachHeatBeforeTheFirstHandoff() {
         for (step in listOf(BrewStep(65, 190, 22, 32, 0), BrewStep(50, 150, 22, 36, 0))) {
             val brew = Brewing(4)
