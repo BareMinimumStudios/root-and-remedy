@@ -885,6 +885,11 @@ class StationFocus(val station: StationInventory, val view: StationView) : Scree
     }
 
     private fun send(action: Int, x: Int = (hand.targetX * 320).roundToInt()) {
+        // A hotbar shortcut or scroll and F can occur before the next game-mode tick.
+        if (action == ToolPayload.FUEL) {
+            val player = game.player ?: return
+            player.connection.send(ServerboundSetCarriedItemPacket(player.inventory.selectedSlot))
+        }
         val payload = ToolPayload(station.blockPos, x,
             (hand.targetZ * 320).roundToInt(), action)
         view.sendAction("tool", payload.data())

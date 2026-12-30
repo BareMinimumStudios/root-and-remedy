@@ -1,5 +1,6 @@
 package com.bareminimumstudios.rootandremedy.station
 
+import com.bareminimumstudios.rootandremedy.RootAndRemedy
 import com.bareminimumstudios.rootandremedy.apothecary.Batch
 import com.bareminimumstudios.rootandremedy.apothecary.Caffeinated
 import com.bareminimumstudios.rootandremedy.apothecary.Quality
@@ -13,6 +14,7 @@ import net.minecraft.network.chat.Component
 import net.minecraft.resources.ResourceLocation
 import net.minecraft.server.level.ServerLevel
 import net.minecraft.sounds.SoundEvents
+import net.minecraft.util.RandomSource
 import net.minecraft.world.InteractionHand
 import net.minecraft.world.InteractionResult
 import net.minecraft.world.InteractionResultHolder
@@ -26,6 +28,7 @@ import net.minecraft.world.item.context.UseOnContext
 import net.minecraft.world.level.Level
 import net.minecraft.world.level.block.Block
 import net.minecraft.world.level.block.state.BlockState
+import net.minecraft.world.level.block.state.properties.BlockStateProperties.HORIZONTAL_FACING
 import net.minecraft.world.level.material.PushReaction
 import net.minecraft.world.level.storage.loot.LootParams
 import net.minecraft.world.level.storage.loot.parameters.LootContextParams
@@ -79,6 +82,21 @@ class CupItem(block: Block) : DrinkwareItem(block) {
 
 open class ServingBlock(properties: Properties, size: Double, height: Double) : Workstation(properties.pushReaction(PushReaction.BLOCK),
     box(8 - size, 0.0, 8 - size, 8 + size, height, 8 + size), ::Serving) {
+    // Animate close to each viewer without ticking every placed cup on the server.
+    override fun animateTick(state: BlockState, level: Level, pos: BlockPos, random: RandomSource) {
+        if (this !is CupBlock || random.nextInt(5) != 0 || !RootAndRemedy.config.stationFeedback.get()) return
+        val set = level.getBlockEntity(pos) as? Serving ?: return
+        if (!TeaBlend.isCoffee(set.drink?.recipe) || level.gameTime - set.placedAt < 9) return
+        val front = state.getValue(HORIZONTAL_FACING)
+        val side = front.counterClockWise
+        val spread = if (set.servings <= 1) 0.0 else TablePour.PAIR_OFFSET / 16.0 * (if (random.nextBoolean()) 1 else -1)
+        val forward = if (set.servings == 3) TablePour.SET_FORWARD / 16.0 else 0.0
+        val height = if (state.`is`(PreparationStations.block("tea_glass"))) 0.33 else 0.22
+        level.addParticle(ParticleTypes.CLOUD,
+            pos.x + 0.5 + side.stepX * spread + front.stepX * forward, pos.y + height,
+            pos.z + 0.5 + side.stepZ * spread + front.stepZ * forward, 0.0, 0.025, 0.0)
+    }
+
     override fun getDrops(state: BlockState, params: LootParams.Builder): MutableList<ItemStack> {
         val drops = super.getDrops(state, params)
         val table = params.getOptionalParameter(LootContextParams.BLOCK_ENTITY) as? Serving ?: return drops
@@ -120,13 +138,6 @@ class Serving(pos: BlockPos, state: BlockState) : StationInventory(PreparationSt
 
     // Block loot already includes the extra cups. A pickup must never spill them again.
     override fun drop(level: ServerLevel) = Unit
-
-    override fun tick(level: ServerLevel) {
-        if (servings > 0 && single && (level.gameTime + blockPos.asLong()) % 30L == 0L && TeaBlend.isCoffee(drink?.recipe)) {
-            level.sendParticles(ParticleTypes.WHITE_ASH, blockPos.x + 0.5, blockPos.y + 0.3, blockPos.z + 0.5,
-                0, 0.0, 0.025, 0.0, 0.5)
-        }
-    }
 
     fun container() = ItemStack(blockState.block).also { stack ->
         drink?.let { batch ->

@@ -35,6 +35,8 @@ class TablePour(age: Float, remaining: Int) {
         private const val DEPTH = HEIGHT - 1.04f
         const val TICKS = 26L
         const val CUP_X = 3.8f
+        const val PAIR_OFFSET = 3.28f
+        const val SET_FORWARD = 3.8f
         const val DURATION = 8f
         const val FLIGHT = 2.5f
     }

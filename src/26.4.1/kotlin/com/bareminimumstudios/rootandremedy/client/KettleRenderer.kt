@@ -325,8 +325,8 @@ class ServingRenderer : StationRenderer<Serving>() {
         for (side in -1..1 step 2) {
             pose.pushPose()
             val spread = if (count == 2 && side > 0) entry else 1f
-            val forward = if (count == 3) 3.8f * entry else 0f
-            pose.translate(8f + side * 3.28f * spread, 0f, 8f + forward)
+            val forward = if (count == 3) TablePour.SET_FORWARD * entry else 0f
+            pose.translate(8f + side * TablePour.PAIR_OFFSET * spread, 0f, 8f + forward)
             if (count == 2 && side < 0) settle(pose, entry)
             pose.rotate(Axis.YP.rotationDegrees(if (side < 0) 192f else -12f * spread))
             pose.translate(-8f, 0f, -8f)

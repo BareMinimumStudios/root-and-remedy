@@ -15,6 +15,8 @@ All notable changes are recorded here using [Keep a Changelog](https://keepachan
 - Opening a filled cauldron empty-handed keeps the selected batch size. Leaving releases the bellows and ends the current stirring stroke. After an idle cauldron’s reservation expires, the next brewer can fuel it without changing the recipe.
 - A second player cannot take over a reserved station. Other players can still use free hooks on the same drying rack.
 - Releasing a different mouse button no longer ends a kettle pour. Station book reminders reset when joining a new session.
+- Switching slots and fueling immediately now uses the selected fuel on the server.
+- Placed coffee cups give off wisps above the liquid, including in pairs and three-piece sets. Disable these with `stationFeedback`.
 
 ## [1.1.3] - 2026-12-28
 
