@@ -1,12 +1,22 @@
 package com.bareminimumstudios.rootandremedy.apothecary
 
 import kotlin.math.PI
+import kotlin.math.cos
+import kotlin.math.sin
 
 object StationMotion {
     fun ease(progress: Double): Double {
         val t = progress.coerceIn(0.0, 1.0)
         return t * t * (3 - 2 * t)
     }
+
+    // Intersect the cursor ray with the hanging stems, 0.053 blocks in front of the rack.
+    fun rackOffset(x: Double, y: Double, distance: Double, pitch: Double): Double {
+        val forward = cos(pitch)
+        return x * (distance * forward - 0.053) / (forward - y * sin(pitch)).coerceAtLeast(0.001)
+    }
+
+    fun rackHook(offset: Double) = ((offset + 0.5) * 4).toInt().coerceIn(0, 3)
 
     // The server counts loaded ticks. Interpolate only from the latest rack snapshot.
     fun drying(total: Int, remaining: Int, elapsed: Long, partial: Float): Float {

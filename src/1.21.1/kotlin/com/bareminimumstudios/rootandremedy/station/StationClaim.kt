@@ -11,9 +11,11 @@ internal class StationClaim {
     private var owner: UUID? = null
     private var lastUse = 0L
 
+    fun reservedForOther(player: Player, now: Long) = owner != null && owner != player.uuid &&
+        now - lastUse in 0L until RootAndRemedy.config.stationReservationSeconds.get() * 20L
+
     fun busy(player: Player, now: Long): Boolean {
-        if (owner == null || owner == player.uuid ||
-            now - lastUse !in 0L until RootAndRemedy.config.stationReservationSeconds.get() * 20L) return false
+        if (!reservedForOther(player, now)) return false
         player.displayClientMessage(Component.translatable("station.rootandremedy.busy"), true)
         return true
     }

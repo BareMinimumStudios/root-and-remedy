@@ -4,6 +4,18 @@ All notable changes are recorded here using [Keep a Changelog](https://keepachan
 
 ## [Unreleased]
 
+## [1.1.4] - 2026-12-29
+
+### Fixed
+
+- Nearby players can see the pestle, stirring paddle, bellows and kettle move while you work. The vessel under the spout follows the brewer’s selection.
+- Players now stand on the working side of each station and reach toward the tool or hook in use.
+- The drying rack opens from the front in all four directions. Hovering, clicking and dragging now follow the same hook from the tie down the stem.
+- Reopening an active alembic or cauldron restores your timing prompts without making a cut or adding an ingredient. Reopening a roasting kettle leaves the beans in place.
+- Opening a filled cauldron empty-handed keeps the selected batch size. Leaving releases the bellows and ends the current stirring stroke. After an idle cauldron’s reservation expires, the next brewer can fuel it without changing the recipe.
+- A second player cannot take over a reserved station. Other players can still use free hooks on the same drying rack.
+- Releasing a different mouse button no longer ends a kettle pour. Station book reminders reset when joining a new session.
+
 ## [1.1.3] - 2026-12-28
 
 ### Added

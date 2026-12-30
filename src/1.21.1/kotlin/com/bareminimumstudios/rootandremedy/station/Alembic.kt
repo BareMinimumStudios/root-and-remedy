@@ -72,6 +72,7 @@ class Alembic(pos: BlockPos, state: BlockState) : StationInventory(PreparationSt
 
     private var opened = 0
     val collecting get() = opened > 0
+    internal override fun reservedForOther(player: Player, now: Long) = active && owner != player.uuid
     val active get() = owner != null
     val reagent get() = Reagent.output(items[0])
     val color get() = reagent?.color ?: items[0].get(RemedyComponents.batch)?.color

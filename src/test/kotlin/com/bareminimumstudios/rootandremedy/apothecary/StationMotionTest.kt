@@ -8,6 +8,20 @@ import kotlin.test.assertEquals
 
 class StationMotionTest {
     @Test
+    fun `cursor stays on the same hook along a stem and either side of each boundary`() {
+        val pitch = 33 * PI / 180
+        for (slot in 0..3) for (edge in listOf(-0.124, 0.0, 0.124)) {
+            val offset = (slot - 1.5) / 4 + edge
+            for (up in listOf(0.143, 0.0, -0.18)) {
+                val depth = 1.95 - up * sin(pitch) - 0.053 * cos(pitch)
+                val y = (0.053 * sin(pitch) - up * cos(pitch)) / depth
+                val across = StationMotion.rackOffset(offset / depth, y, 1.95, pitch)
+                assertEquals(slot, StationMotion.rackHook(across))
+            }
+        }
+    }
+
+    @Test
     fun `drying follows each hook and resumes from a saved countdown`() {
         assertEquals(0f, StationMotion.drying(800, 800, 0, 0f))
         assertEquals(0.5f, StationMotion.drying(800, 800, 400, 0f))

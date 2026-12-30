@@ -37,6 +37,10 @@ class Mortar(pos: BlockPos, state: BlockState) : StationInventory(PreparationSta
     var strokesPerStage = 3
         private set
 
+    internal override fun reservedForOther(player: Player, now: Long) =
+        !items[0].isEmpty && owner != null && owner != player.uuid &&
+            now - lastStroke in 0L until RootAndRemedy.config.mortarReservationSeconds.get() * 20L
+
     private fun preserveGrind() {
         if (grind.turns < strokesPerStage || items[0].isEmpty) return
         val (index, accuracy) = grind.grade(strokesPerStage)
@@ -73,7 +77,7 @@ class Mortar(pos: BlockPos, state: BlockState) : StationInventory(PreparationSta
             strokesPerStage = strokes
             lastStroke = now
             player.sendOverlayMessage(Component.translatable("mortar.rootandremedy.begin", strokes))
-        } else if (owner != player.uuid && now - lastStroke in 0L until RootAndRemedy.config.mortarReservationSeconds.get() * 20L) {
+        } else if (reservedForOther(player, now)) {
             player.sendOverlayMessage(Component.translatable("station.rootandremedy.busy"))
             return
         } else if (takeOnly) {
@@ -110,7 +114,7 @@ class Mortar(pos: BlockPos, state: BlockState) : StationInventory(PreparationSta
     override fun moveTool(player: ServerPlayer, x: Double, z: Double, action: Int) {
         val level = player.level()
         val now = level.gameTime
-        if (items[0].isEmpty || owner != player.uuid && now - lastStroke in 0L until RootAndRemedy.config.mortarReservationSeconds.get() * 20L) return
+        if (items[0].isEmpty || reservedForOther(player, now)) return
         if (action !in ToolPayload.START..ToolPayload.MOVE) return
         val pressing = cue >= 0
         if (pressing && owner == player.uuid) checkAim(level, player, x, z, ::miss)

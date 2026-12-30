@@ -113,6 +113,16 @@ class BrewingCauldron(pos: BlockPos, state: BlockState) : StationInventory(Prepa
     val active get() = brew.stage > 0 && bottles == 0
     val fill get() = if (bottles > 0) bottles.coerceAtMost(4) else brew.size
 
+    internal override fun reservedForOther(player: Player, now: Long) =
+        owner != null && owner != player.uuid &&
+            (active || now - lastUse in 0L until RootAndRemedy.config.stationReservationSeconds.get() * 20L)
+
+    internal fun releaseTools(player: Player) {
+        if (owner != player.uuid) return
+        stroke.release()
+        path.reset()
+    }
+
     private fun reset() {
         stroke.release()
         path.reset()
@@ -158,7 +168,7 @@ class BrewingCauldron(pos: BlockPos, state: BlockState) : StationInventory(Prepa
         val level = player.level()
         if (!filled || active || bottles > 0) return hint(player, "water")
         val now = level.gameTime
-        if (owner != player.uuid && now - lastUse in 0L until RootAndRemedy.config.stationReservationSeconds.get() * 20L)
+        if (reservedForOther(player, now))
             return hint(player, "busy")
         val recipe = BrewRecipe.recipes[id] ?: return hint(player, "changed")
         val mastery = ApothecaryProgress.get(level.server).level(player.uuid)
@@ -172,8 +182,8 @@ class BrewingCauldron(pos: BlockPos, state: BlockState) : StationInventory(Prepa
 
     override fun moveTool(player: ServerPlayer, x: Double, z: Double, action: Int) {
         val level = player.level()
-        if (owner != player.uuid || !filled || bottles > 0) return
         val now = level.gameTime
+        if (!filled || bottles > 0 || reservedForOther(player, now)) return
         // Feeding the fire is separate from adding an ingredient. Incendiary Oil uses coal.
         if (action == ToolPayload.FUEL) {
             val held = player.mainHandItem
@@ -181,7 +191,7 @@ class BrewingCauldron(pos: BlockPos, state: BlockState) : StationInventory(Prepa
             if (fuel > CAPACITY - COAL_TICKS) return hint(player, "full")
             if (!player.isCreative) held.shrink(1)
             fuel += COAL_TICKS
-            lastUse = now
+            reserve(player, now)
             level.playSound(null, blockPos, SoundEvents.FLINTANDSTEEL_USE, SoundSource.BLOCKS, 0.4f, 0.85f)
             hint(player, "fueled", fuel / 20)
             publish(level, player)
@@ -261,7 +271,7 @@ class BrewingCauldron(pos: BlockPos, state: BlockState) : StationInventory(Prepa
             publish(level, player)
             return
         }
-        if (owner != player.uuid && (active || now - lastUse in 0L until RootAndRemedy.config.stationReservationSeconds.get() * 20L)) return hint(player, "busy")
+        if (reservedForOther(player, now)) return hint(player, "busy")
         if (!batchOnly && player.isShiftKeyDown && held.isEmpty) {
             reset()
             sound(level, SoundEvents.BUCKET_FILL, 0.42f, 0.94f)

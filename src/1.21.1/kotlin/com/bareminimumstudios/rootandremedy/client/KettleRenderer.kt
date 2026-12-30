@@ -77,18 +77,20 @@ class KettleRenderer(private val model: (ResourceLocation) -> BakedModel) : Bloc
         val fluid = TeaRendering(pose, buffers, light, overlay)
         val pour = since(kettle.pourAt)
         val focus = (game.screen as? StationFocus)?.takeIf { it.station === kettle }
-        val hand = focus?.kettleLift ?: 0f
-        val held = game.player?.mainHandItem
+        val remote = if (focus == null) HandMotion.remote(kettle) else null
+        val hand = focus?.kettleLift ?: remote?.lift ?: 0f
+        val held = if (focus != null) game.player?.mainHandItem else null
         val kind = when {
             pour <= 32 -> kettle.pourKind
             kettle.pitcher -> "jug"
+            remote != null -> remote.vessel
             held != null && TeaBlend.teapot(held) -> "teapot"
             held?.`is`(PreparationStations.block("mug").asItem()) == true -> "mug"
             else -> "teacup"
         }
         val jug = kind == "jug"
         val pot = kind == "teapot"
-        val motion = KettlePour(pour, hand, jug || pot, focus?.pitcherPreview ?: 0.0)
+        val motion = KettlePour(pour, hand, jug || pot, focus?.pitcherPreview ?: remote?.preview ?: 0.0)
         val lift = motion.lift
         val flow = pour.toFloat() - 10f
         val fill = ease((flow - TeaRendering.FLIGHT) / 10.0)

@@ -23,6 +23,7 @@ import net.minecraft.world.phys.BlockHitResult
 
 class WoodenHive(pos: BlockPos, state: BlockState) : StationInventory(PreparationStations.hive, pos, state, 1) {
     private val claim = StationClaim()
+    internal override fun reservedForOther(player: Player, now: Long) = claim.reservedForOther(player, now)
     private var variety: ResourceLocation? = null
     private var total = 0
     private var remaining = 0

@@ -7,6 +7,8 @@ import com.pockyl.diegesis.api.client.DiegesisClient
 import com.pockyl.diegesis.api.client.StationBehavior
 import com.pockyl.diegesis.api.client.StationView
 import net.minecraft.client.Minecraft
+import net.minecraft.nbt.CompoundTag
+import net.minecraft.resources.ResourceLocation
 
 /** Keep the book, hotbar and continuous drags over the server-confirmed Diegesis scene. */
 object RemedyViews : StationBehavior {
@@ -27,8 +29,15 @@ object RemedyViews : StationBehavior {
         game.setScreen(StationFocus(station, view))
     }
 
+    override fun onEffect(view: StationView, effect: ResourceLocation, node: String?, data: CompoundTag) {
+        if (!view.isFocused && effect == HandMotion.gesture) HandMotion.receive(view, data)
+    }
+
     override fun frame(view: StationView, deltaSeconds: Float) {
-        if (!view.isFocused) return
+        if (!view.isFocused) {
+            HandMotion.animate(view, deltaSeconds)
+            return
+        }
         val screen = Minecraft.getInstance().screen as? StationFocus ?: return
         if (screen.view === view) screen.advanceCamera()
     }

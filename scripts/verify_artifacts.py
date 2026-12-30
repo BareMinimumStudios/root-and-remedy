@@ -667,6 +667,11 @@ def verify(loader):
             scene = json.loads(jar.read(f"assets/{MOD_ID}/diegesis/scenes/{station}.json"))
             camera = scene["camera"]
             require(camera["fov"] == 48 and camera["target"] != camera["position"], f"Invalid shot for {station}")
+            # Diegesis faces local -Z. A rear camera mirrors the front-facing input projection.
+            require(camera["position"][2] < camera["target"][2], f"Backwards station camera for {station}")
+            require(scene["player"]["walk"]["stand"][2] < 0, f"Worker behind {station}")
+            require(any(node["id"] == "working_hand" and node["hidden"] and not node["pickable"]
+                        for node in scene["nodes"]), f"Missing hand anchor for {station}")
             shots = {shot["id"] for shot in camera.get("glances", [])}
             if station == "brewing_cauldron":
                 require({"pour", "overhead"} <= shots, "Missing cauldron camera")

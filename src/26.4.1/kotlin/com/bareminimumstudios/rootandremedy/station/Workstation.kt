@@ -216,6 +216,16 @@ abstract class StationInventory(
     // Sent only to tracking clients. Entity IDs are meaningful for this session only.
     var actor = -1
         private set
+
+    internal open fun reservedForOther(player: Player, now: Long) = false
+
+    // The UUID owns the batch across saves. Only the transient entity ID drives the timing HUD.
+    internal fun resume(level: ServerLevel, player: ServerPlayer) {
+        if (actor == player.id || reservedForOther(player, level.gameTime)) return
+        actor = player.id
+        level.sendBlockUpdated(blockPos, blockState, blockState, Block.UPDATE_CLIENTS)
+    }
+
     var pourAt = -100L
         private set
     var pourColor = 0

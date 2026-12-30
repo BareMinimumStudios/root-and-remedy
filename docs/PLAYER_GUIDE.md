@@ -14,7 +14,7 @@ Servers can enable `recordMaker` to sign new cauldron and alembic batches. Check
 
 Pick up stone to learn the mortar and pestle recipe, string for the drying rack, a cauldron for the brewing cauldron, a copper ingot for the alembic and honeycomb for the wooden hive. Collect copper or iron ingots for a kettle and bricks for the tea service. All appear in the vanilla recipe book.
 
-Right-click a station to move into an overhead view of the placed block. A valid item in your hand goes in immediately. Select a hotbar slot by clicking it, scrolling or pressing a number key. Click the station to use that item, or drag it straight from the hotbar onto the station. Press **R** to browse recipes. Click an icon to read its page. At a filled cauldron, click **Select** or press **Enter** with the pointer over the book to choose a brew. Press **Esc** to leave a search, close the book, then leave the station. The world keeps running while you work. Set Minecraft’s **FOV Effects** to zero or enable `reducedStationMotion` to cut directly to a steady view. This keeps the framing still while roasting and pouring. Enable `contrastCues` for solid dark captions and white prompts. Both preferences are local to your client.
+Right-click a station to move into an overhead view of the placed block. A valid item in your hand goes into an idle station immediately. Reopening an active cauldron, alembic or roasting kettle lets you check the batch before you act. Nearby players can watch your hands and tools move without opening the station. Select a hotbar slot by clicking it, scrolling or pressing a number key. Click the station to use that item, or drag it straight from the hotbar onto the station. Press **R** to browse recipes. Click an icon to read its page. At a filled cauldron, click **Select** or press **Enter** with the pointer over the book to choose a brew. Press **Esc** to leave a search, close the book, then leave the station. The world keeps running while you work. Set Minecraft’s **FOV Effects** to zero or enable `reducedStationMotion` to cut directly to a steady view. This keeps the framing still while roasting and pouring. Enable `contrastCues` for solid dark captions and white prompts. Both preferences are local to your client.
 
 ### Keyboard controls
 
@@ -52,7 +52,7 @@ The `beeSize` setting scales vanilla bees and their hitboxes from 25% to 100%. T
 
 ## Preparing ingredients
 
-Right-click one of four positions along a drying rack to hang an herb. Moving dots mean the herb is drying. Hover over the hook to see its name and status. When the checkmark appears, use an empty hand to take it down. Shift-click to take it early. The timers advance while the rack is loaded.
+Right-click one of four positions along a drying rack to hang an herb. Moving dots mean the herb is drying. Hover over the hook to see its name and status. When the checkmark appears, click the herb to take it down, even with an item in hand. Shift-click to take it early. The timers advance while the rack is loaded.
 
 Place one ingredient in a mortar. Hold and drag the pestle in circles around the bowl. Each quarter turn advances the counter. Keep going in one direction. Reversing costs 18 accuracy points. The [plant guide](herbs.md#field-guide) lists strokes per grade.
 

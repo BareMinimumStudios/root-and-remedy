@@ -207,8 +207,8 @@ class CauldronRenderer : StationRenderer<BrewingCauldron>() {
             corner(10.75f, tip, 15.8f, fire.u1, fire.v0)
             corner(5.25f, tip, 15.8f, fire.u0, fire.v0)
         }
-        // Only the player working this cauldron sees the bellows on the front block.
-        val travel = focus?.compression ?: return
+        // The front mount only exists during an active session.
+        val travel = focus?.compression ?: HandMotion.bellows(pot) ?: return
         pose.pushPose()
         pose.translate(BellowsMount.X, BellowsMount.Y, BellowsMount.Z)
         pose.rotate(Axis.YP.rotationDegrees(BellowsMount.YAW))

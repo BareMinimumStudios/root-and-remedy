@@ -15,7 +15,7 @@ internal object BellowsMount {
 
     fun angle(stroke: Float) = 16.1f - stroke.coerceIn(-1f, 1f) * 7.75f
 
-    fun grip(stroke: Float, project: (Double, Double, Double) -> Pair<Double, Double>): Pair<Double, Double> {
+    fun <T> grip(stroke: Float, project: (Double, Double, Double) -> T): T {
         val tilt = angle(stroke) * PI / 180
         val yaw = YAW * PI / 180
         val arm = 14.1

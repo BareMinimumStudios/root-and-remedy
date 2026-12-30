@@ -44,7 +44,9 @@ import kotlin.math.roundToInt
 import kotlin.math.sin
 import kotlin.math.tan
 import net.minecraft.core.registries.BuiltInRegistries
+import java.util.WeakHashMap
 import net.minecraft.client.Minecraft
+import net.minecraft.client.multiplayer.ClientPacketListener
 import net.minecraft.client.gui.GuiGraphicsExtractor
 import net.minecraft.client.gui.screens.Screen
 import net.minecraft.network.chat.Component
@@ -179,6 +181,7 @@ class StationFocus(val station: StationInventory, val view: StationView) : Scree
             roastingView = 0.0
             pitcherView = if (station is TeaKettle) 1.0 else 0.0
         }
+        hand.reach(view, station, gripButton >= 0 || pumpTicks > 0, compression, kettleLift, dt)
         updateShot()
     }
 
@@ -228,7 +231,8 @@ class StationFocus(val station: StationInventory, val view: StationView) : Scree
         if (firstFocus) {
             firstFocus = false
             if (station is DryingRack || !RootAndRemedy.config.rememberStationHelp.get() ||
-                visited.add(BuiltInRegistries.BLOCK.getKey(station.blockState.block).path)) toggleBook()
+                visited.getOrPut(player.connection) { mutableSetOf() }
+                    .add(BuiltInRegistries.BLOCK.getKey(station.blockState.block).path)) toggleBook()
         }
         if (book && !closing && ++bookTicks % 10 == 0) {
             // Refresh promptly after an inventory or batch change, but leave idle stations quiet.
@@ -251,6 +255,10 @@ class StationFocus(val station: StationInventory, val view: StationView) : Scree
             send(ToolPayload.BELLOWS, 0)
         }
         keyboardTick()
+        if (station is Mortar || station is BrewingCauldron || station is TeaKettle) {
+            hand.share(view, if (station is BrewingCauldron) compression else 0f,
+                kettleLift, pitcherPreview, player.mainHandItem)
+        }
         if (hand.dragging && !closing) {
             send(if (startDrag) ToolPayload.START else ToolPayload.MOVE)
             startDrag = false
@@ -393,7 +401,7 @@ class StationFocus(val station: StationInventory, val view: StationView) : Scree
     private var turnTime = 0L
     private var directionOfTurn = 1
     private companion object {
-        val visited = mutableSetOf<String>()
+        val visited = WeakHashMap<ClientPacketListener, MutableSet<String>>()
     }
 
     private var firstFocus = true
@@ -718,6 +726,10 @@ class StationFocus(val station: StationInventory, val view: StationView) : Scree
     }
 
     private var helpOpen = false
+    private fun rackOffset(x: Double, y: Double) = StationMotion.rackOffset(
+        (x - centerX) / focalLength, (y - centerY) / focalLength, distance, tilt
+    )
+
     private var hook = 0
     private var hoveredHook: Int? = null
     private var selectingHook = false
@@ -907,6 +919,7 @@ class StationFocus(val station: StationInventory, val view: StationView) : Scree
         val y = event.y()
         val button = event.button()
         if (closing || button !in 0..1) return false
+        if (lifting) return true
         if (inventoryArea(x, y)) {
             if (dropping) return true
             if (inventoryButton(x, y)) {
@@ -963,7 +976,7 @@ class StationFocus(val station: StationInventory, val view: StationView) : Scree
         }
         if (station is TeaKettle && station.finished && !Minecraft.getInstance().hasShiftDown() &&
             station.canPour(game.player?.mainHandItem ?: return false)) {
-            if (near(project(8.0, 12.5, 8.0), x, y, 0.08)) lifting = true
+            if (near(project(8.0, 12.5, 8.0), x, y, 0.08)) liftButton = button
             else if (near(project(1.8, 8.15, 8.0), x, y, 0.09)) use(-0.4, 0.0, false)
             return true
         }
@@ -973,6 +986,11 @@ class StationFocus(val station: StationInventory, val view: StationView) : Scree
         val horizontal = if (expanded) 1.27 else 0.81
         val vertical = if (expanded) 1.5 else 0.92
         if (abs(dx) > horizontal || abs(dz) > vertical) return false
+        if (station is DryingRack) {
+            val slot = StationMotion.rackHook(rackOffset(x, y))
+            use((slot - 1.5) / 4, 0.0, Minecraft.getInstance().hasShiftDown())
+            return true
+        }
         val canDrag = station is Mortar && !station[0].isEmpty ||
             station is BrewingCauldron && station.active && game.player?.mainHandItem?.isEmpty == true
         if (!canDrag && station is BrewingCauldron && station.active && button == 0 && !Minecraft.getInstance().hasShiftDown() && !dropping) {
@@ -1027,8 +1045,8 @@ class StationFocus(val station: StationInventory, val view: StationView) : Scree
             }
             return true
         }
-        if (lifting) {
-            lifting = false
+        if (button == liftButton) {
+            liftButton = -1
             liftTarget = 0f
             if (x < centerX) {
                 releaseHold = 0.15
@@ -1076,6 +1094,7 @@ class StationFocus(val station: StationInventory, val view: StationView) : Scree
         }
         if (closing) return false
         if (lifting) {
+            if (button != liftButton) return true
             liftTarget = ((project(8.0, 12.5, 8.0).first - x) * distance / focalLength * 2.2).toFloat().coerceIn(0f, 1f)
             return true
         }
@@ -1108,6 +1127,7 @@ class StationFocus(val station: StationInventory, val view: StationView) : Scree
         val reach = if (station is Mortar) dx.coerceIn(-0.42, 0.42) * Mortar.SCALE else dx
         val side = facing.counterClockWise
         val depth = if (station is DryingRack) 0.0 else dz
+        hand.touch(reach, depth)
         val offsetX = side.stepX * reach + facing.stepX * depth
         val offsetZ = side.stepZ * reach + facing.stepZ * depth
         if (sneak && (station is Mortar || station is DryingRack || station is WoodenHive ||
@@ -1282,8 +1302,9 @@ class StationFocus(val station: StationInventory, val view: StationView) : Scree
         }
         val message = when {
             station is DryingRack -> {
-                val slot = if (selectingHook) hook else ((mouseX - centerX) * distance * 4 / focalLength + 2).toInt().coerceIn(0, 3)
-                val hovered = abs(mouseX - centerX) < focalLength * 0.5 / distance &&
+                val across = rackOffset(mouseX.toDouble(), mouseY.toDouble())
+                val slot = if (selectingHook) hook else StationMotion.rackHook(across)
+                val hovered = abs(across) < 0.5 &&
                     abs(mouseY - centerY) < height * 0.23
                 // Enter and the arrow keys should start at the hook shown under the pointer.
                 hoveredHook = slot.takeIf { hovered && !selectingHook }
@@ -1364,7 +1385,8 @@ class StationFocus(val station: StationInventory, val view: StationView) : Scree
         graphics.pose().popMatrix()
     }
 
-    private var lifting = false
+    private var liftButton = -1
+    private val lifting get() = liftButton >= 0
     private var releaseHold = 0.0
     private var liftTarget = 0f
     var kettleLift = 0f

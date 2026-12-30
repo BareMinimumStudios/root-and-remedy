@@ -38,6 +38,7 @@ class KettleBlock(properties: Properties) : FacingWorkstation(properties.pushRea
 
 class TeaKettle(pos: BlockPos, state: BlockState) : StationInventory(PreparationStations.kettle, pos, state, KettleIngredients.SLOTS) {
     private val claim = StationClaim()
+    internal override fun reservedForOther(player: Player, now: Long) = claim.reservedForOther(player, now)
     val facing get() = blockState.getValue(BlockStateProperties.HORIZONTAL_FACING)
     var open = false
         private set

@@ -81,6 +81,14 @@
       }
     ]
   },
+  "player": {
+    "self": "hidden",
+    "walk": {"stand": [8, 0, -6]},
+    "reach": {"arm": "main", "stool": false, "rise": 0},
+    "grips": {"working_hand": {"at": [0, 0, 0], "when": "shown"}}
+  },
   "idle_visible": false,
-  "nodes": []
+  "nodes": [
+    {"id": "working_hand", "pos": [0, 0, 0], "hidden": true, "pickable": false}
+  ]
 }
