@@ -445,7 +445,9 @@ The scripts build both loaders, check the final jars and stage them with release
 
 ## Development
 
-Build scripts default to 1.21.1. Use `./scripts/build.ps1 -Minecraft 1.20.1` on Windows or `MINECRAFT_TARGET=1.20.1 ./scripts/build.sh` on Linux for Fabric and Forge. Substitute `26.4.1` for the newest target. Pass the same `-Minecraft` option to the publish script. Pushes and pull requests check all three versions. The manual **Build and verify** workflow can check one version or all three. Each publishing run builds and verifies both loaders for the selected Minecraft version.
+Build scripts default to 1.21.1. Use `./scripts/build.ps1 -Minecraft 1.20.1` on Windows or `MINECRAFT_TARGET=1.20.1 ./scripts/build.sh` on Linux for Fabric and Forge. Substitute `26.4.1` for the newest target. Pass the same `-Minecraft` option to the publish script. Branch pushes and pull requests check all three versions without publishing. The manual **Build and verify** workflow can check one version or all three. Each publishing run builds and verifies both loaders for the selected Minecraft version.
+
+Run `./scripts/update-gradle.ps1` to check the wrapper against the latest stable Gradle release and update it if needed. Verify all three targets after changing Gradle.
 
 Import the Gradle project in IntelliJ. Cloche provides client and server runs for each loader. Each run uses its own directory under `run/`.
 
@@ -457,9 +459,13 @@ Keep game-independent Kotlin in `src/main/kotlin` and shared Minecraft code in `
 
 The manual **Prepare or publish** workflow defaults to preparation only. Before publishing, match `mod_version` in `gradle.properties` to a version heading in [CHANGELOG.md](../CHANGELOG.md). The workflow targets Modrinth `RMGkycyV` and CurseForge `1898798`. Configure the corresponding GitHub Actions secrets `MODRINTH_TOKEN` and `CURSEFORGE_TOKEN` for uploads. Both loaders build every time. Choose a single loader for a storefront retry. GitHub releases always include both.
 
+**Pushing a release tag publishes both loaders to GitHub, Modrinth and CurseForge.** Use `v<mod_version>+<minecraft>`, for example `v1.1.4+1.20.1`, `v1.1.4+1.21.1` or `v1.1.4+26.4.1`. A bare tag such as `v1.1.4` targets 1.21.1 only. The tag must match the build version. Use either a tag or a manual upload for a given release to avoid publishing twice.
+
+The build stages verified jars, checksums, a manifest, licenses and release notes in `build/release/<minecraft>/<version>/`. Add fixes that apply to just one target under a heading such as `### Minecraft 1.20.1` in the changelog. Shared sections appear in every release.
+
 Start one run per Minecraft version. You can start all three back to back. For the same Minecraft version, preparation and publishing runs wait in a single queue across both loaders and all destinations. Check pending runs before retrying to avoid duplicate uploads.
 
-With GitHub CLI installed and signed in, `./scripts/publish.ps1` dispatches a preparation run on GitHub’s `main` branch. To publish, select `-Target modrinth`, `curseforge`, `github` or `all` and pass `-Upload`. The defaults are `-Channel release` and `-Loader all`.
+With GitHub CLI installed and signed in, `./scripts/publish.ps1` dispatches a preparation run on GitHub’s `main` branch. To publish, select `-Target modrinth`, `curseforge`, `github` or `all` and pass `-Upload`. The defaults are `-Channel release` and `-Loader all`. Add `-WhatIf` to preview the dispatch locally.
 
 [Bare Minimum License 1.1](../LICENSE) · Bare Minimum Studios
 

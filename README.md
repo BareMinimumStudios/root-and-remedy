@@ -224,7 +224,7 @@ The [player guide](docs/PLAYER_GUIDE.md#compatibility) covers shared crops and c
 
 ## Building from source
 
-For 1.20.1, run Gradle on JDK 21 with a JDK 17 toolchain and select `-Minecraft 1.20.1` in PowerShell or set `MINECRAFT_TARGET=1.20.1` on Linux. Use JDK 21 (1.21.1) or JDK 25 (26.4.1) and Python 3.11 or newer. Run `./scripts/build.sh clean` on Linux or `.\scripts\build.ps1 -Clean` in PowerShell. Both scripts verify the jars and stage them in `build/release/<minecraft>/<version>/`. See the [development notes](docs/PLAYER_GUIDE.md#development) and [third-party credits](THIRD_PARTY_NOTICES.txt).
+For 1.20.1, run Gradle on JDK 21 with a JDK 17 toolchain and select `-Minecraft 1.20.1` in PowerShell or set `MINECRAFT_TARGET=1.20.1` on Linux. Use JDK 21 (1.21.1) or JDK 25 (26.4.1) and Python 3.11 or newer. Run `./scripts/build.sh clean` on Linux or `.\scripts\build.ps1 -Clean` in PowerShell. Both scripts verify the jars and stage them in `build/release/<minecraft>/<version>/`. Branch pushes run checks only. Pushing a matching release tag publishes both loaders for that Minecraft version. See the [development notes](docs/PLAYER_GUIDE.md#development) and [third-party credits](THIRD_PARTY_NOTICES.txt).
 
 The floating book adapts Pocky’s Hands-On Farmer’s Delight and Hands-On Let’s Do. [Book credits and license](docs/PLAYER_GUIDE.md#recipe-book-credits)
 

@@ -20,9 +20,7 @@ All notable changes are recorded here using [Keep a Changelog](https://keepachan
 - Opening help at a cauldron no longer covers the fuel prompt. Station instructions, timers and gauges leave room for the inventory and controls at larger GUI scales.
 - If you have no room for a pickup, the station keeps it. You can still fill your last bottle or add to a matching stack.
 - The alembic and recipe book now agree on the mastery needed to distill honey into spirit. The default is level 15.
-- Minecraft 1.20.1 can close cleanly after creating the config for a new installation.
 - Switching Minecraft targets between local builds no longer mixes different Kotlin versions.
-
 - Nearby players can see the pestle, stirring paddle, bellows and kettle move while you work. The vessel under the spout follows the brewer’s selection.
 - Players now stand on the working side of each station and reach toward the tool or hook in use.
 - The drying rack opens from the front in all four directions. Hovering, clicking and dragging now follow the same hook from the tie down the stem.
@@ -37,6 +35,10 @@ All notable changes are recorded here using [Keep a Changelog](https://keepachan
 - Releasing a different mouse button no longer ends a kettle pour. Station book reminders reset when joining a new session.
 - Switching slots and fueling immediately now uses the selected fuel on the server.
 - Placed coffee cups give off wisps above the liquid, including in pairs and three-piece sets. Disable these with `stationFeedback`.
+
+### Minecraft 1.20.1
+
+- Minecraft 1.20.1 can close cleanly after creating the config for a new installation.
 
 ## [1.1.3] - 2026-12-28
 

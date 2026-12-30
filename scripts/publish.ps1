@@ -1,4 +1,4 @@
-[CmdletBinding()]
+[CmdletBinding(SupportsShouldProcess)]
 param(
     [ValidateSet("prepare", "github", "modrinth", "curseforge", "all")]
     [string]$Target = "prepare",
@@ -25,6 +25,9 @@ if ($Target -ne "prepare" -and -not $Upload) {
 }
 if ($Target -eq "prepare" -and $Upload) {
     throw "Choose github, modrinth, curseforge, or all with -Upload."
+}
+if (-not $PSCmdlet.ShouldProcess("Minecraft $Minecraft, $Loader, $Target ($Channel)", "Dispatch publish.yml on remote main")) {
+    return
 }
 if (-not (Get-Command gh -ErrorAction SilentlyContinue)) {
     throw "Install GitHub CLI and sign in, or dispatch Prepare or publish from GitHub Actions."

@@ -1,29 +1,31 @@
 name: Prepare or publish
-run-name: ${{ inputs.target }} | ${{ inputs.minecraft }} | ${{ inputs.loader }} | ${{ inputs.channel }}
+run-name: ${{ inputs.target || 'publish' }} | ${{ inputs.minecraft || github.ref_name }} | ${{ inputs.loader || 'all' }} | ${{ inputs.channel || 'release' }}
 
 on:
+  push:
+    tags: ['v*']
   workflow_dispatch:
     inputs:
-      target:
-        description: Destination (prepare only builds and verifies)
-        type: choice
-        options: [prepare, github, modrinth, curseforge, all]
-        default: prepare
-        required: true
       minecraft:
-        description: Minecraft version to upload
+        description: Minecraft version
         type: choice
         options: ['1.20.1', '1.21.1', '26.4.1']
         default: '1.21.1'
         required: true
+      target:
+        description: Destination (prepare only builds and stages the jars)
+        type: choice
+        options: [prepare, github, modrinth, curseforge, all]
+        default: prepare
+        required: true
       loader:
-        description: Storefront loader (GitHub releases always include both)
+        description: Storefront loader (Forge for 1.20.1, NeoForge for later versions, Fabric for all)
         type: choice
         options: [all, fabric, forge, neoforge]
         default: all
         required: true
       channel:
-        description: Release channel
+        description: Release channel for uploaded files
         type: choice
         options: [alpha, beta, release]
         default: release
@@ -32,109 +34,131 @@ on:
 permissions:
   contents: read
 
-# Both loaders and all destinations share one release queue per Minecraft version.
 concurrency:
-  group: root-and-remedy-publish-${{ inputs.minecraft }}
+  group: root-and-remedy-publish-${{ inputs.minecraft || (endsWith(github.ref_name, '+1.20.1') && '1.20.1') || (endsWith(github.ref_name, '+26.4.1') && '26.4.1') || '1.21.1' }}
   queue: max
 
 jobs:
+  targets:
+    if: github.event_name != 'push' || !github.event.deleted
+    runs-on: ubuntu-latest
+    outputs:
+      loaders: ${{ steps.targets.outputs.loaders }}
+      minecraft: ${{ steps.targets.outputs.minecraft }}
+      java: ${{ steps.targets.outputs.java }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      - id: targets
+        env:
+          MC: ${{ inputs.minecraft }}
+          LOADER: ${{ inputs.loader }}
+        run: |
+          if [[ "$GITHUB_REF_TYPE" == tag && -z "$MC" ]]; then
+            MC=1.21.1
+            if [[ "$GITHUB_REF_NAME" == *+* ]]; then MC="${GITHUB_REF_NAME#*+}"; fi
+          fi
+          python3 scripts/release_targets.py "$MC" "${LOADER:-all}"
+
   build:
+    needs: targets
     uses: ./.github/workflows/build.yml
     with:
-      minecraft: ${{ inputs.minecraft }}
+      minecraft: ${{ needs.targets.outputs.minecraft }}
 
   publish:
-    needs: build
-    if: inputs.target != 'prepare'
+    if: inputs.target == 'modrinth' || inputs.target == 'curseforge' || inputs.target == 'all' || github.event_name == 'push'
+    needs: [build, targets]
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        loader: ${{ fromJSON(needs.targets.outputs.loaders) }}
+    steps:
+      - uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c
+        with:
+          name: root-and-remedy-${{ needs.targets.outputs.minecraft }}
+          path: build/release/${{ needs.targets.outputs.minecraft }}
+      - name: Check credentials and prepared artifact
+        env:
+          TARGET: ${{ inputs.target }}
+          MODRINTH_TOKEN: ${{ inputs.target != 'curseforge' && secrets.MODRINTH_TOKEN || '' }}
+          CURSEFORGE_TOKEN: ${{ inputs.target != 'modrinth' && secrets.CURSEFORGE_TOKEN || '' }}
+          LOADER: ${{ matrix.loader }}
+          VERSION: ${{ needs.build.outputs.version }}
+        run: |
+          if [[ "$TARGET" != curseforge && -z "$MODRINTH_TOKEN" ]]; then
+            echo "::error::Set the MODRINTH_TOKEN Actions secret for this repository."
+            exit 1
+          fi
+          if [[ "$TARGET" != modrinth && -z "$CURSEFORGE_TOKEN" ]]; then
+            echo "::error::Set the CURSEFORGE_TOKEN Actions secret for this repository."
+            exit 1
+          fi
+          cd build/release/${{ needs.targets.outputs.minecraft }}
+          sha256sum --check SHA256SUMS.txt
+          test -s manifest.json
+          test -s RELEASE_NOTES.md
+          test -s "RootAndRemedy-$VERSION-$LOADER-${{ needs.targets.outputs.minecraft }}.jar"
+      - name: Publish ${{ matrix.loader }} for Minecraft ${{ needs.targets.outputs.minecraft }}
+        uses: Kira-NT/mc-publish@52307b03863581dec6b652b83e597aec02ebb075
+        with:
+          modrinth-id: ${{ inputs.target != 'curseforge' && 'RMGkycyV' || '' }}
+          modrinth-token: ${{ inputs.target != 'curseforge' && secrets.MODRINTH_TOKEN || '' }}
+          curseforge-id: ${{ inputs.target != 'modrinth' && '1898798' || '' }}
+          curseforge-token: ${{ inputs.target != 'modrinth' && secrets.CURSEFORGE_TOKEN || '' }}
+          name: ${{ needs.build.outputs.version }}+${{ needs.targets.outputs.minecraft }}-${{ matrix.loader }}
+          version: ${{ needs.build.outputs.version }}+${{ needs.targets.outputs.minecraft }}-${{ matrix.loader }}
+          version-type: ${{ inputs.channel || 'release' }}
+          files: build/release/${{ needs.targets.outputs.minecraft }}/RootAndRemedy-${{ needs.build.outputs.version }}-${{ matrix.loader }}-${{ needs.targets.outputs.minecraft }}.jar
+          changelog-file: build/release/${{ needs.targets.outputs.minecraft }}/RELEASE_NOTES.md
+          loaders: ${{ matrix.loader }}
+          game-versions: '${{ needs.targets.outputs.minecraft }}'
+          java: ${{ needs.targets.outputs.java }}
+          dependencies: |
+            diegesis(required){modrinth:diegesis-api}{curseforge:diegesis}
+            fzzy-config(required){modrinth:fzzy-config}{curseforge:fzzy-config}
+            ${{ matrix.loader == 'fabric' && 'fabric-api(required){modrinth:fabric-api}{curseforge:fabric-api}' || 'kotlin-for-forge(required){modrinth:kotlin-for-forge}{curseforge:kotlin-for-forge}' }}
+            ${{ matrix.loader == 'fabric' && 'fabric-language-kotlin(required){modrinth:fabric-language-kotlin}{curseforge:fabric-language-kotlin}' || '' }}
+            jade(optional){modrinth:jade}{curseforge:jade}
+            jei(optional){modrinth:jei}{curseforge:jei}
+            ${{ needs.targets.outputs.minecraft != '26.4.1' && 'emi(optional){modrinth:emi}{curseforge:emi}' || '' }}
+            ${{ needs.targets.outputs.minecraft == '1.21.1' && 'roughlyenoughitems(optional){modrinth:rei}{curseforge:roughly-enough-items}' || '' }}
+          fail-mode: fail
+
+  github:
+    if: inputs.target == 'github' || inputs.target == 'all' || github.event_name == 'push'
+    needs: [build, targets]
     runs-on: ubuntu-latest
     permissions:
       contents: write
-    env:
-      VERSION: ${{ needs.build.outputs.version }}
-      TARGET: ${{ inputs.target }}
-      SECOND_LOADER: ${{ inputs.minecraft == '1.20.1' && 'forge' || 'neoforge' }}
-      MODRINTH_ID: 'RMGkycyV'
-      CURSEFORGE_ID: '1898798'
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
-        with:
-          persist-credentials: false
       - uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c
         with:
-          name: root-and-remedy-${{ inputs.minecraft }}
-          path: release
-      - name: Check both files, release notes and selected destinations
+          name: root-and-remedy-${{ needs.targets.outputs.minecraft }}
+          path: build/release/${{ needs.targets.outputs.minecraft }}
+      - name: Verify release files
         env:
-          MODRINTH_TOKEN: ${{ secrets.MODRINTH_TOKEN }}
-          CURSEFORGE_TOKEN: ${{ secrets.CURSEFORGE_TOKEN }}
+          MC: ${{ needs.targets.outputs.minecraft }}
+          VERSION: ${{ needs.build.outputs.version }}
+        working-directory: build/release/${{ needs.targets.outputs.minecraft }}
         run: |
-          (cd release && sha256sum --check SHA256SUMS.txt)
-          case "${{ inputs.loader }}" in
-            all|fabric|"$SECOND_LOADER") ;;
-            *) echo "Unsupported loader for this Minecraft version"; exit 1 ;;
-          esac
-          for loader in fabric "$SECOND_LOADER"; do
-            test -s "release/RootAndRemedy-$VERSION-$loader-${{ inputs.minecraft }}.jar"
-          done
-          grep -q '[^[:space:]]' release/RELEASE_NOTES.md
-          if [[ "$TARGET" == modrinth || "$TARGET" == all ]]; then
-            test -n "$MODRINTH_ID" && test -n "$MODRINTH_TOKEN" || { echo "Missing Modrinth ID or token"; exit 1; }
-          fi
-          if [[ "$TARGET" == curseforge || "$TARGET" == all ]]; then
-            test -n "$CURSEFORGE_ID" && test -n "$CURSEFORGE_TOKEN" || { echo "Missing CurseForge ID or token"; exit 1; }
-          fi
-      - name: Upload Fabric to selected storefronts
-        if: inputs.target != 'github' && (inputs.loader == 'all' || inputs.loader == 'fabric')
-        uses: Kira-NT/mc-publish@52307b03863581dec6b652b83e597aec02ebb075
-        with:
-          modrinth-id: ${{ inputs.target != 'curseforge' && env.MODRINTH_ID || '' }}
-          modrinth-token: ${{ inputs.target != 'curseforge' && secrets.MODRINTH_TOKEN || '' }}
-          curseforge-id: ${{ inputs.target != 'modrinth' && env.CURSEFORGE_ID || '' }}
-          curseforge-token: ${{ inputs.target != 'modrinth' && secrets.CURSEFORGE_TOKEN || '' }}
-          version: ${{ env.VERSION }}+${{ inputs.minecraft }}-fabric
-          version-type: ${{ inputs.channel }}
-          files: release/RootAndRemedy-${{ env.VERSION }}-fabric-${{ inputs.minecraft }}.jar
-          changelog-file: release/RELEASE_NOTES.md
-          loaders: fabric
-          game-versions: '${{ inputs.minecraft }}'
-          java: ${{ inputs.minecraft == '1.20.1' && '17' || inputs.minecraft == '26.4.1' && '25' || '21' }}
-          dependencies: |
-            diegesis(required){modrinth:diegesis-api}{curseforge:diegesis}
-            fzzy-config(required){modrinth:fzzy-config}{curseforge:fzzy-config}
-            fabric-api(required){modrinth:fabric-api}{curseforge:fabric-api}
-            fabric-language-kotlin(required){modrinth:fabric-language-kotlin}{curseforge:fabric-language-kotlin}
-          fail-mode: fail
-      - name: Upload Forge or NeoForge to selected storefronts
-        if: inputs.target != 'github' && (inputs.loader == 'all' || inputs.loader == env.SECOND_LOADER)
-        uses: Kira-NT/mc-publish@52307b03863581dec6b652b83e597aec02ebb075
-        with:
-          modrinth-id: ${{ inputs.target != 'curseforge' && env.MODRINTH_ID || '' }}
-          modrinth-token: ${{ inputs.target != 'curseforge' && secrets.MODRINTH_TOKEN || '' }}
-          curseforge-id: ${{ inputs.target != 'modrinth' && env.CURSEFORGE_ID || '' }}
-          curseforge-token: ${{ inputs.target != 'modrinth' && secrets.CURSEFORGE_TOKEN || '' }}
-          version: ${{ env.VERSION }}+${{ inputs.minecraft }}-${{ env.SECOND_LOADER }}
-          version-type: ${{ inputs.channel }}
-          files: release/RootAndRemedy-${{ env.VERSION }}-${{ env.SECOND_LOADER }}-${{ inputs.minecraft }}.jar
-          changelog-file: release/RELEASE_NOTES.md
-          loaders: ${{ env.SECOND_LOADER }}
-          game-versions: '${{ inputs.minecraft }}'
-          java: ${{ inputs.minecraft == '1.20.1' && '17' || inputs.minecraft == '26.4.1' && '25' || '21' }}
-          dependencies: |
-            diegesis(required){modrinth:diegesis-api}{curseforge:diegesis}
-            fzzy-config(required){modrinth:fzzy-config}{curseforge:fzzy-config}
-            kotlin-for-forge(required){modrinth:kotlin-for-forge}{curseforge:kotlin-for-forge}
-          fail-mode: fail
-      - name: Publish both jars to GitHub Releases
-        if: inputs.target == 'github' || inputs.target == 'all'
+          sha256sum --check SHA256SUMS.txt
+          test -s manifest.json
+          test -s RELEASE_NOTES.md
+          second=neoforge
+          if [[ "$MC" == "1.20.1" ]]; then second=forge; fi
+          test -s "RootAndRemedy-$VERSION-fabric-$MC.jar"
+          test -s "RootAndRemedy-$VERSION-$second-$MC.jar"
+      - name: Publish GitHub release
         uses: Kira-NT/mc-publish@52307b03863581dec6b652b83e597aec02ebb075
         with:
           github-token: ${{ github.token }}
-          github-tag: v${{ env.VERSION }}+${{ inputs.minecraft }}
+          github-tag: ${{ github.ref_type == 'tag' && github.ref_name || format('v{0}+{1}', needs.build.outputs.version, needs.targets.outputs.minecraft) }}
           github-commitish: ${{ github.sha }}
-          github-prerelease: ${{ inputs.channel != 'release' }}
-          name: Root & Remedy ${{ env.VERSION }}
-          version: ${{ env.VERSION }}
-          version-type: ${{ inputs.channel }}
-          files: release/RootAndRemedy-${{ env.VERSION }}-*-${{ inputs.minecraft }}.jar
-          changelog-file: release/RELEASE_NOTES.md
+          github-prerelease: ${{ inputs.channel == 'alpha' || inputs.channel == 'beta' }}
+          name: Root & Remedy ${{ needs.build.outputs.version }} for Minecraft ${{ needs.targets.outputs.minecraft }}
+          version: ${{ needs.build.outputs.version }}
+          version-type: ${{ inputs.channel || 'release' }}
+          files: build/release/${{ needs.targets.outputs.minecraft }}/RootAndRemedy-${{ needs.build.outputs.version }}-*-${{ needs.targets.outputs.minecraft }}.jar
+          changelog-file: build/release/${{ needs.targets.outputs.minecraft }}/RELEASE_NOTES.md
           fail-mode: fail

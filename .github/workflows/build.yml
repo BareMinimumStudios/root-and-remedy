@@ -1,6 +1,7 @@
 name: Build and verify
 on:
   push:
+    branches: ['**']
   pull_request:
   workflow_dispatch:
     inputs:
@@ -46,18 +47,25 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.11'
+      - name: Check release tags, loader pairs and release notes
+        run: python3 scripts/test_release_targets.py
       - uses: gradle/actions/setup-gradle@0723195856401067f7a2779048b490ace7a47d7c
-      - id: version
-        run: |
-          version=$(sed -n 's/^mod_version=//p' gradle.properties)
-          [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+(-[a-zA-Z0-9.-]+)?$ ]]
-          echo "version=$version" >> "$GITHUB_OUTPUT"
-      - name: Build both loaders and stage verified jars, checksums and release notes
+      - name: Build, test and stage both loaders
+        id: version
         env:
-          MINECRAFT_TARGET: ${{ matrix.minecraft }}
-        run: scripts/build.sh clean
+          MC: ${{ matrix.minecraft }}
+        run: |
+          chmod +x gradlew scripts/build.sh
+          scripts/build.sh clean "-PminecraftTarget=$MC"
       - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
         with:
           name: root-and-remedy-${{ matrix.minecraft }}
           path: build/release/${{ matrix.minecraft }}/${{ steps.version.outputs.version }}/
           if-no-files-found: error
+
+      - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
+        if: failure()
+        with:
+          name: verification-reports-${{ matrix.minecraft }}
+          path: build/reports/
+          if-no-files-found: ignore

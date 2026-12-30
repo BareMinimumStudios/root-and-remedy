@@ -3,6 +3,7 @@ import argparse
 import hashlib
 import json
 import math
+import os
 from itertools import product as corners
 from pathlib import Path
 import re
@@ -10,6 +11,8 @@ import shutil
 import subprocess
 import tomllib
 from zipfile import ZipFile
+
+from release_targets import TARGETS, for_minecraft, release_tag, resolve
 
 ROOT = Path(__file__).resolve().parents[1]
 VERSIONS = tomllib.loads((ROOT / "libraries.toml").read_text(encoding="utf-8"))["versions"]
@@ -735,8 +738,13 @@ def verify(loader):
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
-    parser.add_argument("--minecraft", choices=(MC, "1.20.1", "26.4.1"), default=MC)
-    MC = parser.parse_args().minecraft
+    parser.add_argument("--minecraft", choices=TARGETS, default=MC)
+    parser.add_argument("--version", default=VERSION)
+    parser.add_argument("--check", action="store_true", help="Check release metadata before Gradle runs")
+    args = parser.parse_args()
+    MC, VERSION = args.minecraft, args.version
+    java, loaders = resolve(MC)
+    tag = release_tag(VERSION, MC)
     LEGACY = MC == "1.20.1"
     if LEGACY:
         NEXT = "1.20.2"
@@ -759,15 +767,30 @@ if __name__ == "__main__":
     sections = re.split(r"^## ", changelog, flags=re.MULTILINE)
     matches = [section for section in sections if re.fullmatch(rf"\[{re.escape(VERSION)}\] - \d{{4}}-\d{{2}}-\d{{2}}", section.splitlines()[0])]
     require(len(matches) == 1, f"Expected one CHANGELOG.md heading for [{VERSION}]")
-    notes = matches[0].partition("\n")[2].strip()
-    require(notes, f"Empty changelog for [{VERSION}]")
+    notes = for_minecraft(matches[0].partition("\n")[2], MC).strip()
+    require(notes, f"Empty changelog for [{VERSION}] on {MC}")
+    if args.check:
+        print(f"Validated release metadata for {tag}")
+        raise SystemExit(0)
+
     jars = [verify("Fabric"), verify("Forge" if LEGACY else "NeoForge")]
     destination = ROOT / "build/release" / MC / VERSION
     destination.mkdir(parents=True, exist_ok=True)
+    unexpected = {p.name for p in destination.glob("*.jar")} - {p.name for p in jars}
+    require(not unexpected, f"Unexpected jars in {destination}: {sorted(unexpected)}")
     (destination / "RELEASE_NOTES.md").write_text(notes + "\n", encoding="utf-8", newline="\n")
-    checksums = []
-    for path in jars:
+    manifest = []
+    for loader, path in zip(loaders, jars, strict=True):
         target = shutil.copyfile(path, destination / path.name)
-        checksums.append(f"{hashlib.sha256(target.read_bytes()).hexdigest()}  {target.name}\n")
-    (destination / "SHA256SUMS.txt").write_text("".join(checksums), encoding="ascii", newline="\n")
+        manifest.append({"loader": loader, "minecraft": MC, "java": java, "file": target.name,
+                         "version": f"{VERSION}+{MC}-{loader}", "changelog": "RELEASE_NOTES.md",
+                         "sha256": hashlib.sha256(target.read_bytes()).hexdigest()})
+    checksums = "".join(f"{entry['sha256']}  {entry['file']}\n" for entry in manifest)
+    (destination / "SHA256SUMS.txt").write_text(checksums, encoding="ascii", newline="\n")
+    (destination / "manifest.json").write_text(json.dumps(manifest, indent=2) + "\n", encoding="utf-8", newline="\n")
+    for name in ("LICENSE", "THIRD_PARTY_NOTICES.txt"):
+        shutil.copyfile(ROOT / name, destination / name)
+    if os.environ.get("GITHUB_OUTPUT"):
+        with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as output:
+            output.write(f"version={VERSION}\ntag={tag}\n")
     print(f"Staged both jars in {destination}")
