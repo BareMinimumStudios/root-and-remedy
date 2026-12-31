@@ -262,6 +262,55 @@ class RemedyConfig : Config(remedyId("config")) {
     @Translatable.Name("Allow partner ingredients through shared tags")
     var sharedIngredients = ValidatedBoolean(true)
 
+    @Translatable.Name("Allow substitute base oils")
+    @Translatable.Desc("Accept other base oils in place of pressed oil, including cooking oils.")
+    var sharedBaseOils = ValidatedBoolean(false)
+
+    @Translatable.Name("Allow prepared oilseeds")
+    @Translatable.Desc("Accept tagged crushed seeds without using the mortar.")
+    var sharedCrushedSeeds = ValidatedBoolean(false)
+
+    @Translatable.Name("Allow substitute beeswax")
+    @Translatable.Desc("Accept tagged wax without extracting it in a cauldron.")
+    var sharedBeeswax = ValidatedBoolean(false)
+
+    @Translatable.Name("Allow substitute golden beans")
+    @Translatable.Desc("Allow tagged golden beans beyond our own and the selected coffee provider.")
+    var sharedGoldenBeans = ValidatedBoolean(false)
+
+    @Translatable.Name("Allow pre-dried tea")
+    @Translatable.Desc("Accept prepared green, oolong and black tea from other mods without rack processing.")
+    var sharedPreparedTea = ValidatedBoolean(false)
+
+    @Translatable.Name("Allow substitute rare reagents")
+    @Translatable.Desc("Accept tagged replacements for nether stars and netherite scrap in brews.")
+    var sharedRareReagents = ValidatedBoolean(false)
+
+    @Translatable.Name("Modded water buckets")
+    @Translatable.Desc("Accept tagged water containers that return a known empty item at kettles and cauldrons.")
+    var waterBuckets = ValidatedBoolean(true)
+
+    @Translatable.Name("Modded milk buckets")
+    @Translatable.Desc("Accept tagged milk containers for coffee and medicinal brewing.")
+    var milkBuckets = ValidatedBoolean(true)
+
+    @Translatable.Name("Temper & Tang wooden pails")
+    @Translatable.Desc("Allow tagged wooden pails. Each pour uses one of their five uses.")
+    var woodenPails = ValidatedBoolean(true)
+
+    @Translatable.Name("Modded honey bottles")
+    var honeyBottles = ValidatedBoolean(true)
+
+    @Translatable.Name("Empty container overrides")
+    @Translatable.Desc("Map a tagged filled item ID to its empty item ID if it has no suitable crafting remainder.")
+    var emptyContainers = ValidatedStringMap(emptyMap<String, String>(), ValidatedString(""), ValidatedString(""))
+
+    @Translatable.Name("Container hints")
+    var containerHints = ValidatedBoolean(true)
+
+    @Translatable.Name("Show filling containers")
+    var showFillingContainers = ValidatedBoolean(true)
+
     @Translatable.Name("Scale medicine strength with brewing quality")
     @Translatable.Desc("Turn off for recipe-defined levels. Duration still follows quality.")
     var qualityMedicine = ValidatedBoolean(true)

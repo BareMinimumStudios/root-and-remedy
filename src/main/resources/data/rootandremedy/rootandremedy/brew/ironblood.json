@@ -24,7 +24,7 @@
     },
     {
       "ingredient": {
-        "item": "minecraft:blaze_powder"
+        "tag": "rootandremedy:blaze_powders"
       },
       "step": {
         "temperature": 65,
@@ -36,7 +36,7 @@
     },
     {
       "ingredient": {
-        "item": "minecraft:beetroot"
+        "tag": "rootandremedy:beetroots"
       },
       "step": {
         "temperature": 80,

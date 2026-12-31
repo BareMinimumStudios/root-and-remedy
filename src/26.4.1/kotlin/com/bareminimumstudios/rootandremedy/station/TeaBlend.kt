@@ -29,12 +29,15 @@ data class TeaBlend(
 ) {
     val steep = Steeping(heat, ticks)
 
-    fun accepts(stack: ItemStack) = base.test(stack) && IngredientBridge.accepts(stack) &&
+    private var gate: PreparationGate? = null
+    private fun allowed(stack: ItemStack) = gate?.accepts(stack) != false && IngredientBridge.accepts(stack)
+
+    fun accepts(stack: ItemStack) = base.test(stack) && allowed(stack) &&
         (!dried || stack.get(RemedyComponents.dried) == true) &&
         (stack.get(RemedyComponents.ground)?.consistency?.ordinal ?: -1) == grind
 
-    fun example(): ItemStack? = base.items().map { ItemStack(it) }.toList().firstOrNull { item ->
-        !item.isEmpty && !item.`is`(Items.BARRIER) && IngredientBridge.accepts(item) &&
+    fun example(): ItemStack? = base.items().map { ItemStack(it) }.toList().map(IngredientBridge::preparedExample).firstOrNull { item ->
+        !item.isEmpty && !item.`is`(Items.BARRIER) && allowed(item) &&
             Herbs.shared.keys.none { name -> Herbs.usePartner(name) && item.`is`(Herbs.ingredient(name)) }
     }
 
@@ -83,7 +86,9 @@ data class TeaBlend(
     open class Loader : SimpleJsonResourceReloadListener<JsonElement>(ExtraCodecs.JSON, FileToIdConverter.json("rootandremedy/tea")) {
         override fun apply(files: Map<Identifier, JsonElement>, manager: ResourceManager, profiler: ProfilerFiller) {
             recipes = files.toSortedMap().mapValues { (id, json) ->
-                codec.parse(RootAndRemedy.recipeOps, json).getOrThrow { IllegalArgumentException("$id: $it") }
+                codec.parse(RootAndRemedy.recipeOps, json).getOrThrow { IllegalArgumentException("$id: $it") }.apply {
+                    gate = PreparationGate.forIngredient(json.asJsonObject.get("base"))
+                }
             }
         }
     }

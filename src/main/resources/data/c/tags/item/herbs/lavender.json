@@ -9,6 +9,10 @@
     {
       "id": "#c:crops/lavender",
       "required": false
+    },
+    {
+      "id": "#forge:crops/lavender",
+      "required": false
     }
   ]
 }

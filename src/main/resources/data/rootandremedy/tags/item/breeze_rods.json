@@ -1,0 +1,14 @@
+{
+  "replace": false,
+  "values": [
+    "minecraft:breeze_rod",
+    {
+      "id": "#c:rods/breeze",
+      "required": false
+    },
+    {
+      "id": "#forge:rods/breeze",
+      "required": false
+    }
+  ]
+}

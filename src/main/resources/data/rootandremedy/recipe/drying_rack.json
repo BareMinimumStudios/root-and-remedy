@@ -7,10 +7,10 @@
   ],
   "key": {
     "S": {
-      "item": "minecraft:stick"
+      "tag": "rootandremedy:wooden_rods"
     },
     "T": {
-      "item": "minecraft:string"
+      "tag": "rootandremedy:strings"
     }
   },
   "result": {

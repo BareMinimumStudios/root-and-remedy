@@ -10,7 +10,7 @@
   "additions": [
     {
       "ingredient": {
-        "item": "minecraft:amethyst_shard"
+        "tag": "rootandremedy:amethyst"
       },
       "grind": 2,
       "step": {
@@ -51,7 +51,7 @@
     },
     {
       "ingredient": {
-        "item": "minecraft:milk_bucket"
+        "tag": "rootandremedy:milk_buckets"
       },
       "step": {
         "temperature": 65,

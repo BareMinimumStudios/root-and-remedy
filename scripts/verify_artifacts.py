@@ -653,9 +653,80 @@ def verify_legacy(jar):
         jar.getinfo("META-INF/jars/mixinextras-forge-0.5.3.jar")
 
 
+def verify_shared_inputs(jar):
+    data = f"data/{MOD_ID}/"
+    tags = "tags/items/" if LEGACY else "tags/item/"
+    recipes = "recipes/" if LEGACY else "recipe/"
+    for name, fallback, common, partner in (
+        ("water_buckets", "water_bucket", "buckets/water", "water_pail"),
+        ("milk_buckets", "milk_bucket", "buckets/milk", "milk_pail"),
+        ("honey_bottles", "honey_bottle", "drinks/honey", None),
+        ("prismarine_crystals", "prismarine_crystals", "gems/prismarine", None),
+        ("pumpkin_seeds", "pumpkin_seeds", "seeds/pumpkin", None),
+        ("wooden_rods", "stick", "rods/wooden", None),
+    ):
+        values = json.loads(jar.read(f"{data}{tags}{name}.json"))["values"]
+        require(f"minecraft:{fallback}" in values, f"Missing vanilla fallback for {name}")
+        require({"id": f"#c:{common}", "required": False} in values, f"Invalid common tag for {name}")
+        if partner:
+            require({"id": f"temperandtang:{partner}", "required": False} in values,
+                    f"Missing optional pail for {name}")
+    crops_path = f"data/c/{tags}crops/"
+    herb_path = f"data/c/{tags}herbs/"
+    species = {Path(path).stem for path in jar.namelist() if path.startswith(herb_path) and path.endswith(".json")}
+    require(len(species) == 22, "Expected 22 herb tags")
+    for herb in species:
+        crops = json.loads(jar.read(f"{crops_path}{herb}.json"))["values"]
+        require(f"{MOD_ID}:{herb}" in crops, f"Missing shared harvest for {herb}")
+        sources = json.loads(jar.read(f"{herb_path}{herb}.json"))["values"]
+        for namespace in ("c", "forge"):
+            require({"id": f"#{namespace}:crops/{herb}", "required": False} in sources,
+                    f"Missing optional {namespace} crop for {herb}")
+
+    shards = json.loads(jar.read(f"{data}{tags}prismarine_shards.json"))["values"]
+    require(not any(isinstance(v, dict) and v["id"] == "#c:gems/prismarine" for v in shards),
+            "Prismarine crystals cannot substitute for shards")
+
+    def ingredient(name):
+        return f"#{MOD_ID}:{name}" if MODERN else {"tag": f"{MOD_ID}:{name}"}
+
+    # A change to a shipped ingredient can inadvertently stop the station applying its preparation rule.
+    jar.getinfo(f"{PACKAGE}/station/PreparationGate.class")
+    brew_dir = f"{data}{MOD_ID}/brew/"
+    for path in jar.namelist():
+        if not path.startswith(brew_dir) or not path.endswith(".json"):
+            continue
+        brew = json.loads(jar.read(path))
+        inputs = [step["ingredient"] for step in brew["additions"]]
+        if brew["kind"] in ("oil", "salve"):
+            require(ingredient("base_oils") in inputs, f"Missing pressed oil step in {path}")
+        if brew["kind"] == "salve":
+            require(ingredient("beeswax") in inputs, f"Missing extracted beeswax step in {path}")
+        if brew["kind"] == "pressed_oil":
+            require(ingredient("crushed_oilseeds") in inputs, f"Missing mortar step in {path}")
+        if brew["kind"] == "tincture":
+            spirit = f"{MOD_ID}:spirit"
+            require((spirit if MODERN else {"item": spirit}) in inputs and brew.get("cuts"),
+                    f"Missing spirit or distillation in {path}")
+    for name, tag in (("green_leaf", "green_leaves"), ("oolong", "oolong"), ("black_tea", "black_leaves")):
+        tea = json.loads(jar.read(f"{data}{MOD_ID}/tea/{name}.json"))
+        require(tea["base"] == ingredient(tag), f"Missing prepared leaf tag for {name}")
+    miner = json.loads(jar.read(f"{data}{MOD_ID}/brew/miners_remedy.json"))
+    require(any(step["ingredient"] == ingredient("milk_buckets") for step in miner["additions"]),
+            "Miner's Remedy must accept shared milk buckets")
+    kettle = json.loads(jar.read(f"{data}{recipes}iron_kettle.json"))
+    require(kettle["key"]["I"] == ingredient("iron_ingots"), "Kettle requires a specific iron ingot")
+    directory = "advancements" if LEGACY else "advancement"
+    unlock = json.loads(jar.read(f"{data}{directory}/recipes/iron_kettle.json"))
+    predicate = unlock["criteria"]["has_iron_ingot"]["conditions"]["items"][0]
+    expected = {"tag": f"{MOD_ID}:iron_ingots"} if LEGACY else {"items": f"#{MOD_ID}:iron_ingots"}
+    require(predicate == expected, "Kettle unlock and crafting recipe disagree")
+
+
 def verify(loader):
     path = ROOT / "build/libs" / f"RootAndRemedy-{VERSION}-{loader.lower()}-{MC}.jar"
     with ZipFile(path) as jar:
+        verify_shared_inputs(jar)
         require(jar.testzip() is None, f"Damaged jar: {path.name}")
         require(f"{PACKAGE}/mixin/CheckLegacy.class" not in jar.namelist(), "Test mixin in release jar")
         for component in ("compat/RemedyJadePlugin", "compat/RemedyJadePlugin$Status",

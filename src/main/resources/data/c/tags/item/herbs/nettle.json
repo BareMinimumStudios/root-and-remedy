@@ -5,6 +5,10 @@
     {
       "id": "#c:crops/nettle",
       "required": false
+    },
+    {
+      "id": "#forge:crops/nettle",
+      "required": false
     }
   ]
 }

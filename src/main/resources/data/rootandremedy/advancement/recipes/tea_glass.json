@@ -5,7 +5,7 @@
       "conditions": {
         "items": [
           {
-            "items": "minecraft:glass_pane"
+            "items": "#rootandremedy:clear_glass_panes"
           }
         ]
       },

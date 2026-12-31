@@ -1,0 +1,22 @@
+{
+  "replace": false,
+  "values": [
+    "minecraft:milk_bucket",
+    {
+      "id": "#c:buckets/milk",
+      "required": false
+    },
+    {
+      "id": "#c:milk_buckets",
+      "required": false
+    },
+    {
+      "id": "#forge:buckets/milk",
+      "required": false
+    },
+    {
+      "id": "temperandtang:milk_pail",
+      "required": false
+    }
+  ]
+}

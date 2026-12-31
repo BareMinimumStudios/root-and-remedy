@@ -3,9 +3,9 @@
   "values": [
     "#c:herbs",
     "#minecraft:small_flowers",
-    "minecraft:blaze_rod",
-    "minecraft:amethyst_shard",
-    "minecraft:glow_berries",
-    "minecraft:beetroot"
+    "#rootandremedy:blaze_rods",
+    "#rootandremedy:amethyst",
+    "#rootandremedy:glow_berries",
+    "#rootandremedy:beetroots"
   ]
 }

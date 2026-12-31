@@ -59,11 +59,11 @@ internal fun GuidePage.checklist(station: StationInventory, fallback: Component)
     if (details && !locked && station is BrewingCauldron && station.bottles == 0) {
         val water = station.filled
         val fuel = station.fuelLeft(station.level?.gameTime ?: 0L) > 0
-        check(water || quantity { it.item == Items.WATER_BUCKET } > 0, if (water) "filled" else "bucket")
-        check(fuel || quantity { it.item == Items.COAL || it.item == Items.CHARCOAL } > 0, if (fuel) "lit" else "fuel")
+        check(water || quantity { StationInputs.waterReturn(it) != null } > 0, if (water) "filled" else "bucket")
+        check(fuel || quantity { StationInputs.fuel(it) } > 0, if (fuel) "lit" else "fuel")
     }
     if (details && !locked && station is TeaKettle && !station.finished) {
-        if (station.servings == 0) check(quantity { it.item == Items.WATER_BUCKET || it.isWaterBottle() } > 0, "water_choice")
+        if (station.servings == 0) check(quantity { StationInputs.waterReturn(it) != null || it.isWaterBottle() } > 0, "water_choice")
         if (!station.hasHeatSource) line(ChatFormatting.RED, "heater")
     }
     when {
@@ -111,7 +111,7 @@ internal fun GuidePage.checklist(station: StationInventory, fallback: Component)
             else line(ChatFormatting.GOLD, "collect", required, tool.defaultInstance.hoverName)
         }
         station is WoodenHive && !station[0].isEmpty -> line(ChatFormatting.GREEN, "mounted")
-        details -> check(quantity { it.item == tool && it.emptyVessel() } > 0, "bring", tool.defaultInstance.hoverName)
+        details -> check(quantity { if (tool == Items.STICK) StationInputs.stick(it) else it.item == tool && it.emptyVessel() } > 0, "bring", tool.defaultInstance.hoverName)
         else -> line(ChatFormatting.GOLD, "bring", tool.defaultInstance.hoverName)
     }
     return result

@@ -5,6 +5,10 @@
     {
       "id": "#c:crops/ginseng",
       "required": false
+    },
+    {
+      "id": "#forge:crops/ginseng",
+      "required": false
     }
   ]
 }

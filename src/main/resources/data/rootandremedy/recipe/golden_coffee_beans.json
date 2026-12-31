@@ -8,7 +8,7 @@
   ],
   "key": {
     "G": {
-      "item": "minecraft:gold_nugget"
+      "tag": "rootandremedy:gold_nuggets"
     },
     "B": {
       "item": "rootandremedy:dark_roast"

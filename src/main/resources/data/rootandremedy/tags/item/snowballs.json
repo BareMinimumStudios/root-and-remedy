@@ -1,0 +1,14 @@
+{
+  "replace": false,
+  "values": [
+    "minecraft:snowball",
+    {
+      "id": "#c:snowballs",
+      "required": false
+    },
+    {
+      "id": "#forge:snowballs",
+      "required": false
+    }
+  ]
+}

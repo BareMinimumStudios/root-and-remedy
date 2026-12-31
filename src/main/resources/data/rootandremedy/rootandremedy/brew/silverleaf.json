@@ -24,7 +24,7 @@
     },
     {
       "ingredient": {
-        "item": "minecraft:amethyst_shard"
+        "tag": "rootandremedy:amethyst"
       },
       "step": {
         "temperature": 65,

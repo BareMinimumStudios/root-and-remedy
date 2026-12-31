@@ -26,9 +26,19 @@ object IngredientBridge {
     private val greenTea = ResourceLocation("herbalbrews:green_tea_leaf")
     private val driedTea = ResourceLocation("herbalbrews:dried_green_tea")
 
+    // Herbal Brews uses a distinct green leaf item. Only a rack output carries our dried marker.
+    fun rackGreen(stack: ItemStack) = stack.get(RemedyComponents.dried) == true &&
+        BuiltInRegistries.ITEM.getKey(stack.item) == driedTea
+
+    fun preparedExample(stack: ItemStack): ItemStack =
+        if (BuiltInRegistries.ITEM.getKey(stack.item) == driedTea)
+            stack.copy().apply { set(RemedyComponents.dried, true) }
+        else stack
+
     fun accepts(stack: ItemStack): Boolean {
         if (stack.`is`(excluded)) return false
         val id = BuiltInRegistries.ITEM.getKey(stack.item)
+        if (id == driedTea && !RootAndRemedy.config.sharedPreparedTea.get() && !rackGreen(stack)) return false
         if (id.namespace == MOD_ID || id.namespace == "minecraft") return true
         CoffeeBeans.acceptsPartner(id)?.let { return it }
         return (RootAndRemedy.mode != BrewingMode.STANDALONE && RootAndRemedy.config.sharedIngredients.get()) ||
@@ -63,7 +73,7 @@ object IngredientBridge {
         }
         if (RootAndRemedy.mode.integrated && BuiltInRegistries.ITEM.getKey(stack.item) == greenTea) {
             val dried = BuiltInRegistries.ITEM.getOptional(driedTea).orElse(null)
-            if (dried != null) return stack.transmuteCopy(dried)
+            if (dried != null) return stack.transmuteCopy(dried).apply { set(RemedyComponents.dried, true) }
         }
         stack.set(RemedyComponents.dried, true)
         return stack

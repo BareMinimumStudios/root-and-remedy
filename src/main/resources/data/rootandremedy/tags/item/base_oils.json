@@ -9,6 +9,10 @@
     {
       "id": "#c:foods/cooking_oil",
       "required": false
+    },
+    {
+      "id": "#c:pressed_oils",
+      "required": false
     }
   ]
 }

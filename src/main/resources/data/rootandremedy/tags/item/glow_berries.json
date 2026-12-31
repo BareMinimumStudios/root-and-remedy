@@ -1,0 +1,14 @@
+{
+  "replace": false,
+  "values": [
+    "minecraft:glow_berries",
+    {
+      "id": "#c:crops/glow_berries",
+      "required": false
+    },
+    {
+      "id": "#forge:crops/glow_berries",
+      "required": false
+    }
+  ]
+}

@@ -148,11 +148,12 @@ class Alembic(pos: BlockPos, state: BlockState) : StationInventory(PreparationSt
                 player.sendOverlayMessage(Component.translatable("alembic.rootandremedy.level", required))
                 return
             }
-            if (!player.isCreative && !player.canReceive(ItemStack(Items.GLASS_BOTTLE), 1)) return
+            val empty = StationInputs.honeyReturn(held) ?: ItemStack(Items.GLASS_BOTTLE)
+            if (!player.isCreative && !player.canReceive(empty, 1)) return
             items[0] = held.copyWithCount(1)
             if (!player.isCreative) {
                 held.shrink(1)
-                player.inventory.placeItemBackInInventory(ItemStack(Items.GLASS_BOTTLE), Prediction.SERVER_ONLY)
+                player.inventory.placeItemBackInInventory(empty, Prediction.SERVER_ONLY)
             }
             owner = player.uuid
             sound(level, SoundEvents.BOTTLE_EMPTY, 0.44f, 1.06f)

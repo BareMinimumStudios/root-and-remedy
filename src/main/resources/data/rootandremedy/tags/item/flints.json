@@ -1,0 +1,14 @@
+{
+  "replace": false,
+  "values": [
+    "minecraft:flint",
+    {
+      "id": "#c:flints",
+      "required": false
+    },
+    {
+      "id": "#forge:flint",
+      "required": false
+    }
+  ]
+}

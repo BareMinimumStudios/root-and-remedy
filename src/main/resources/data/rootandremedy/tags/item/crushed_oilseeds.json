@@ -2,6 +2,10 @@
   "replace": false,
   "values": [
     "rootandremedy:crushed_sunflower",
-    "rootandremedy:crushed_seeds"
+    "rootandremedy:crushed_seeds",
+    {
+      "id": "#c:crushed_oilseeds",
+      "required": false
+    }
   ]
 }

@@ -4,6 +4,39 @@ For Minecraft 1.21.1, use a data pack with pack format 48. Keep the directory na
 
 Start with a [working recipe](../src/main/resources/data/rootandremedy/rootandremedy/brew/minor_healing.json). Reload the pack, then check `/rootandremedy recipes village:hearth`. A new recipe needs no artwork. Give it a translated name with the resource pack key `brew.village.hearth`.
 
+## Shared materials and containers
+
+Each herb exposes its harvest under `c:crops/<plant>`. The `c:herbs/<plant>` tags accept matching common and legacy Forge crops. Use the [local ingredient tags](../src/main/resources/data/rootandremedy/tags/item) to narrow substitutions for a specific material. Recipe unlocks use the same materials as crafting. A shared ingredient must still meet any drying, grinding, quality or variety requirements.
+
+| Station input | Common item tag | Local item tag | Server setting for substitutions |
+| --- | --- | --- | --- |
+| Water | `c:buckets/water` | `rootandremedy:water_buckets` | `waterBuckets` |
+| Milk | `c:buckets/milk` | `rootandremedy:milk_buckets` | `milkBuckets` |
+| Bottled honey | `c:drinks/honey`, `c:bottles/honey` | `rootandremedy:honey_bottles` | `honeyBottles` |
+
+For example, add `{"replace":false,"values":["example:water_can"]}` to `data/c/tags/item/buckets/water.json`. Use `tags/items` on 1.20.1. One container must hold one bucket. A full bucket supplies three kettle servings. Keep partial tanks and containers holding creatures out of these tags.
+
+The station uses the item's crafting remainder. If the item has none, set `"emptyContainers": {"example:water_can": "example:empty_can"}` in `config/rootandremedy/config.json5`. The mapping names a single empty item. It does not register a filled item or transfer custom data. Unknown, circular and ambiguous water/milk mappings are rejected. Add unsafe items to `rootandremedy:unsafe_buckets` or exclude an ingredient at stations with `rootandremedy:excluded_ingredients`.
+
+All three settings default to true. `woodenPails` controls Temper & Tang support separately within the water and milk settings. Pail wear takes precedence over empty item overrides. External station inputs also respect `sharedIngredients` and the brewing mode. Crafting substitutions follow datapack tags independently. Use `containerHints` and `showFillingContainers` to adjust the tooltips and pouring visuals.
+
+## Preparation rules
+
+Keep `sharedIngredients` on to share raw materials. The following server options default to `false`. Each enables only the named substitution. Changing a switch does not add items to a tag or waive mastery, preparation grade, honey variety, timing or batch costs.
+
+| Option | Default requirement | Additional inputs when enabled |
+| --- | --- | --- |
+| `sharedCrushedSeeds` | Crushed seeds or crushed sunflower from the mortar | Members of `rootandremedy:crushed_oilseeds` |
+| `sharedBaseOils` | Root & Remedy pressed oil | Members of `rootandremedy:base_oils`, including Rustic Delight cooking oil |
+| `sharedBeeswax` | Root & Remedy beeswax | Members of `rootandremedy:beeswax` |
+| `sharedPreparedTea` | Rack-processed green, oolong or black leaves | Pre-dried leaves in the corresponding tea tags, including Herbal Brews |
+| `sharedGoldenBeans` | Root & Remedy golden beans or the explicitly selected golden bean provider | Other members of `rootandremedy:golden_coffee_beans` |
+| `sharedRareReagents` | Vanilla nether stars and netherite scrap | Substitutes in `rootandremedy:nether_stars` and `rootandremedy:netherite_scraps` |
+
+For example, enabling `sharedBeeswax` lets you use another mod's tagged wax in a salve. You still need pressed oil. The normal provider, compatibility and exclusion settings also apply. Reopen the recipe book after changing settings. If an idle kettle contains an ingredient that no longer matches, sneak and use it with an empty hand to recover the ingredients.
+
+These checks apply to the recipe inputs above. Use the corresponding tag directly in custom recipes to inherit its rule. A pack that replaces the recipe, gives out the finished Root & Remedy item or places a cheap ingredient in a raw crop tag can still change progression. Review those entries when assembling a pack.
+
 ## Ingredient preparation
 
 Files in [ingredient](../src/main/resources/data/rootandremedy/rootandremedy/ingredient) match an item, tag or array of alternatives in `ingredient`. The rule with the highest `priority` wins. Equal priorities use resource ID order. The winning rule provides both fields.

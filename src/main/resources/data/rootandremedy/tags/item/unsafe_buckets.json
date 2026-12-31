@@ -1,0 +1,26 @@
+{
+  "replace": false,
+  "values": [
+    {
+      "id": "#c:buckets/entity_water",
+      "required": false
+    },
+    {
+      "id": "#c:entity_water_buckets",
+      "required": false
+    },
+    {
+      "id": "#forge:buckets/entity_water",
+      "required": false
+    },
+    "minecraft:cod_bucket",
+    "minecraft:salmon_bucket",
+    "minecraft:pufferfish_bucket",
+    "minecraft:tropical_fish_bucket",
+    "minecraft:axolotl_bucket",
+    "minecraft:tadpole_bucket",
+    "minecraft:lava_bucket",
+    "minecraft:powder_snow_bucket",
+    "minecraft:bucket"
+  ]
+}

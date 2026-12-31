@@ -1,9 +1,11 @@
 package com.bareminimumstudios.rootandremedy.client
 
+import com.bareminimumstudios.rootandremedy.RootAndRemedy
 import com.bareminimumstudios.rootandremedy.apothecary.StationMotion
 import com.bareminimumstudios.rootandremedy.apothecary.Vessel
 import com.bareminimumstudios.rootandremedy.remedyId
 import com.bareminimumstudios.rootandremedy.station.BrewingCauldron
+import com.bareminimumstudios.rootandremedy.station.StationInputs
 import com.mojang.blaze3d.vertex.PoseStack
 import com.mojang.math.Axis
 import kotlin.math.PI
@@ -69,7 +71,26 @@ class CauldronRenderer(private val model: (ResourceLocation) -> BakedModel) : Bl
                     foamPatch(pose, buffers, light, overlay, foam, y, x - r, z - r, x + r, z + r)
                 }
             }
-            if (pot.active && !pot.ingredient.isEmpty && time < 72) {
+            val liquid = pot.active && !pot.ingredient.isEmpty && StationInputs.container(pot.ingredient)
+            val ageIn = if (liquid) time else level.gameTime - pot.waterAt + partial.toDouble()
+            val source = if (liquid) pot.ingredient else pot.waterContainer
+            if (RootAndRemedy.config.showFillingContainers.get() && pot.filled && !source.isEmpty && ageIn in 0.0..17.0) {
+                val move = (StationMotion.ease(ageIn / 5) * (1 - StationMotion.ease((ageIn - 12) / 5))).toFloat()
+                val tint = when {
+                    !liquid -> 0x69b4dc
+                    StationInputs.milkReturn(source) != null -> 0xfff3d9
+                    else -> 0xeba72e
+                }
+                pose.pushPose()
+                pose.scale(0.0625f, 0.0625f, 0.0625f)
+                TeaRendering(pose, buffers, light, overlay).stream(7.65f, 19f, 8f, height * 16, ageIn.toFloat() - 2, 9f, tint, 0.5f)
+                pose.translate(5.9f, 21.5f - 2.25f * move, 8f)
+                pose.mulPose(Axis.ZP.rotationDegrees(-104f * move))
+                pose.scale(5f * move, 5f * move, 5f * move)
+                game.itemRenderer.renderStatic(source, ItemDisplayContext.FIXED, light, overlay, pose, buffers, level, 0)
+                pose.popPose()
+            }
+            if (pot.active && !liquid && !pot.ingredient.isEmpty && time < 72) {
                 val flight = (time / 8).coerceAtMost(1.0)
                 val sink = StationMotion.ease((time - 30) / 42)
                 val angle = 1.4 - turn + time * 0.022

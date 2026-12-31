@@ -1,0 +1,14 @@
+{
+  "replace": false,
+  "values": [
+    "minecraft:feather",
+    {
+      "id": "#c:feathers",
+      "required": false
+    },
+    {
+      "id": "#forge:feathers",
+      "required": false
+    }
+  ]
+}

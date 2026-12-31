@@ -1,20 +1,23 @@
 package com.bareminimumstudios.rootandremedy.apothecary
 
-import net.minecraft.resources.FileToIdConverter
-import net.minecraft.util.ExtraCodecs
 import com.bareminimumstudios.rootandremedy.RootAndRemedy
 import com.bareminimumstudios.rootandremedy.compat.CoffeeBeans
 import com.bareminimumstudios.rootandremedy.compat.IngredientBridge
 import com.bareminimumstudios.rootandremedy.herb.Herbs
+import com.bareminimumstudios.rootandremedy.remedyId
+import com.bareminimumstudios.rootandremedy.station.PreparationGate
+import com.bareminimumstudios.rootandremedy.station.StationInputs
 import com.bareminimumstudios.rootandremedy.station.TeaBlend
 import com.google.gson.JsonElement
 import com.mojang.serialization.Codec
 import com.mojang.serialization.codecs.RecordCodecBuilder
 import net.minecraft.core.registries.BuiltInRegistries
 import net.minecraft.network.chat.Component
+import net.minecraft.resources.FileToIdConverter
 import net.minecraft.resources.Identifier
 import net.minecraft.server.packs.resources.ResourceManager
 import net.minecraft.server.packs.resources.SimpleJsonResourceReloadListener
+import net.minecraft.util.ExtraCodecs
 import net.minecraft.util.profiling.ProfilerFiller
 import net.minecraft.world.effect.MobEffects
 import net.minecraft.world.item.ItemStack
@@ -24,18 +27,25 @@ data class Addition(
     val ingredient: Ingredient, val dried: Boolean, val grind: Int, val step: BrewStep, val honey: String,
     val tea: String = ""
 ) {
+    internal var gate: PreparationGate? = null
     private val drink = tea.takeIf { it.isNotEmpty() }?.let(Identifier::parse)
     private val variety = honey.takeIf { it.isNotEmpty() }?.let(Identifier::parse)
 
+    private fun allowed(stack: ItemStack) = gate?.accepts(stack) != false &&
+        IngredientBridge.accepts(stack) && StationInputs.accepts(stack)
+
     fun matches(stack: ItemStack): Boolean =
         (!stack.`is`(Medicine.item("honey_jar")) || stack.has(RemedyComponents.honey)) &&
-        (!stack.`is`(Medicine.item("spirit")) || stack.get(RemedyComponents.batch)?.quality?.let { it != Quality.RUINED } == true) &&
+        (!stack.`is`(Medicine.item("spirit")) || stack.get(RemedyComponents.batch)?.let {
+            it.recipe == remedyId("spirit") && it.quality != Quality.RUINED
+        } == true) &&
         (drink == null || TeaBlend.cup(stack) && stack.get(RemedyComponents.batch)?.let {
             it.recipe == drink && it.quality >= Quality.STANDARD
         } == true) &&
         (variety == null || stack.get(RemedyComponents.honey) == variety) &&
-        IngredientBridge.accepts(stack) && ingredient.test(stack) && (stack.get(RemedyComponents.dried) == true) == dried &&
-            (stack.get(RemedyComponents.ground)?.consistency?.ordinal ?: -1) == grind
+        ingredient.test(stack) && allowed(stack) &&
+        ((stack.get(RemedyComponents.dried) == true) == dried || IngredientBridge.rackGreen(stack)) &&
+        (stack.get(RemedyComponents.ground)?.consistency?.ordinal ?: -1) == grind
 
     fun instructions(): Component {
         val line = Component.translatable("brew.rootandremedy.step", description(),
@@ -47,12 +57,17 @@ data class Addition(
         return line
     }
 
+    private fun examples() = ingredient.items().map { ItemStack(it) }.toList().map(IngredientBridge::preparedExample)
+        .filter(::allowed).sortedBy { stack ->
+            CoffeeBeans.hidden(stack) || Herbs.shared.keys.any { Herbs.usePartner(it) && stack.`is`(Herbs.ingredient(it)) }
+        }
+
+    fun example() = examples().firstOrNull() ?: ItemStack.EMPTY
+
     fun description(): Component {
         if (drink != null) return Component.translatableWithFallback(drink.toLanguageKey("tea"), drink.path)
         if (variety != null) return Component.translatableWithFallback(variety.toLanguageKey("honey"), variety.path)
-        val options = ingredient.items().map { ItemStack(it) }.toList().filter(IngredientBridge::accepts).sortedBy { stack ->
-            CoffeeBeans.hidden(stack) || Herbs.shared.keys.any { Herbs.usePartner(it) && stack.`is`(Herbs.ingredient(it)) }
-        }
+        val options = examples()
         val name = if (options.any { it.`is`(Medicine.item("honey_jar")) } && options.any(Medicine::isHoney)) {
             Component.translatable("brew.rootandremedy.any_honey")
         } else options.firstOrNull()?.hoverName ?: Component.translatable("brew.rootandremedy.unavailable")
@@ -224,6 +239,10 @@ data class BrewRecipe(
                 require(recipe.kind != "tincture" || recipe.distillation != null) { "Missing distillation cuts in $id" }
                 require(recipe.distillation == null || recipe.yield * recipe.maxBatch == 1) {
                     "Distilled preparations yield one infusion per batch in $id"
+                }
+                val additions = json.asJsonObject.getAsJsonArray("additions")
+                recipe.additions.forEachIndexed { index, addition ->
+                    addition.gate = PreparationGate.forIngredient(additions[index].asJsonObject.get("ingredient"))
                 }
                 recipe.validateDose(id)
                 recipe.apply { revision = json.toString().hashCode() }

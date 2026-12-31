@@ -4,6 +4,28 @@ All notable changes are recorded here using [Keep a Changelog](https://keepachan
 
 ## [Unreleased]
 
+## [1.1.5] - 2026-12-31
+
+### Added
+
+- Fill kettles and cauldrons with water pails from Temper & Tang. Use milk pails for milk coffee or Miner's Remedy. A wooden pail lasts five pours across both mods.
+- Use compatible water buckets, milk buckets and bottled honey from other mods. Pack makers can set the empty item for containers that lack a crafting remainder.
+- Check container uses in tooltips and see the container you poured from at the station. Both features have their own settings.
+
+### Changed
+
+- Raw ingredients stay interchangeable. By default, cooking oils, prepared seeds, beeswax and pre-dried tea from other mods cannot skip the preparation steps. Pack makers can enable each group separately.
+- Golden bean substitutions follow the selected provider. Nether stars and netherite scrap require the vanilla items by default.
+- Crafting recipes and unlocks accept common materials. Shared tags also cover herbs, mortar ingredients, cauldron fuels, brewing ingredients and kettle extras.
+- All 22 crops have individual common crop tags. Specific roasts, preparation grades and honey varieties still matter.
+
+### Fixed
+
+- The recipe book filters substitutions using the same rules as the station. The kettle checks every serving again before heating, including after a pack reload.
+- A spirit bottle must contain a valid spirit batch. An item tagged as both honey and water or milk is rejected.
+- A three-cup batch of milk coffee returns each empty container separately, including mixed pails and buckets. The kettle waits for inventory space before it starts.
+- A container with no safe empty item is rejected. A pail on its last use breaks instead of returning a fresh bucket.
+
 ## [1.1.4] - 2026-12-29
 
 ### Added

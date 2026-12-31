@@ -48,7 +48,7 @@
     },
     {
       "ingredient": {
-        "item": "minecraft:kelp"
+        "tag": "rootandremedy:kelp"
       },
       "step": {
         "temperature": 65,

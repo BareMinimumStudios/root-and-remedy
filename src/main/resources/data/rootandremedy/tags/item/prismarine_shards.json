@@ -1,0 +1,14 @@
+{
+  "replace": false,
+  "values": [
+    "minecraft:prismarine_shard",
+    {
+      "id": "#c:prismarine_shards",
+      "required": false
+    },
+    {
+      "id": "#forge:prismarine_shards",
+      "required": false
+    }
+  ]
+}

@@ -260,7 +260,9 @@ class GuidePayload(val first: Boolean, val pages: List<GuidePage>, val level: In
                 item.set(RemedyComponents.batch, Batch(id, Quality.STANDARD, 100, blend.color))
                 pages.add(GuidePage(remedyId("tea/${id.namespace}/${id.path}"), item,
                     listOf(Component.translatable(if (pitcher) "book.rootandremedy.glass" else "book.rootandremedy.cup"), line,
-                        Component.translatable(if (TeaBlend.isCoffee(id)) "effect.rootandremedy.caffeinated.description" else "book.rootandremedy.plain")), inputs = listOf(sample)))
+                        Component.translatable(if (TeaBlend.isCoffee(id)) "effect.rootandremedy.caffeinated.description" else "book.rootandremedy.plain")) +
+                        (if (TeaBlend.isCoffee(id)) listOf(Component.translatable("book.rootandremedy.milk")) else emptyList()),
+                    inputs = listOf(sample)))
                 KettleInfusions.base(id)?.let { tea ->
                     val herb = ItemStack(Medicine.item(tea.herb))
                     herb.set(RemedyComponents.dried, true)
@@ -320,7 +322,7 @@ class GuidePayload(val first: Boolean, val pages: List<GuidePage>, val level: In
                     RemedyDescription.preview(best)?.let(lines::add)
                 }
                 pages.add(GuidePage(remedyId("brew/${id.namespace}/${id.path}"), item, lines, recipe.mastery,
-                    recipe.additions.map { it.ingredient.items.firstOrNull() ?: ItemStack.EMPTY }))
+                    recipe.additions.map { it.example() }))
             }
             return pages.chunked(16).mapIndexed { index, chunk -> GuidePayload(index == 0, chunk) }
         }

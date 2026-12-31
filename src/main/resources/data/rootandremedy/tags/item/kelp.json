@@ -1,0 +1,14 @@
+{
+  "replace": false,
+  "values": [
+    "minecraft:kelp",
+    {
+      "id": "#c:crops/kelp",
+      "required": false
+    },
+    {
+      "id": "#forge:crops/kelp",
+      "required": false
+    }
+  ]
+}

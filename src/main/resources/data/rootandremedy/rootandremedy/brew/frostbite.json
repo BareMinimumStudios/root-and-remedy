@@ -24,7 +24,7 @@
     },
     {
       "ingredient": {
-        "item": "minecraft:snowball"
+        "tag": "rootandremedy:snowballs"
       },
       "step": {
         "temperature": 65,

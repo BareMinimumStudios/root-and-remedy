@@ -9,6 +9,10 @@
     {
       "id": "#c:crops/hibiscus",
       "required": false
+    },
+    {
+      "id": "#forge:crops/hibiscus",
+      "required": false
     }
   ]
 }

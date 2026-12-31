@@ -1,0 +1,19 @@
+{
+  "replace": false,
+  "values": [
+    "minecraft:charcoal",
+    {
+      "id": "#minecraft:coals",
+      "required": false
+    },
+    "#rootandremedy:coal",
+    {
+      "id": "#c:charcoal",
+      "required": false
+    },
+    {
+      "id": "#forge:charcoal",
+      "required": false
+    }
+  ]
+}

@@ -24,7 +24,7 @@
     },
     {
       "ingredient": {
-        "item": "minecraft:gunpowder"
+        "tag": "rootandremedy:gunpowders"
       },
       "step": {
         "temperature": 50,

@@ -9,6 +9,14 @@
     {
       "id": "rusticdelight:coffee_beans",
       "required": false
+    },
+    {
+      "id": "#c:crops/coffee_beans",
+      "required": false
+    },
+    {
+      "id": "#forge:crops/coffee_beans",
+      "required": false
     }
   ]
 }

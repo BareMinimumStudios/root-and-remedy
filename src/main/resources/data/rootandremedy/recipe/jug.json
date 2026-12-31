@@ -8,10 +8,10 @@
   ],
   "key": {
     "B": {
-      "item": "minecraft:glass"
+      "tag": "rootandremedy:clear_glass"
     },
     "S": {
-      "item": "minecraft:glass_pane"
+      "tag": "rootandremedy:clear_glass_panes"
     }
   },
   "result": {

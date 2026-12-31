@@ -5,6 +5,7 @@ import com.bareminimumstudios.rootandremedy.legacy.*
 import com.bareminimumstudios.rootandremedy.remedyId
 import com.bareminimumstudios.rootandremedy.station.RemedyDisplay
 import com.bareminimumstudios.rootandremedy.station.RemedyDisplayBlock
+import com.bareminimumstudios.rootandremedy.station.StationInputs
 import net.minecraft.ChatFormatting
 import net.minecraft.core.registries.BuiltInRegistries
 import net.minecraft.network.chat.Component
@@ -170,7 +171,7 @@ class Medicine(val kind: String, block: RemedyDisplayBlock) : BlockItem(block, P
         val medicines = listOf("tonic", "antidote", "salve", "tincture", "medicinal_tea")
         val kinds = medicines + listOf("spirit", "infusion", "oil", "honey_jar")
         fun item(kind: String): Item = BuiltInRegistries.ITEM.get(remedyId(kind))
-        fun isHoney(stack: ItemStack) = stack.`is`(Items.HONEY_BOTTLE) ||
+        fun isHoney(stack: ItemStack) = StationInputs.honeyReturn(stack) != null ||
             (stack.`is`(item("honey_jar")) && stack.has(RemedyComponents.honey))
 
         fun name(id: ResourceLocation) = Component.translatableWithFallback(id.toLanguageKey("brew"), id.path)

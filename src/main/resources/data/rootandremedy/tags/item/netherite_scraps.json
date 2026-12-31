@@ -1,0 +1,10 @@
+{
+  "replace": false,
+  "values": [
+    "minecraft:netherite_scrap",
+    {
+      "id": "#c:netherite_scraps",
+      "required": false
+    }
+  ]
+}

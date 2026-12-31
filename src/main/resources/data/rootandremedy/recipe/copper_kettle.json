@@ -8,10 +8,10 @@
   ],
   "key": {
     "S": {
-      "item": "minecraft:stick"
+      "tag": "rootandremedy:wooden_rods"
     },
     "I": {
-      "item": "minecraft:copper_ingot"
+      "tag": "rootandremedy:copper_ingots"
     }
   },
   "result": {

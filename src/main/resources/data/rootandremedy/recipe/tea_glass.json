@@ -7,10 +7,10 @@
   ],
   "key": {
     "G": {
-      "item": "minecraft:glass_pane"
+      "tag": "rootandremedy:clear_glass_panes"
     },
     "P": {
-      "item": "minecraft:glass"
+      "tag": "rootandremedy:clear_glass"
     }
   },
   "result": {

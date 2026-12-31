@@ -1,6 +1,8 @@
 package com.bareminimumstudios.rootandremedy.client
 
+import com.bareminimumstudios.rootandremedy.RootAndRemedy
 import com.bareminimumstudios.rootandremedy.apothecary.Batch
+import com.bareminimumstudios.rootandremedy.apothecary.KettleIngredients
 import com.bareminimumstudios.rootandremedy.apothecary.KettlePour
 import com.bareminimumstudios.rootandremedy.apothecary.RemedyComponents
 import com.bareminimumstudios.rootandremedy.apothecary.StationMotion
@@ -8,6 +10,7 @@ import com.bareminimumstudios.rootandremedy.apothecary.TablePour
 import com.bareminimumstudios.rootandremedy.remedyId
 import com.bareminimumstudios.rootandremedy.station.PreparationStations
 import com.bareminimumstudios.rootandremedy.station.Serving
+import com.bareminimumstudios.rootandremedy.station.StationInputs
 import com.bareminimumstudios.rootandremedy.station.TeaBlend
 import com.bareminimumstudios.rootandremedy.station.TeaKettle
 import com.mojang.blaze3d.vertex.PoseStack
@@ -145,8 +148,8 @@ class KettleRenderer : StationRenderer<TeaKettle>() {
                 else -> 0f
             })
             if (!kettle.finished && !kettle.running && pour >= 32) for (i in 0..2) {
-                if (kettle[i].isEmpty) continue
-                val drop = if ((i == 2 || kettle[2].isEmpty) && (i >= 1 || kettle[1].isEmpty)) 1 - ease(falling / 9) else 0f
+                if (kettle[i].isEmpty || StationInputs.container(kettle[i])) continue
+                val drop = if (i == kettle.addedSlot % KettleIngredients.COLUMNS) 1 - ease(falling / 9) else 0f
                 pose.pushPose()
                 pose.translate(8f + (i - 1) * 1.7f, height + 0.14f + 7 * drop, 8f + (i % 2) * 1.15f)
                 pose.rotate(Axis.YP.rotationDegrees(i * 105f + time * 0.34f))
@@ -201,13 +204,27 @@ class KettleRenderer : StationRenderer<TeaKettle>() {
             part(1)
             pose.popPose()
         }
-        if (water in 5.0..22.0 && kettle.servings > 0) {
+        val extra = kettle[kettle.addedSlot]
+        if (falling in 0.0..17.0 && !extra.isEmpty && StationInputs.container(extra) &&
+            RootAndRemedy.config.showFillingContainers.get()) {
+            val move = ease(falling / 5) * (1 - ease((falling - 12) / 5))
+            val tint = if (StationInputs.milkReturn(extra) != null) 0xfff3d9 else 0xeba72e
+            fluid.stream(7.65f, 13.24f, 8f, height, falling.toFloat() - 2, 9f, tint, 0.4f)
+            pose.pushPose()
+            pose.translate(5.9f, 15.8f - 2.25f * move, 8f)
+            pose.rotate(Axis.ZP.rotationDegrees(-104f * move))
+            item(extra, 5f * move)
+            pose.popPose()
+        }
+        if (water in 5.0..22.0 && kettle.servings > 0 && (extra.isEmpty || !StationInputs.container(extra))) {
             val move = ease((water - 5) / 5) * (1 - ease((water - 17) / 5))
             fluid.stream(7.65f, 13.24f, 8f, height, water.toFloat() - 7, 9f, 0x69b4dc, 0.46f)
             pose.pushPose()
             pose.translate(5.9f, 15.8f - 2.25f * move, 8f)
             pose.rotate(Axis.ZP.rotationDegrees(-104f * move))
-            item(if (kettle.servings == 3) bucket else bottle, 5f * move)
+            val source = if (RootAndRemedy.config.showFillingContainers.get() && !kettle.waterContainer.isEmpty)
+                kettle.waterContainer else if (kettle.servings == 3) bucket else bottle
+            item(source, 5f * move)
             pose.popPose()
         }
         val receiving = if (jug || pot) motion.travel > 0f else pour in 0.0..32.0 || hand > 0.01f

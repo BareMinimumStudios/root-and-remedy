@@ -9,6 +9,10 @@
     {
       "id": "#c:crops/sage",
       "required": false
+    },
+    {
+      "id": "#forge:crops/sage",
+      "required": false
     }
   ]
 }

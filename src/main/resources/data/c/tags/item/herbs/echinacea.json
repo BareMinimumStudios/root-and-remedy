@@ -5,6 +5,10 @@
     {
       "id": "#c:crops/echinacea",
       "required": false
+    },
+    {
+      "id": "#forge:crops/echinacea",
+      "required": false
     }
   ]
 }

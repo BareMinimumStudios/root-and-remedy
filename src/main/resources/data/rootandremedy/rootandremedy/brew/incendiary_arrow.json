@@ -22,7 +22,7 @@
     },
     {
       "ingredient": {
-        "item": "minecraft:feather"
+        "tag": "rootandremedy:feathers"
       },
       "step": {
         "temperature": 80,
@@ -47,7 +47,7 @@
     },
     {
       "ingredient": {
-        "item": "minecraft:blaze_powder"
+        "tag": "rootandremedy:blaze_powders"
       },
       "step": {
         "temperature": 50,

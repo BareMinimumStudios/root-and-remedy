@@ -1,7 +1,6 @@
 package com.bareminimumstudios.rootandremedy.client
 
 import com.bareminimumstudios.rootandremedy.MOD_ID
-import com.bareminimumstudios.rootandremedy.remedyId
 import com.bareminimumstudios.rootandremedy.RootAndRemedy
 import com.bareminimumstudios.rootandremedy.apothecary.Caffeinated
 import com.bareminimumstudios.rootandremedy.apothecary.Infusion
@@ -11,15 +10,18 @@ import com.bareminimumstudios.rootandremedy.apothecary.Quality
 import com.bareminimumstudios.rootandremedy.apothecary.RemedyComponents
 import com.bareminimumstudios.rootandremedy.apothecary.RemedyDescription
 import com.bareminimumstudios.rootandremedy.apothecary.WeaponOils
-import com.bareminimumstudios.rootandremedy.compat.viewer.GuidePayload
-import com.bareminimumstudios.rootandremedy.herb.Herbs
-import com.bareminimumstudios.rootandremedy.station.KettleInfusions
-import com.bareminimumstudios.rootandremedy.station.TeaBlend
-import net.minecraft.client.gui.screens.Screen
-import net.minecraft.client.Minecraft
-import net.minecraft.core.registries.BuiltInRegistries
 import com.bareminimumstudios.rootandremedy.compat.IngredientBridge
 import com.bareminimumstudios.rootandremedy.compat.TeaLeaf
+import com.bareminimumstudios.rootandremedy.compat.viewer.GuidePayload
+import com.bareminimumstudios.rootandremedy.herb.Herbs
+import com.bareminimumstudios.rootandremedy.remedyId
+import com.bareminimumstudios.rootandremedy.station.KettleInfusions
+import com.bareminimumstudios.rootandremedy.station.StationInputs
+import com.bareminimumstudios.rootandremedy.station.TeaBlend
+import com.bareminimumstudios.rootandremedy.station.readPailWear
+import net.minecraft.client.Minecraft
+import net.minecraft.client.gui.screens.Screen
+import net.minecraft.core.registries.BuiltInRegistries
 import net.minecraft.network.chat.Component
 import net.minecraft.network.chat.contents.TranslatableContents
 import net.minecraft.world.item.ItemStack
@@ -58,6 +60,19 @@ object ApothecaryTips {
             else -> null
         } else null
         if (placement == null && medicine == null && batch == null && oil == null && !dried && grind == null && !herb) {
+            if (config.containerHints.get() && StationInputs.container(stack)) {
+                val key = when {
+                    StationInputs.waterReturn(stack) != null -> "water"
+                    StationInputs.milkReturn(stack) != null -> "milk"
+                    StationInputs.honeyReturn(stack) != null -> "honey"
+                    else -> return
+                }
+                lines.add(word("note.rootandremedy.container.$key", AQUA))
+                if (details && id.namespace == "temperandtang" && id.path in listOf("water_pail", "milk_pail")) {
+                    lines.add(word("note.rootandremedy.container.pail", GOLD, 5 - readPailWear(stack).coerceIn(0, 5)))
+                }
+                return
+            }
             PreparationRendering.basicHints(stack, lines)
             return
         }

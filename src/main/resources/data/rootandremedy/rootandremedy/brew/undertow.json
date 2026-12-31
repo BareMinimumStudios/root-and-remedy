@@ -24,7 +24,7 @@
     },
     {
       "ingredient": {
-        "item": "minecraft:kelp"
+        "tag": "rootandremedy:kelp"
       },
       "dried": true,
       "grind": 2,
@@ -52,7 +52,7 @@
     },
     {
       "ingredient": {
-        "item": "minecraft:amethyst_shard"
+        "tag": "rootandremedy:amethyst"
       },
       "grind": 2,
       "step": {
@@ -78,7 +78,7 @@
     },
     {
       "ingredient": {
-        "item": "minecraft:prismarine_crystals"
+        "tag": "rootandremedy:prismarine_crystals"
       },
       "step": {
         "temperature": 65,

@@ -11,7 +11,7 @@
       "tag": "minecraft:planks"
     },
     "H": {
-      "item": "minecraft:honeycomb"
+      "tag": "rootandremedy:honeycombs"
     },
     "T": {
       "item": "minecraft:tripwire_hook"

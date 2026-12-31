@@ -24,7 +24,7 @@
     },
     {
       "ingredient": {
-        "item": "minecraft:flint"
+        "tag": "rootandremedy:flints"
       },
       "step": {
         "temperature": 50,
@@ -36,7 +36,7 @@
     },
     {
       "ingredient": {
-        "item": "minecraft:quartz"
+        "tag": "rootandremedy:quartz"
       },
       "step": {
         "temperature": 65,

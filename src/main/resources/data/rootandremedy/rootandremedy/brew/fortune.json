@@ -36,7 +36,7 @@
     },
     {
       "ingredient": {
-        "item": "minecraft:emerald"
+        "tag": "rootandremedy:emeralds"
       },
       "step": {
         "temperature": 80,

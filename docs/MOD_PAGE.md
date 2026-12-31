@@ -119,7 +119,7 @@ All three hive styles hold six bees by default. With enough flowers, three worke
 
 Set an iron or copper kettle over fire, a lit campfire, a magma block or a compatible stove. **Kettles don’t take coal.** Press **L** to lift the lid, add water and ingredients, then close it. Open it within five seconds of the whistle to avoid bitterness.
 
-A water bottle makes one serving. A bucket makes three and needs three of each ingredient.
+A water bottle makes one serving. A bucket makes three and needs three of each ingredient. Water pails from Temper & Tang work in kettles and cauldrons too. Each pour uses one of the pail’s five uses.
 
 <p align="center" style="text-align: center;">
 <img src="https://raw.githubusercontent.com/BareMinimumStudios/root-and-remedy/main/docs/images/pitcher.webp" loading="lazy" decoding="async" alt="An iron kettle fills a hibiscus pitcher, which tips to serve individual glasses" style="width: min(100%, 736px);">
@@ -202,6 +202,8 @@ Salves use oil and beeswax and come straight from the cauldron. Hold use to appl
 <p align="center" style="text-align: center;">
 <img src="https://raw.githubusercontent.com/BareMinimumStudios/root-and-remedy/main/docs/images/oils.webp" loading="lazy" decoding="async" alt="Resting and stirring Stormcaller oil to recover stability after a missed skim" style="width: min(100%, 736px);">
 </p>
+
+Compatible raw ingredients work here. By default, you still need to crush the seeds, press the oil and extract the wax. Cooking oil from another mod won't skip those steps.
 
 Grind pumpkin seeds or a sunflower. Stir the crushed ingredient in a fueled, water-filled cauldron at **50 °C for 7.5 seconds** and collect pressed oil with a glass bottle. For beeswax, stir honeycomb at **65 °C for 9.5 seconds** and lift it out with a stick.
 

@@ -5,6 +5,10 @@
     {
       "id": "#c:crops/aloe_vera",
       "required": false
+    },
+    {
+      "id": "#forge:crops/aloe_vera",
+      "required": false
     }
   ]
 }

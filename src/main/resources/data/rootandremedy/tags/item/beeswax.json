@@ -1,0 +1,18 @@
+{
+  "replace": false,
+  "values": [
+    "rootandremedy:beeswax",
+    {
+      "id": "#c:beeswax",
+      "required": false
+    },
+    {
+      "id": "#c:waxes/beeswax",
+      "required": false
+    },
+    {
+      "id": "#forge:beeswax",
+      "required": false
+    }
+  ]
+}

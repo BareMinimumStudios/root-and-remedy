@@ -1,0 +1,14 @@
+{
+  "replace": false,
+  "values": [
+    "minecraft:pumpkin_seeds",
+    {
+      "id": "#c:seeds/pumpkin",
+      "required": false
+    },
+    {
+      "id": "#forge:seeds/pumpkin",
+      "required": false
+    }
+  ]
+}

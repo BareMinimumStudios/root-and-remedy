@@ -9,6 +9,10 @@
     {
       "id": "#c:crops/yerba_mate",
       "required": false
+    },
+    {
+      "id": "#forge:crops/yerba_mate",
+      "required": false
     }
   ]
 }

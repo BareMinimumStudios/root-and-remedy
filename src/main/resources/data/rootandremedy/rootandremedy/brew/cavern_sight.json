@@ -10,7 +10,7 @@
   "additions": [
     {
       "ingredient": {
-        "item": "minecraft:glow_berries"
+        "tag": "rootandremedy:glow_berries"
       },
       "grind": 2,
       "step": {

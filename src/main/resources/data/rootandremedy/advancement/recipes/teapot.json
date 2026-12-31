@@ -5,7 +5,7 @@
       "conditions": {
         "items": [
           {
-            "items": "minecraft:brick"
+            "items": "#rootandremedy:bricks"
           }
         ]
       },

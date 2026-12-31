@@ -8,13 +8,13 @@
   ],
   "key": {
     "G": {
-      "item": "minecraft:glass"
+      "tag": "rootandremedy:clear_glass"
     },
     "T": {
       "item": "minecraft:lightning_rod"
     },
     "C": {
-      "item": "minecraft:copper_ingot"
+      "tag": "rootandremedy:copper_ingots"
     },
     "B": {
       "item": "minecraft:campfire"

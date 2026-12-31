@@ -50,7 +50,7 @@
     },
     {
       "ingredient": {
-        "item": "minecraft:sugar"
+        "tag": "rootandremedy:sugars"
       },
       "step": {
         "temperature": 65,
@@ -62,7 +62,7 @@
     },
     {
       "ingredient": {
-        "item": "minecraft:glowstone_dust"
+        "tag": "rootandremedy:glowstone_dusts"
       },
       "step": {
         "temperature": 80,

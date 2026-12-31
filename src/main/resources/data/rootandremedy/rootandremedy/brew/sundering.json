@@ -24,7 +24,7 @@
     },
     {
       "ingredient": {
-        "item": "minecraft:netherite_scrap"
+        "tag": "rootandremedy:netherite_scraps"
       },
       "step": {
         "temperature": 65,
@@ -36,7 +36,7 @@
     },
     {
       "ingredient": {
-        "item": "minecraft:prismarine_shard"
+        "tag": "rootandremedy:prismarine_shards"
       },
       "step": {
         "temperature": 80,

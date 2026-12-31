@@ -7,6 +7,7 @@ import com.bareminimumstudios.rootandremedy.apothecary.KettleIngredients
 import com.bareminimumstudios.rootandremedy.apothecary.Medicine
 import com.bareminimumstudios.rootandremedy.apothecary.Quality
 import com.bareminimumstudios.rootandremedy.apothecary.RemedyComponents
+import com.bareminimumstudios.rootandremedy.compat.IngredientBridge
 import com.bareminimumstudios.rootandremedy.remedyId
 import net.minecraft.core.registries.Registries
 import net.minecraft.network.chat.Component
@@ -40,7 +41,8 @@ object KettleInfusions {
     }
 
     fun accepts(tea: Infusion, herb: ItemStack) =
-        herb.`is`(herbs.getValue(tea)) && herb.get(RemedyComponents.dried) == true
+        herb.`is`(herbs.getValue(tea)) && herb.get(RemedyComponents.dried) == true &&
+            IngredientBridge.accepts(herb) && !herb.has(RemedyComponents.ground) && !herb.has(RemedyComponents.batch)
 
     fun level(tea: Infusion) = config.infusionLevels.get()[tea.id] ?: tea.unlock
     fun window(tea: Infusion) = config.infusionWindows.get()[tea.id] ?: tea.ticks

@@ -24,7 +24,7 @@
     },
     {
       "ingredient": {
-        "item": "minecraft:ender_pearl"
+        "tag": "rootandremedy:ender_pearls"
       },
       "step": {
         "temperature": 65,

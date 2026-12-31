@@ -87,6 +87,10 @@ class BrewingCauldron(pos: BlockPos, state: BlockState) : StationInventory(Prepa
         private set
     var lastStir = -100L
         private set
+    var waterContainer = ItemStack.EMPTY
+        private set
+    var waterAt = -100L
+        private set
     var ingredient = ItemStack.EMPTY
         private set
     var addedAt = -100L
@@ -141,6 +145,8 @@ class BrewingCauldron(pos: BlockPos, state: BlockState) : StationInventory(Prepa
         hasWater = false
         stageTitle = null
         stirInterval = 0
+        waterContainer = ItemStack.EMPTY
+        waterAt = -100L
         ingredient = ItemStack.EMPTY
         earlierStir = -100L
         previousStir = -100L
@@ -195,7 +201,7 @@ class BrewingCauldron(pos: BlockPos, state: BlockState) : StationInventory(Prepa
         // Feeding the fire is separate from adding an ingredient. Incendiary Oil uses coal.
         if (action == ToolPayload.FUEL) {
             val held = player.mainHandItem
-            if (!held.`is`(Items.COAL) && !held.`is`(Items.CHARCOAL)) return hint(player, "fuel")
+            if (!StationInputs.fuel(held)) return hint(player, "fuel")
             if (fuel > CAPACITY - COAL_TICKS) return hint(player, "full")
             if (!player.isCreative) held.shrink(1)
             fuel += COAL_TICKS
@@ -267,12 +273,11 @@ class BrewingCauldron(pos: BlockPos, state: BlockState) : StationInventory(Prepa
         val held = player.mainHandItem
         val now = level.gameTime
         if (!filled) {
-            if (!held.`is`(Items.WATER_BUCKET)) return hint(player, "water")
-            if (!player.isCreative && !player.canReceive(ItemStack(Items.BUCKET), 1)) return
-            if (!player.isCreative) {
-                held.shrink(1)
-                player.inventory.placeItemBackInInventory(ItemStack(Items.BUCKET), Prediction.SERVER_ONLY)
-            }
+            val container = StationInputs.waterReturn(held) ?: return hint(player, "water")
+            val visual = ItemStack(held.item)
+            if (!player.isCreative && !exchange(player, container)) return
+            waterContainer = visual
+            waterAt = now
             owner = player.uuid
             lastUse = now
             hint(player, "choose", 1)
@@ -372,7 +377,7 @@ class BrewingCauldron(pos: BlockPos, state: BlockState) : StationInventory(Prepa
                 if (brew.ceiling < previousLimit) warn(player, brew.limitReason, brew.ceiling)
                 level.playSound(null, blockPos, SoundEvents.BREWING_STAND_BREW, SoundSource.BLOCKS, 0.45f, 1.25f)
             }
-            previous != null && (if (recipe.kind == "beeswax") held.`is`(Items.STICK) else held.`is`(Items.GLASS_BOTTLE)) -> {
+            previous != null && (if (recipe.kind == "beeswax") StationInputs.stick(held) else held.`is`(Items.GLASS_BOTTLE)) -> {
                 if (brew.elapsed < previous.ticks / 2) return hint(player, "early")
                 if (recipe.kind == "beeswax" && !player.canReceive(ItemStack(Medicine.item("beeswax")), amount = recipe.yield * brew.size)) return
                 if (brew.ceiling > Quality.CRUDE && brew.underheated(previous)) warn(player, "cold", Quality.CRUDE)
@@ -424,7 +429,8 @@ class BrewingCauldron(pos: BlockPos, state: BlockState) : StationInventory(Prepa
     private fun container(held: ItemStack, next: Addition) = if (next.tea.isNotEmpty()) ItemStack(held.item)
         else if (held.`is`(Medicine.item("pressed_oil")) || held.`is`(Medicine.item("spirit")) || held.`is`(Medicine.item("honey_jar"))) {
             ItemStack(Items.GLASS_BOTTLE)
-        } else PreparationStations.remainder(held.copyWithCount(1))
+        } else StationInputs.milkReturn(held) ?: StationInputs.waterReturn(held) ?: StationInputs.honeyReturn(held)
+            ?: PreparationStations.remainder(held.copyWithCount(1))
 
     private fun add(player: Player, held: ItemStack, next: Addition, recipe: BrewRecipe, remainder: ItemStack) {
         val accuracy = held.get(RemedyComponents.ground)?.accuracy
@@ -463,7 +469,7 @@ class BrewingCauldron(pos: BlockPos, state: BlockState) : StationInventory(Prepa
         val tool = if (recipe.kind == "beeswax") Items.STICK else Items.GLASS_BOTTLE
         val slot = (0..35).firstOrNull {
             val stack = player.inventory.getItem(it)
-            !stack.isEmpty && if (addition == null) stack.`is`(tool)
+            !stack.isEmpty && if (addition == null) (if (tool == Items.STICK) StationInputs.stick(stack) else stack.`is`(tool))
             else stack.count >= brew.size && addition.matches(stack)
         } ?: -1
         hint(player, "status", if (burning) fire else 0, brew.heat / 10, step.temperature, stir / 2 / 10f, next, timing, slot, brew.stage)
@@ -535,6 +541,8 @@ class BrewingCauldron(pos: BlockPos, state: BlockState) : StationInventory(Prepa
         putBoolean("pumped", pumped)
         putLong("fuelSync", level?.gameTime ?: 0L)
         putBoolean("filled", filled)
+        putInt("waterItem", BuiltInRegistries.ITEM.getId(waterContainer.item))
+        putLong("waterAt", waterAt)
         selection?.let { putString("recipe", it.toString()) }
         putInt("bottles", bottles)
         putInt("size", fill)
@@ -620,6 +628,8 @@ class BrewingCauldron(pos: BlockPos, state: BlockState) : StationInventory(Prepa
             stirOffset = tag.getIntOr("stirOffset", 0)
             revolutions = tag.getIntOr("revolutions", 0)
             selection = tag.getStringOr("recipe", "").takeIf { it.isNotEmpty() }?.let(Identifier::tryParse)
+            waterContainer = ItemStack(BuiltInRegistries.ITEM.byId(tag.getIntOr("waterItem", 0)))
+            waterAt = tag.getLongOr("waterAt", -100L)
             hasWater = tag.getBooleanOr("filled", false)
             bottles = tag.getIntOr("bottles", 0).coerceIn(0, 16)
             color = tag.getIntOr("color", 0)

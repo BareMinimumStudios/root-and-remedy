@@ -24,7 +24,7 @@
     },
     {
       "ingredient": {
-        "item": "minecraft:breeze_rod"
+        "tag": "rootandremedy:breeze_rods"
       },
       "step": {
         "temperature": 80,
@@ -36,7 +36,7 @@
     },
     {
       "ingredient": {
-        "item": "minecraft:obsidian"
+        "tag": "rootandremedy:obsidian"
       },
       "step": {
         "temperature": 80,

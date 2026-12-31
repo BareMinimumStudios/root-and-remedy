@@ -253,7 +253,7 @@ Salves come straight from the cauldron. Hold use to apply them. Antidotes only c
 
 ## Coating a weapon
 
-Grind a sunflower or pumpkin seeds for two strokes in the mortar. Shift-click the mortar to collect the crushed ingredient, even with an occupied hotbar slot. Add it to a water-filled, fueled cauldron, stir at 50 °C for 7.5 seconds and collect pressed oil with a glass bottle. Using pressed oil in a recipe returns the bottle. The `rootandremedy:base_oils` tag also accepts Rustic Delight cooking oil and `c:foods/cooking_oil` when available.
+Grind a sunflower or pumpkin seeds for two strokes in the mortar. Shift-click the mortar to collect the crushed ingredient, even with an occupied hotbar slot. Add it to a water-filled, fueled cauldron, stir at 50 °C for 7.5 seconds and collect pressed oil with a glass bottle. Using pressed oil in a recipe returns the bottle. By default, cooking oil from another mod cannot replace pressed oil. You can still use compatible raw seeds and sunflowers.
 
 For beeswax, stir honeycomb in the cauldron at 65 °C for 9.5 seconds and lift the wax with a stick. Salves use both oil and wax. Neither extraction grants mastery XP.
 
@@ -373,6 +373,22 @@ Recipe viewers are optional. JEI works on all three versions. EMI also works on 
 ## Compatibility
 
 With Herbal Brews installed, `preferHerbalBrewsPlants` defaults to true for lavender, hibiscus, tea, yerba mate and rooibos. Coffee has its own settings. Existing plants, stored items and Herbal Brews drinks remain usable.
+
+### What counts as prepared?
+
+You can grow a compatible herb from another mod and prepare it here. If a recipe calls for dried, finely ground rosemary, hang it on the rack and grind it fine. A raw sprig still fails that step. Use the rack for green, oolong and black tea too. Imported dried tea alone does not count by default.
+
+Use the mortar for crushed oilseeds and the cauldron for pressed oil and beeswax. Distill honey for spirit. A tincture still needs its own distillation after you brew the infusion. You can share these supplies with other players. The brewer must meet the recipe's mastery requirement.
+
+Pack makers can [enable specific substitutions](datapacks.md#preparation-rules). Existing Root & Remedy supplies remain usable.
+
+### Buckets and pails
+
+A bucket of water fills a cauldron or makes three cups in a kettle. Use a water bottle for a single cup. For milk coffee, add one bucket of milk per cup before closing the lid. You can mix milk buckets and wooden milk pails in the same batch. Miner's Remedy takes one milk container.
+
+With Temper & Tang installed, each pour uses one of a wooden pail's five uses. Hold Shift over a full pail to check how many pours are left. The last pour breaks it. Water returns its container immediately. Coffee returns its milk containers when brewing starts. If the kettle needs room for the empties, free up space and close the lid again.
+
+Other mods can supply water, milk and bottled honey through [shared tags](datapacks.md#shared-materials-and-containers). Vanilla buckets and honey bottles work on their own.
 
 ### Coffee compatibility
 

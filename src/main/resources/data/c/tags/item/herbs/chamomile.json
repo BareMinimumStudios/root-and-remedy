@@ -5,6 +5,10 @@
     {
       "id": "#c:crops/chamomile",
       "required": false
+    },
+    {
+      "id": "#forge:crops/chamomile",
+      "required": false
     }
   ]
 }

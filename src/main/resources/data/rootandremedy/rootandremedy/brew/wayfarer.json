@@ -37,7 +37,7 @@
     },
     {
       "ingredient": {
-        "item": "minecraft:sugar"
+        "tag": "rootandremedy:sugars"
       },
       "step": {
         "temperature": 80,
@@ -63,7 +63,7 @@
     },
     {
       "ingredient": {
-        "item": "minecraft:sweet_berries"
+        "tag": "rootandremedy:sweet_berries"
       },
       "step": {
         "temperature": 50,

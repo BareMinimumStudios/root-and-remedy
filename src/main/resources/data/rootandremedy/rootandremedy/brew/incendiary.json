@@ -10,7 +10,7 @@
   "additions": [
     {
       "ingredient": {
-        "item": "minecraft:blaze_powder"
+        "tag": "rootandremedy:blaze_powders"
       },
       "step": {
         "temperature": 50,
@@ -34,7 +34,7 @@
     },
     {
       "ingredient": {
-        "item": "minecraft:coal"
+        "tag": "rootandremedy:coal"
       },
       "step": {
         "temperature": 80,

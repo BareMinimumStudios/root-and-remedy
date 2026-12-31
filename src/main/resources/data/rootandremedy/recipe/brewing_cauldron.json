@@ -8,13 +8,13 @@
   ],
   "key": {
     "S": {
-      "item": "minecraft:stick"
+      "tag": "rootandremedy:wooden_rods"
     },
     "C": {
       "item": "minecraft:cauldron"
     },
     "I": {
-      "item": "minecraft:iron_ingot"
+      "tag": "rootandremedy:iron_ingots"
     },
     "B": {
       "item": "minecraft:campfire"

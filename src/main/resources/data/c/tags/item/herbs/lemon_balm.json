@@ -5,6 +5,10 @@
     {
       "id": "#c:crops/lemon_balm",
       "required": false
+    },
+    {
+      "id": "#forge:crops/lemon_balm",
+      "required": false
     }
   ]
 }

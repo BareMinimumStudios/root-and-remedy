@@ -13,6 +13,10 @@
     {
       "id": "ubesdelight:ginger",
       "required": false
+    },
+    {
+      "id": "#forge:crops/ginger",
+      "required": false
     }
   ]
 }

@@ -24,7 +24,7 @@
     },
     {
       "ingredient": {
-        "item": "minecraft:sweet_berries"
+        "tag": "rootandremedy:sweet_berries"
       },
       "step": {
         "temperature": 65,

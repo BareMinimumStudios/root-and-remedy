@@ -9,6 +9,10 @@
     {
       "id": "#c:crops/rosemary",
       "required": false
+    },
+    {
+      "id": "#forge:crops/rosemary",
+      "required": false
     }
   ]
 }

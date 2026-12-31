@@ -5,6 +5,10 @@
     {
       "id": "#c:crops/calendula",
       "required": false
+    },
+    {
+      "id": "#forge:crops/calendula",
+      "required": false
     }
   ]
 }

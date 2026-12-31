@@ -1,6 +1,6 @@
 {
   "ingredient": {
-    "item": "minecraft:sunflower"
+    "tag": "rootandremedy:sunflowers"
   },
   "strokes_per_stage": 2,
   "priority": 15

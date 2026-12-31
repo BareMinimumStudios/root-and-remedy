@@ -48,7 +48,7 @@
     },
     {
       "ingredient": {
-        "item": "minecraft:glow_berries"
+        "tag": "rootandremedy:glow_berries"
       },
       "step": {
         "temperature": 65,

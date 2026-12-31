@@ -9,6 +9,10 @@
     {
       "id": "#c:crops/tea_leaf",
       "required": false
+    },
+    {
+      "id": "#forge:crops/tea_leaf",
+      "required": false
     }
   ]
 }

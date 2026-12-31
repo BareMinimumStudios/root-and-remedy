@@ -17,7 +17,6 @@ import net.minecraft.server.level.ServerPlayer
 import net.minecraft.sounds.SoundEvents
 import net.minecraft.world.entity.player.Player
 import net.minecraft.world.item.ItemStack
-import net.minecraft.world.item.Items
 import net.minecraft.world.level.block.state.BlockState
 import net.minecraft.world.phys.BlockHitResult
 
@@ -52,11 +51,7 @@ class Mortar(pos: BlockPos, state: BlockState) : StationInventory(PreparationSta
     private fun preserveGrind() {
         if (grind.turns < strokesPerStage || items[0].isEmpty) return
         val (index, accuracy) = grind.grade(strokesPerStage)
-        val crushed = when (items[0].item) {
-            Items.SUNFLOWER -> "crushed_sunflower"
-            Items.PUMPKIN_SEEDS -> "crushed_seeds"
-            else -> null
-        }
+        val crushed = StationInputs.crushed(items[0])
         if (crushed != null && grind.turns >= strokesPerStage && !items[0].has(RemedyComponents.dried)) {
             items[0] = ItemStack(Medicine.item(crushed))
         } else items[0].set(RemedyComponents.ground, GroundHerb(Consistency.entries[index], accuracy))

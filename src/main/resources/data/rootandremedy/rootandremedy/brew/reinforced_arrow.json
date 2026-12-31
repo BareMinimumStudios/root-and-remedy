@@ -24,7 +24,7 @@
     },
     {
       "ingredient": {
-        "item": "minecraft:flint"
+        "tag": "rootandremedy:flints"
       },
       "step": {
         "temperature": 65,
@@ -36,7 +36,7 @@
     },
     {
       "ingredient": {
-        "item": "minecraft:iron_nugget"
+        "tag": "rootandremedy:iron_nuggets"
       },
       "step": {
         "temperature": 65,

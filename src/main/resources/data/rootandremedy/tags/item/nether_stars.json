@@ -1,0 +1,14 @@
+{
+  "replace": false,
+  "values": [
+    "minecraft:nether_star",
+    {
+      "id": "#c:nether_stars",
+      "required": false
+    },
+    {
+      "id": "#forge:nether_stars",
+      "required": false
+    }
+  ]
+}

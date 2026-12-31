@@ -62,7 +62,7 @@
     },
     {
       "ingredient": {
-        "item": "minecraft:glowstone_dust"
+        "tag": "rootandremedy:glowstone_dusts"
       },
       "step": {
         "temperature": 80,

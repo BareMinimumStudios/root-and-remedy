@@ -1,0 +1,14 @@
+{
+  "replace": false,
+  "values": [
+    "minecraft:gunpowder",
+    {
+      "id": "#c:gunpowders",
+      "required": false
+    },
+    {
+      "id": "#forge:gunpowder",
+      "required": false
+    }
+  ]
+}

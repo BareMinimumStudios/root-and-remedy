@@ -9,6 +9,10 @@
     {
       "id": "#c:crops/thyme",
       "required": false
+    },
+    {
+      "id": "#forge:crops/thyme",
+      "required": false
     }
   ]
 }

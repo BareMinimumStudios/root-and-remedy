@@ -24,7 +24,7 @@
     },
     {
       "ingredient": {
-        "item": "minecraft:slime_ball"
+        "tag": "rootandremedy:slime_balls"
       },
       "step": {
         "temperature": 65,

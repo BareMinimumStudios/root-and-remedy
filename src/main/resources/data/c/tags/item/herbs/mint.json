@@ -9,6 +9,10 @@
     {
       "id": "#c:crops/mint",
       "required": false
+    },
+    {
+      "id": "#forge:crops/mint",
+      "required": false
     }
   ]
 }

@@ -24,7 +24,7 @@
     },
     {
       "ingredient": {
-        "item": "minecraft:sugar"
+        "tag": "rootandremedy:sugars"
       },
       "step": {
         "temperature": 65,

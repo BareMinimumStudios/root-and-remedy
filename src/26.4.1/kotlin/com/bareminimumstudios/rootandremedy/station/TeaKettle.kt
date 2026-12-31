@@ -2,10 +2,6 @@ package com.bareminimumstudios.rootandremedy.station
 
 import com.bareminimumstudios.rootandremedy.RootAndRemedy
 import com.bareminimumstudios.rootandremedy.apothecary.ApothecaryProgress
-import net.minecraft.world.phys.Vec3
-import net.minecraft.util.Prediction
-import net.minecraft.world.level.storage.ValueOutput
-import net.minecraft.world.level.storage.ValueInput
 import com.bareminimumstudios.rootandremedy.apothecary.Batch
 import com.bareminimumstudios.rootandremedy.apothecary.KettleIngredients
 import com.bareminimumstudios.rootandremedy.apothecary.Medicine
@@ -19,14 +15,16 @@ import net.minecraft.core.BlockPos
 import net.minecraft.core.HolderGetter
 import net.minecraft.core.component.DataComponents
 import net.minecraft.core.particles.ParticleTypes
+import net.minecraft.core.registries.BuiltInRegistries
 import net.minecraft.core.registries.Registries
 import net.minecraft.network.chat.Component
-import net.minecraft.resources.ResourceKey
 import net.minecraft.resources.Identifier
+import net.minecraft.resources.ResourceKey
 import net.minecraft.server.level.ServerLevel
 import net.minecraft.server.level.ServerPlayer
 import net.minecraft.sounds.SoundEvents
 import net.minecraft.tags.TagKey
+import net.minecraft.util.Prediction
 import net.minecraft.world.entity.player.Player
 import net.minecraft.world.item.ItemStack
 import net.minecraft.world.item.Items
@@ -35,7 +33,10 @@ import net.minecraft.world.level.Level
 import net.minecraft.world.level.block.state.BlockState
 import net.minecraft.world.level.block.state.properties.BlockStateProperties
 import net.minecraft.world.level.material.PushReaction
+import net.minecraft.world.level.storage.ValueInput
+import net.minecraft.world.level.storage.ValueOutput
 import net.minecraft.world.phys.BlockHitResult
+import net.minecraft.world.phys.Vec3
 
 class KettleBlock(properties: Properties) : FacingWorkstation(properties.pushReaction(PushReaction.IMMOVEABLE),
     box(0.0, 0.0, 0.0, 16.0, 13.5, 16.0), ::TeaKettle, true)
@@ -48,7 +49,11 @@ class TeaKettle(pos: BlockPos, state: BlockState) : StationInventory(Preparation
         private set
     var lidAt = -100L
         private set
+    var waterContainer = ItemStack.EMPTY
+        private set
     var waterAt = -100L
+        private set
+    var addedSlot = 0
         private set
     var addedAt = -100L
         private set
@@ -104,7 +109,7 @@ class TeaKettle(pos: BlockPos, state: BlockState) : StationInventory(Preparation
         return when {
             candidate != null && !candidate.isEmpty && (
                 missingHerb && candidate.`is`(flavors) && !KettleInfusions.accepts(tea, candidate) ||
-                    missingHoney && candidate.`is`(Items.SUGAR)
+                    missingHoney && StationInputs.sugar(candidate)
             ) -> Component.translatable("work.rootandremedy.plain_tea", herb)
             missingHerb && missingHoney -> null
             (0 until servings).any { row ->
@@ -147,6 +152,8 @@ class TeaKettle(pos: BlockPos, state: BlockState) : StationInventory(Preparation
 
     private fun reset() {
         items.clear()
+        waterContainer = ItemStack.EMPTY
+        waterAt = -100L
         roastTicks = -1
         servings = 0
         blend = null
@@ -178,7 +185,10 @@ class TeaKettle(pos: BlockPos, state: BlockState) : StationInventory(Preparation
         val partial = incomplete
         val slot = when {
             partial != null -> {
-                if (!held.`is`(items[partial].item)) return false
+                val addingMilk = partial == 2 && TeaBlend.isCoffee(blend) && StationInputs.milkReturn(items[partial]) != null
+                if (addingMilk) {
+                    if (StationInputs.milkReturn(held) == null) return false
+                } else if (!held.`is`(items[partial].item)) return false
                 if (partial == 0 && TeaBlend.recipes[blend]?.accepts(held) != true) return false
                 if (partial != 0 && held.has(RemedyComponents.ground)) return false
                 if (partial == 2 && Medicine.isHoney(items[partial]) && !Medicine.isHoney(held)) return false
@@ -193,32 +203,62 @@ class TeaKettle(pos: BlockPos, state: BlockState) : StationInventory(Preparation
             }
             held.has(RemedyComponents.ground) -> return false
             items[1].isEmpty && held.`is`(flavors) -> 1
-            items[2].isEmpty && (held.`is`(Items.SUGAR) || Medicine.isHoney(held) ||
-                (held.`is`(Items.MILK_BUCKET) && TeaBlend.isCoffee(blend))) -> 2
+            items[2].isEmpty && (StationInputs.sugar(held) || Medicine.isHoney(held) ||
+                (TeaBlend.isCoffee(blend) && StationInputs.milkReturn(held) != null)) -> 2
             else -> return false
         }
         val start = portions(slot)
         val count = minOf(servings - start, if (player.isCreative) servings else held.count)
         for (row in start until start + count) items[row * KettleIngredients.COLUMNS + slot] = held.copyWithCount(1)
         if (!player.isCreative) held.shrink(count)
+        addedSlot = start * KettleIngredients.COLUMNS + slot
         addedAt = level.gameTime
         sound(level, SoundEvents.FISHING_BOBBER_SPLASH, 0.24f, 1.67f)
         return true
     }
 
-    private fun start(level: ServerLevel, player: Player) {
+    private fun start(level: ServerLevel, player: Player): Boolean {
+        // An idle kettle can outlive a datapack reload or a change to the server rules.
+        val recipe = TeaBlend.recipes[blend] ?: return false
+        if (servings !in 1..KettleIngredients.CAPACITY) return false
+        for (row in 0 until servings) {
+            val offset = row * KettleIngredients.COLUMNS
+            val base = items[offset]
+            val flavor = items[offset + 1]
+            val sweetener = items[offset + 2]
+            if (base.isEmpty || !base.`is`(items[0].item) || !recipe.accepts(base) || base.has(RemedyComponents.batch)) return false
+            if (!flavor.isEmpty && (!flavor.`is`(flavors) || !IngredientBridge.accepts(flavor) ||
+                    flavor.has(RemedyComponents.ground) || flavor.has(RemedyComponents.batch))) return false
+            if (!sweetener.isEmpty && (!IngredientBridge.accepts(sweetener) || sweetener.has(RemedyComponents.ground) ||
+                    sweetener.has(RemedyComponents.batch) && !Medicine.isHoney(sweetener))) return false
+        }
+        val extra = items[2]
+        val milk = TeaBlend.isCoffee(blend) && StationInputs.milkReturn(extra) != null
+        val returns = mutableListOf<ItemStack>()
+        if (StationInputs.sugar(extra)) {
+            if ((0 until servings).any { !StationInputs.sugar(items[it * KettleIngredients.COLUMNS + 2]) }) return false
+        } else if (!extra.isEmpty) {
+            for (row in 0 until servings) {
+                val dose = items[row * KettleIngredients.COLUMNS + 2]
+                val empty = when {
+                    milk -> StationInputs.milkReturn(dose)
+                    dose.`is`(Medicine.item("honey_jar")) && Medicine.isHoney(dose) -> ItemStack(Items.GLASS_BOTTLE)
+                    else -> StationInputs.honeyReturn(dose)
+                } ?: return false
+                if (!empty.isEmpty) returns.add(empty)
+            }
+            if (!player.canReceiveContainers(returns)) return false
+        }
         val special = KettleInfusions.match(blend, servings, items)
         if (special != null) brewMastery = ApothecaryProgress.get(level.server).level(player.uuid)
         // Sweetening or mixing changes the recipe ID, but the base still needs a pitcher.
         pitcherBase = TeaBlend.pitcher(blend)
         val coffee = TeaBlend.coffee(blend)
-        val extra = items[2]
-        if (coffee != null && extra.`is`(Items.MILK_BUCKET)) {
+        if (coffee != null && milk) {
             color = 0xba8054
             blend = remedyId(coffee.milk)
-            if (!player.isCreative) player.inventory.placeItemBackInInventory(ItemStack(Items.BUCKET, servings), Prediction.SERVER_ONLY)
         } else if (!extra.isEmpty || !items[1].isEmpty) {
-            val berries = items[1].`is`(Items.SWEET_BERRIES)
+            val berries = StationInputs.berries(items[1])
             val tone = when {
                 berries -> 0xc53457
                 !items[1].isEmpty -> 0x99a935
@@ -233,12 +273,11 @@ class TeaKettle(pos: BlockPos, state: BlockState) : StationInventory(Preparation
                 Medicine.isHoney(extra) -> "honey_blend"
                 else -> "sweet_blend"
             })
-            if (Medicine.isHoney(extra) && !player.isCreative) {
-                player.inventory.placeItemBackInInventory(ItemStack(Items.GLASS_BOTTLE, servings), Prediction.SERVER_ONLY)
-            }
         }
+        if (!player.isCreative) returns.forEach { player.inventory.placeItemBackInInventory(it, Prediction.SERVER_ONLY) }
         items.clear()
         running = true
+        return true
     }
 
     override fun use(level: ServerLevel, player: Player, hit: BlockHitResult) {
@@ -309,26 +348,18 @@ class TeaKettle(pos: BlockPos, state: BlockState) : StationInventory(Preparation
             held.isEmpty -> {
                 if (open && blend != null) {
                     if (!heated || incomplete != null) return
-                    val extra = items[2]
-                    if (!player.isCreative) {
-                        val container = when {
-                            extra.`is`(Items.MILK_BUCKET) -> Items.BUCKET
-                            Medicine.isHoney(extra) -> Items.GLASS_BOTTLE
-                            else -> null
-                        }
-                        if (container != null && !player.canReceive(ItemStack(container, servings))) return
-                    }
-                    start(level, player)
+                    if (!start(level, player)) return
                 }
                 lid(level)
             }
-            servings == 0 && (held.`is`(Items.WATER_BUCKET) ||
-                held.isWaterBottle()) -> {
-                val water = KettleIngredients.servings(held.`is`(Items.WATER_BUCKET))
-                val container = if (water == KettleIngredients.CAPACITY) Items.BUCKET else Items.GLASS_BOTTLE
-                if (!player.isCreative && !exchange(player, ItemStack(container))) return
+            servings == 0 && (held.isWaterBottle() || StationInputs.waterReturn(held) != null) -> {
+                val bottle = held.isWaterBottle()
+                val container = if (bottle) ItemStack(Items.GLASS_BOTTLE) else StationInputs.waterReturn(held) ?: return
+                val visual = ItemStack(held.item)
+                if (!player.isCreative && !exchange(player, container)) return
                 if (!open) lid(level)
-                servings = water
+                servings = KettleIngredients.servings(!bottle)
+                waterContainer = visual
                 waterAt = now
                 sound(level, SoundEvents.BUCKET_EMPTY, 0.48f, 1.15f)
             }
@@ -442,7 +473,9 @@ class TeaKettle(pos: BlockPos, state: BlockState) : StationInventory(Preparation
         pourRecipe?.let { putString("pourRecipe", it.toString()) }
         putInt("poured", poured)
         putLong("lid", lidAt)
+        putInt("waterItem", BuiltInRegistries.ITEM.getId(waterContainer.item))
         putLong("water", waterAt)
+        putInt("addedSlot", addedSlot)
         putLong("added", addedAt)
     }
 
@@ -463,7 +496,9 @@ class TeaKettle(pos: BlockPos, state: BlockState) : StationInventory(Preparation
         steep = Steeping(tag.getIntOr("heat", 0).coerceIn(60, 95), tag.getIntOr("ticks", 0).coerceIn(40, 600))
         blend = Identifier.tryParse(tag.getStringOr("blend", "")).takeIf { tag.getString("blend").isPresent }
         lidAt = if (tag.getInt("lid").isPresent) tag.getLongOr("lid", 0L) else -100L
-        waterAt = if (tag.getInt("water").isPresent) tag.getLongOr("water", 0L) else -100L
+        waterContainer = ItemStack(BuiltInRegistries.ITEM.byId(tag.getIntOr("waterItem", 0)))
+        waterAt = if (tag.getLong("water").isPresent) tag.getLongOr("water", 0L) else -100L
+        addedSlot = tag.getIntOr("addedSlot", 0).coerceIn(items.indices)
         addedAt = if (tag.getLong("added").isPresent) tag.getLongOr("added", 0L) else -100L
         roastTicks = if (tag.getInt("roastTicks").isPresent && servings == 0 && !items[0].isEmpty)
             tag.getIntOr("roastTicks", 0).coerceIn(0, Roast.BURNT.ticks) else -1

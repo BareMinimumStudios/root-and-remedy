@@ -9,6 +9,10 @@
     {
       "id": "#c:crops/rooibos",
       "required": false
+    },
+    {
+      "id": "#forge:crops/rooibos",
+      "required": false
     }
   ]
 }

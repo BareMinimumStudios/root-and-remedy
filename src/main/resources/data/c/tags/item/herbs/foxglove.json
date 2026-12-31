@@ -5,6 +5,10 @@
     {
       "id": "#c:crops/foxglove",
       "required": false
+    },
+    {
+      "id": "#forge:crops/foxglove",
+      "required": false
     }
   ]
 }

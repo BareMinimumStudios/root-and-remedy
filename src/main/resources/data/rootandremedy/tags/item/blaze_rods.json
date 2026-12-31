@@ -1,0 +1,14 @@
+{
+  "replace": false,
+  "values": [
+    "minecraft:blaze_rod",
+    {
+      "id": "#c:rods/blaze",
+      "required": false
+    },
+    {
+      "id": "#forge:rods/blaze",
+      "required": false
+    }
+  ]
+}

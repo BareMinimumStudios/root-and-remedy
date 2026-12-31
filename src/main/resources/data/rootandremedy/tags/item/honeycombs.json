@@ -1,0 +1,14 @@
+{
+  "replace": false,
+  "values": [
+    "minecraft:honeycomb",
+    {
+      "id": "#c:honeycombs",
+      "required": false
+    },
+    {
+      "id": "#forge:honeycombs",
+      "required": false
+    }
+  ]
+}

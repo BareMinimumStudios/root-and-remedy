@@ -1,0 +1,18 @@
+{
+  "replace": false,
+  "values": [
+    "minecraft:emerald",
+    {
+      "id": "#c:gems/emerald",
+      "required": false
+    },
+    {
+      "id": "#c:emeralds",
+      "required": false
+    },
+    {
+      "id": "#forge:gems/emerald",
+      "required": false
+    }
+  ]
+}

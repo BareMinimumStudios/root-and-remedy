@@ -5,6 +5,10 @@
     {
       "id": "#c:crops/yarrow",
       "required": false
+    },
+    {
+      "id": "#forge:crops/yarrow",
+      "required": false
     }
   ]
 }

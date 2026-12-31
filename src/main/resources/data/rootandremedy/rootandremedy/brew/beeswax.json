@@ -9,7 +9,7 @@
   "additions": [
     {
       "ingredient": {
-        "item": "minecraft:honeycomb"
+        "tag": "rootandremedy:honeycombs"
       },
       "step": {
         "temperature": 65,

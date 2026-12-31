@@ -24,7 +24,7 @@
     },
     {
       "ingredient": {
-        "item": "minecraft:honeycomb"
+        "tag": "rootandremedy:honeycombs"
       },
       "step": {
         "temperature": 50,
@@ -36,7 +36,7 @@
     },
     {
       "ingredient": {
-        "item": "minecraft:slime_ball"
+        "tag": "rootandremedy:slime_balls"
       },
       "step": {
         "temperature": 50,

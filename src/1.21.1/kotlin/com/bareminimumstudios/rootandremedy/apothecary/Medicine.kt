@@ -4,16 +4,15 @@ import com.bareminimumstudios.rootandremedy.RootAndRemedy
 import com.bareminimumstudios.rootandremedy.remedyId
 import com.bareminimumstudios.rootandremedy.station.RemedyDisplay
 import com.bareminimumstudios.rootandremedy.station.RemedyDisplayBlock
+import com.bareminimumstudios.rootandremedy.station.StationInputs
 import net.minecraft.ChatFormatting
-import net.minecraft.world.InteractionResult
-import net.minecraft.world.item.BlockItem
-import net.minecraft.world.item.context.UseOnContext
 import net.minecraft.core.component.DataComponents
 import net.minecraft.core.registries.BuiltInRegistries
 import net.minecraft.network.chat.Component
 import net.minecraft.resources.ResourceLocation
 import net.minecraft.server.level.ServerLevel
 import net.minecraft.world.InteractionHand
+import net.minecraft.world.InteractionResult
 import net.minecraft.world.InteractionResultHolder
 import net.minecraft.world.effect.MobEffectInstance
 import net.minecraft.world.effect.MobEffects
@@ -21,12 +20,14 @@ import net.minecraft.world.entity.LivingEntity
 import net.minecraft.world.entity.player.Player
 import net.minecraft.world.inventory.ClickAction
 import net.minecraft.world.inventory.Slot
+import net.minecraft.world.item.BlockItem
 import net.minecraft.world.item.Item
 import net.minecraft.world.item.ItemStack
 import net.minecraft.world.item.ItemUtils
 import net.minecraft.world.item.Items
 import net.minecraft.world.item.TooltipFlag
 import net.minecraft.world.item.UseAnim
+import net.minecraft.world.item.context.UseOnContext
 import net.minecraft.world.level.Level
 
 class Medicine(val kind: String, block: RemedyDisplayBlock) : BlockItem(block, Properties().stacksTo(8)) {
@@ -170,7 +171,7 @@ class Medicine(val kind: String, block: RemedyDisplayBlock) : BlockItem(block, P
         val medicines = listOf("tonic", "antidote", "salve", "tincture", "medicinal_tea")
         val kinds = medicines + listOf("spirit", "infusion", "oil", "honey_jar")
         fun item(kind: String): Item = BuiltInRegistries.ITEM.get(remedyId(kind))
-        fun isHoney(stack: ItemStack) = stack.`is`(Items.HONEY_BOTTLE) ||
+        fun isHoney(stack: ItemStack) = StationInputs.honeyReturn(stack) != null ||
             (stack.`is`(item("honey_jar")) && stack.has(RemedyComponents.honey))
 
         fun name(id: ResourceLocation) = Component.translatableWithFallback(id.toLanguageKey("brew"), id.path)

@@ -60,7 +60,7 @@
     },
     {
       "ingredient": {
-        "item": "rootandremedy:beeswax"
+        "tag": "rootandremedy:beeswax"
       },
       "step": {
         "temperature": 65,

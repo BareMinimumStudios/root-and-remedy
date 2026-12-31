@@ -1,0 +1,18 @@
+{
+  "replace": false,
+  "values": [
+    "minecraft:sweet_berries",
+    {
+      "id": "#c:crops/sweet_berries",
+      "required": false
+    },
+    {
+      "id": "#c:foods/sweet_berries",
+      "required": false
+    },
+    {
+      "id": "#forge:berries/sweet",
+      "required": false
+    }
+  ]
+}

@@ -1,0 +1,14 @@
+{
+  "replace": false,
+  "values": [
+    "minecraft:bone_meal",
+    {
+      "id": "#c:bone_meals",
+      "required": false
+    },
+    {
+      "id": "#forge:bone_meal",
+      "required": false
+    }
+  ]
+}
